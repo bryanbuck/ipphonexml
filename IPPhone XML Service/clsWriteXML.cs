@@ -47,46 +47,46 @@ namespace HSPI_IPPHONEXML
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
 
-            xml = "<CiscoIPPhoneGraphicFileMenu>\n" +
+            xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml-main\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\">\n" +
                 "<LocationX>-1</LocationX>\n" +
                 "<LocationY>-1</LocationY>\n" +
                 "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;display_page=main</URL>\n" +
                 "<Prompt>" + MessageText + "</Prompt>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL>Dial:1</URL>\n" +
+                "	<Name>KeyPad 1</Name>\n" +
+                "	<URL>Key:KeyPad1</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL></URL>\n" +
+                "	<Name>KeyPad 2</Name>\n" +
+                "	<URL>Key:KeyPad2</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL></URL>\n" +
+                "	<Name>KeyPad 3</Name>\n" +
+                "	<URL>Key:KeyPad3</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL></URL>\n" +
+                "	<Name>KeyPad 4</Name>\n" +
+                "	<URL>Key:KeyPad4</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL></URL>\n" +
+                "	<Name>KeyPad 5</Name>\n" +
+                "	<URL>Key:KeyPad5</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL></URL>\n" +
+                "	<Name>KeyPad 6</Name>\n" +
+                "	<URL>Key:KeyPad6</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL></URL>\n" +
+                "	<Name>KeyPad 7</Name>\n" +
+                "	<URL>Key:KeyPad7</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Functions</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=functions</URL>\n" +
+                "	<Name>KeyPad 8</Name>\n" +
+                "	<URL>Key:KeyPad8</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
-                "	<Name>Dial Phone</Name>\n" +
-                "	<URL>Dial:9</URL>\n" +
+                "	<Name>KeyPad 9</Name>\n" +
+                "	<URL>Key:KeyPad9</URL>\n" +
                 "</MenuItem>\n" +
                 "<SoftKeyItem>\n" +
                 "	<Name>Functon</Name>\n" +

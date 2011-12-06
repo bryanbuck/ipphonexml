@@ -373,7 +373,8 @@ namespace HSPI_IPPHONEXML
             switch (action)
             {
                 case "Refresh Home Screen":
-                    phonerequest.PushToCiscoPhone("http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 0);
+                    //phonerequest.PushToCiscoPhone("http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 2);
+                    phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml-main", 0);
                     break;
 
                 case "Send Alert Message":
