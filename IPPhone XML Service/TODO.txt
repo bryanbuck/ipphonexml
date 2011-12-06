@@ -1,0 +1,98 @@
+﻿*******************
+* BUGS and ISSUES *
+*******************
+
+Core
+- 0.9: When data is not available (ie: unable to get weather data), screen shows blank as graphic generation halts before outputting PNG - show error or ?? instead
+- 0.9: Currently screen is pushed with urgent priority, enable only pushing when phone is idle to prevent in use application disruption
+	* Attempted to use the lower priority setting, but having the app open is considered busy and it does not refresh properly
+	* Suggesting use of application api to enable more granular commands to display
+- 1.0: Add error message for authentication during AXL retrieval if authentication (or other) failure occurs
+	(Receive "Error - Calling GenPage for plugin, link: /ipphonexml_config?page=3 Error: The remote server returned an error: (401) Unauthorized."  In HS today)
+- 1.0: Add function to refresh logging mechanism on configuration update (otherwise does not occur until HS restart when the plugin is re-initialized)
+- 1.0: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
+- 1.0: If Plug-in not enabled, ensure ASPX page delivers proper error message to user (in either XML or HTML for browser)
+- 1.0: Plus signs in text displayed on screen when used from configuration file (eg: status message)
+
+
+
+********************
+* FEATURE REQUESTS *
+********************
+
+Core
+- 0.9: URLs need to be encoded within XML (I believe &, ?, and = might be the culprits)
+- 1.0: Provide ability to update display based on event (refresh alert bar when garage door opens)
+- 1.0: Provide function in events to play tone at phone alongside an alert or refresh
+- 1.0: Within events, give option to specify "urgent priority" in which the screen is pushed regardless of idle state
+- 1.1: On AXL configuration page, perform automatic test of creds and lock fields if validates OK (present unlock button)
+
+AXL API 
+- 2.0: Provide support for basic administrative functions required? (MAC, reset phone)
+
+Phone XML API
+- 1.0: Read phone model from phone response and tailor output for the display
+- 1.1: Provide authentication backend for when does not exist in environment
+
+Themes / Display config
+- 1.0: Rollover for display elements shows what it is
+- 1.1: Displays page allows separate configuration per device
+- 1.2: Provide theme settings to allow differing views based on user preference (screen layout)
+
+HSWeb
+- 1.1: Provide ability to customize display features and location of softkeys
+- 1.1: Add Idle timer information to configuration (configured in CME? pull read-only val in XML?)
+- 1.2: Provide capability to manually send alerts or messages to phones (all or one)
+- 1.5: Provide ability to remote control phone (screen grab and execute button presses) from status screen
+- 
+
+HVAC
+- 1.0: Ensure configuration page only lists installed plugins in dropdown
+- 1.1: Have configuration page check currently selected plugin, even if not installed (And present error)
+
+Weather
+- 1.1: Internalize weather data retrieval rather than relying on device code pulls from HS
+
+Alert Manager (allows displaying notifications in top banner)
+- 1.0: Alerts for Security, HVAC, and System Error
+- 1.0: Provide web interface for adding devices to detect when displaying security alert - Create list from within plug-in web interface and associate icons
+	* Use Devices to determien which icons are one (so can be triggered through EVENTS very flexibly)
+	* Page in Plugin Config allows setting order of devices for display on phone, ICON to use for device, and parameters such as alert when turned on
+
+Event manager (should this be a separate app?)
+- Schedule routine events (change cat litter, pay bills, etc)
+
+*********************************************
+* From previous TODO File (pre-plugin days) *
+*********************************************
+
+- Clear screen when starting to dial a number (is it even possible?)
+- Clear screen when inbound call ringing so display is visiable (exit or minimize application)
+- Recognize different phone models and provide appropriate display (7911 not able to do CIP)
+- Need better error reporting on IP Phone display
+
+Functions:
+- Allow functions to be run directly from HomeSeer Events (provide checkbox, by group, etc?)
+- Allow functions to be based on phone accessing (device/location specific functions)
+
+Thermostat:
+- Add min and max temp settings to be configured (should note to set same as thermostat)
+
+Lighting:
+- Implement page to see lighting status of entire house (should allow off and on status)
+- 
+
+Climate / Weather
+- Fix night time displays in weather icon - shows sunny at 10pm currently
+- Read weather alerts and show icon on display when weather alert exists
+
+Feature requests:
+- Add notification service to phone (provide audio and visual feedback)
+- Allow "Functions" to be phone specific (eg: bedroom functions, kitchen functions)
+- Add reminders / alerts service that allows routine notifications and logging
+	- Pull tasks out of exchange using webdav
+	- Mark complete from phone
+	- Pop up / audible overdue events
+	- Show current (after start date, before end date) in main status area
+	- When alerts exist, automatically make 2nd button on main screen "Alerts"
+	

@@ -1,0 +1,8 @@
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\obj\Debug\ResolveAssemblyReference.cache
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\bin\Debug\HSPI_IPPhoneXML.dll
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\bin\Debug\HSPI_IPPhoneXML.pdb
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\bin\Debug\Scheduler.dll
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\bin\Debug\interop.dll
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\bin\Debug\HS2Util.dll
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\obj\Debug\HSPI_IPPhoneXML.dll
+C:\Users\bbuck\Documents\Visual Studio 2010\Projects\IPPhone XML Service\IPPhone XML Service\obj\Debug\HSPI_IPPhoneXML.pdb

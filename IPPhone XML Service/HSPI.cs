@@ -1,0 +1,518 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Text;
+using System.Drawing;
+using System.Diagnostics;
+using System.Threading;
+using Scheduler;
+using Scheduler.Classes;
+
+namespace HSPI_IPPHONEXML
+{
+    /// <summary>
+    /// Summary description for HSPI.
+    /// </summary>
+    [Serializable]
+    public class HSPI
+    {
+        /*
+         * NOTE:  HSPI is the interface used by HomeSeer to get into our application.
+         * The HSPI object may be instantiated multiple times from HomeSeer and a 
+         * Singleton Pattern is really desired, so I used the Singleton Pattern on 
+         * my clsIPPhoneXMLApp object and the HSPI object passes everything through to that
+         * object.
+         */
+        #region "  ENUMS and constants  "
+
+        #endregion
+
+        #region "  Members  "
+        private clsIPPhoneXMLApp                m_objApp = clsIPPhoneXMLApp.GetInstance();
+        private clsDrawScreen                   m_objScreen = new clsDrawScreen();
+        private clsWriteXML                     m_objXMLWriter = new clsWriteXML();
+
+        #endregion
+
+        #region "  Accessor Methods for Members  "
+        #endregion
+
+        #region "  Constructors and Destructors   "
+        public HSPI()
+        {
+        }
+
+        ~HSPI()
+        {
+        }
+        #endregion
+
+        #region "  Initialization and Cleanup   "
+        #endregion
+
+        /*
+		 *	This section is for the shared procedures that are common
+		 *	to all types of interfaces
+		 */
+        #region	"  Common Plug-In Interface Procedures  "
+        public string Name()
+        {
+            //	Short m_sUnitName for this plugin
+            return clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT;
+        }
+
+        public int Capabilities()
+        {
+            //	OR the capabilities together to let HS know what this plug-in
+            //	is capable of doing
+            return HomeSeer.CA_IO;
+        }
+
+        public int AccessLevel()
+        {
+            //	Return the type of licensing that the plug-in uses
+            return HomeSeer.AL_FREE;
+        }
+
+        public bool HSCOMPort()
+        {
+            //	TRUE if plug-in uses COM ports and you want to use HS pages 
+            //	for configuration, FALSE otherwise
+            return false;
+        }
+
+        public bool SupportsHS2()
+        {
+            // Before SetIO is called in your plug-in, the procedure SupportsHS2
+            // is called.  If your plug-in has it and True is returned from that
+            // procedure, then SetIOEx is called instead of SetIO.
+            return true;
+        }
+
+        public bool SupportsConfigDevice2()
+        {
+            // Indicates that this plug-in uses the new config device feature enabling the
+            // addition of controls to the device properties.
+            return true;
+        }
+
+        public bool SupportsTriggerUI()
+        {
+            // Return True from this procedure to indicate to HomeSeer that your plug-in has
+            // custom triggers, and thus has a TriggerUI procedure.
+            return true;
+        }
+
+        public string TriggerUI(string sTrigger)
+        {
+            // Initialize device items for DeviceEnumeration
+            clsDeviceEnumeration de;
+            DeviceClass dev;
+
+            // Input string processing
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerUI(" + sTrigger +")");
+
+            // Build output string
+            StringBuilder sbTUI = new StringBuilder();
+            
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Building Trigger Entry");
+            string sAttributes = "0";
+            sbTUI.Append("IP Phone XML Trigger\t");
+
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Adding Control: Select Phone");
+            sbTUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+            sbTUI.Append("Trigger Type:\t");
+            sbTUI.Append("Functions List\t");
+            sbTUI.Append("Device State Change\t");
+
+            sbTUI.Append("\r");
+
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Adding Control: Select Action");
+            sbTUI.Append("\t\t");
+            sbTUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+            sbTUI.Append("Triggering Event:\t");
+            sbTUI.Append("--All Phones--\t");
+            //  Enumerate through all the devices and display in drop down
+            de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
+            while (!de.Finished)
+            {
+                dev = (DeviceClass)de.GetNext();
+                if (dev.dev_type_string == clsPhoneDevice.DT_IPPHONE)
+                {
+                    sbTUI.Append(dev.Name + "\t");
+                }
+            }
+
+            /* If decide to implement multiple trigger definitions later
+            sbTUI.Append("\r");
+            sbTUI.Append((Char)1 + clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT + "\t");
+            sbTUI.Append("Panel Trigger2");
+            sbTUI.Append("\t" + HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+            sbTUI.Append("Select Trigger:");
+            sbTUI.Append("\t" + "Item 1\tItem2\t");
+            */
+           
+            return sbTUI.ToString();
+        }
+
+        public string TriggerUIFormat(String sTrigger)
+        {            
+            // Input string processing
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerUIFormat(" + sTrigger + ")");
+
+            int i;
+            if (sTrigger.Length == 0)
+                return "Error: No trigger string passed to TriggerUIFormat.";
+            if (sTrigger.Contains(Convert.ToString(2)))
+                return "Error: Bad trigger string passed to TriggerUIFormat.";
+
+            string[] values = sTrigger.Split((Char)2);
+
+            // index
+            // 0 = plugin name (not used here, but used in HS to identify owner of trigger)
+            // 1 = trigger name (not needed here)
+            // 2 = value of first control in trigger tab
+            // 3 = value of second, etc.
+
+            /* If decide to implement multiple trigger definitions later
+            if (values[1] == "Panel Trigger2")
+                return "Motion status: " + values[2];
+            else
+            */
+
+            //i = values[2].ToString;
+            return "Phone detects " + values[3] + " Notes: " + values[5];
+
+        }
+        
+        public string ValidateTriggerUI(String trigstr)
+        {
+            string[] items;
+            int i;
+            string s;
+            if (trigstr == "")
+                return "Invalid trigger string passed to ValidateTriggerUI";
+            if (trigstr == "")
+                return "Invalid trigger string passed to ValidateTriggerUI";
+            if (trigstr.Trim() == "")
+                return "Invalid trigger string passed to ValidateTriggerUI";
+            //if (trigstr.Contains(Convert.ToChar(2))
+            //    return "Invalid trigger string passed to ValidateTriggerUI";
+            
+            items = trigstr.Split((Char)2);
+            
+            // The below test will vary depending upon how many controls are in YOUR trigger string.
+            //if (items.GetUpperBound < 2)
+            //    return "Invalid trigger string passed to ValidateTriggerUI";
+
+            s = trigstr.Replace(Convert.ToString(2),"-/-");
+
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ValidateTriggerUI: trigstr: " + s);
+
+            /*
+        ' simulate and error if the user selects "Kitchen" as the zone
+        i = Convert.ToInt32(items[2].Trim);
+        If gZoneNames(i) = "Kitchen" Then
+            Return "Invalid entry, Kitchen"
+        Else
+            Return ""
+        End If
+             */
+            return "";
+        }
+
+        public bool SupportsActionUI()
+        {
+            // Return True from this procedure to indicate to HomeSeer that your plug-in has
+            // custom actions, and thus has a ActionUI procedure.
+            return true;
+        }
+
+        public string ActionUI(string sAction)
+        {
+            // Initialize device items for DeviceEnumeration
+            clsDeviceEnumeration de;
+            DeviceClass dev;
+
+            // Input string processing
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUI(" + sAction + ")");
+
+            // Build output string
+            StringBuilder sbAUI = new StringBuilder();
+
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Building Action Entry");
+            string sAttributes = "0";
+            sbAUI.Append("IPPhoneXML Action\t");
+
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Phone");
+            sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+            sbAUI.Append("Select Device:\t");
+            sbAUI.Append("All Phones\t");
+            //  Enumerate through all the devices and display in drop down
+            de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
+            while (!de.Finished)
+            {
+                dev = (DeviceClass)de.GetNext();
+                if (dev.dev_type_string == clsPhoneDevice.DT_IPPHONE)
+                {
+                    sbAUI.Append(dev.Name + "\t");
+                }
+            }
+            sbAUI.Append("\r");
+
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Action");
+            sbAUI.Append("\t\t");
+            sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+            sbAUI.Append("Select Action:\t");
+            sbAUI.Append("Refresh Home Screen\t");
+            sbAUI.Append("Send Alert Message\t");
+            sbAUI.Append("Play Audio File\t");
+            sbAUI.Append("Backlight Functions\t");
+            sbAUI.Append("\r");
+
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Notes");
+            sbAUI.Append("\t");
+            sbAUI.Append("\t" + HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
+            sbAUI.Append("Notes:\t");
+
+            return sbAUI.ToString();
+        }
+
+        public string ActionUIFormat(String sAction)
+        {
+            // Input string processing
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUIFormat(" + sAction + ")");
+            
+            // Build output string
+            StringBuilder sbAUIFmt = new StringBuilder();
+
+            if (sAction.Length == 0)
+                return "Error: No trigger string passed to ActionUIFormat.";
+            if (sAction.Contains(Convert.ToString(2)))
+                return "Error: Bad trigger string passed to ActionUIFormat.";
+
+            // Split Action String
+            string[] values = sAction.Split((Char)2);
+
+            // index
+            // 0 = plugin name (not used here, but used in HS to identify owner of trigger)
+            // 1 = not used
+            // 2 = value of first control in trigger tab
+            // 3 = value of second, etc.
+
+            /* If decide to implement multiple trigger definitions later
+            if (values[1] == "Panel Trigger2")
+                return "Motion status: " + values[2];
+            else
+            */
+
+            sbAUIFmt.Append(values[3] + " on " + values[2]);
+
+            /*
+             * Refresh home screen on (All Phones | Bryan's Office)
+             * Send Alert Message to (All Phones | Bryan's Office)
+             * Play Audio File (%filename%) on (All Phones |  Bryan's Office)
+             * Set Backlight (off | on) on (All Phones | Bryan's Office)
+             * Place call to (%number) from (Bryan's Office)  // Only allow 1 device here
+             */
+
+            return sbAUIFmt.ToString();
+        }
+
+        public void TriggerAction(String sAction)
+        {
+            // Write the debug message
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerAction(" + sAction + ")");
+
+            // Initialize device for accessing Phone Internal URIs
+            clsPhoneInternalURI phonerequest = new clsPhoneInternalURI();
+
+            // Get the actions
+
+            // Split Action String
+            string[] values = sAction.Split((Char)2);
+
+            // index 0 = plugin name
+            // index 1 = not used
+            // index 2 = first action
+            // index 3 = second action, etc.
+
+            // Process actions array to get string values
+
+            string trigger = values[2];
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger: " + trigger );
+            string action = values[3];
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action: " + action);
+            string message = values[4];
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Message: " + message);
+
+            // Process the results
+            /*
+            switch (trigger)
+            {
+                case 0:
+                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->0");
+                    break;
+
+                case 1:
+                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->1");
+                    break;
+
+                case 2:
+                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->2");
+                    break;
+
+                default:
+                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->default");
+                    break;
+            }
+            */
+
+            // Process the action
+
+            switch (action)
+            {
+                case "Refresh Home Screen":
+                    phonerequest.PushToCiscoPhone("http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 0);
+                    break;
+
+                case "Send Alert Message":
+                    clsDrawScreen screen = new clsDrawScreen();
+                    screen.DrawScreenMain();
+                    break;
+
+                case "Play Audio File":
+                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action->2");
+                    break;
+
+                default:
+                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): Action specified was not found.");
+                    break;
+            }
+        }
+
+        public void RegisterCallback(ref object frm)
+        {
+            //	Set the global information for the HS interfaces here now that we have them
+            m_objApp.SetHomeSeerCallback((clsHSPI)frm);
+            m_objApp.Initialize();
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::RegisterCallback");
+        }
+
+        public short InterfaceStatus()
+        {
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::InterfaceStatus");
+            //	TODO ... get the real interface status (if I have any)
+            return HomeSeer.IS_ERR_NONE;
+        }
+
+        #endregion
+
+        /*
+		 *	This section is for the procedures that are necessary for an I/O
+		 *	device.  This is known as an Other type in the capabilities method.
+		 */
+        #region "  I/O - Other Plug-In Related Procedures  "
+        public string InitIO(long port)
+        {
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::InitIO");
+            try
+            {
+
+                //	Register the config link here
+                object cfg = new clsHSWeb();
+                m_objApp.ifHSApp.RegisterConfigLink(ref cfg, clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT);
+                m_objApp.ifHSApp.RegisterLinkEx(ref cfg, clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT);
+
+                //	Initialize IPPhoneXML Application and connect to devices
+                m_objApp.EnableHomeSeerAccess();
+            }
+            catch (Exception ex)
+            {
+                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsHSPI::InitIO: Failed to init: Exception: " + ex.ToString());
+                return "HSPI::InitIO: Failed to init: Exception: " + ex.ToString();
+            }
+
+            return null;
+        }
+
+        public void ShutdownIO()
+        {
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ShutdownIO");
+            try
+            {
+
+                //	Tell the hvac controller to disable HomeSeer access
+                m_objApp.DisableHomeSeerAccess();
+            }
+            catch (Exception ex)
+            {
+                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsHSPI::ShutdownIO: Failed to shutdown: Exception: " + ex.ToString());
+            }
+        }
+
+        public void ConfigIO()
+        {
+            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ConfigIO");
+        }
+
+        #endregion
+
+        #region "  HTTP / Phone Interface Procedures  "
+
+        //public void SendSetTimeMessageToPhones()
+        //{
+        //    m_objApp.SendSetTimeMessageToAllPhones();
+        //}
+
+        //public void SendTestMessageToAllPhones()
+        //{
+        //    m_objApp.SendTestMessageToAllPhones();
+        //}
+
+        public string GetXMLOutput(string displayPage)
+        {
+            switch (displayPage)
+            {
+                case "main":
+                    return m_objXMLWriter.WriteScreenMain();
+                case "functions":
+                    return m_objXMLWriter.WriteScreenFunctions();
+                default:
+                    return m_objXMLWriter.WriteScreenMain();
+            }
+
+        }
+
+        public Bitmap GetPNGOutput(string displayPage)
+        {
+            switch (displayPage)
+            {
+                case "main":
+                    return m_objScreen.DrawScreenMain();
+                default:
+                    return m_objScreen.DrawScreenMain();
+            }
+        }
+
+        public void SubmitXMLAction(string param, int value)
+        {
+            switch (param)
+            {
+                case "event":
+                    EventClass eventItem = m_objApp.ifHSApp.GetEventByRef(value);
+                    m_objApp.ifHSApp.TriggerEvent(eventItem.Name);
+                    break;
+            }
+        }
+
+        #endregion
+
+
+        internal hsapplication GetHSIface()
+        {
+            throw new NotImplementedException();
+        }
+    }
+
+}
