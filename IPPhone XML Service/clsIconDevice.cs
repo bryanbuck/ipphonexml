@@ -163,7 +163,7 @@ namespace HSPI_IPPHONEXML
             else
             {
                 if (!CreateHomeseerIconDevice())
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "AttachHomeseerIconDevice(): Failed to attach homeseer device to Icon " + m_sIconName);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "AttachHomeseerIconDevice(): Failed to attach homeseer device to Icon " + m_sIconName);
                 return false;
             }
         }
@@ -228,7 +228,7 @@ namespace HSPI_IPPHONEXML
                     //	It's been deleted...
                     m_objApp.FreeDevCode(Convert.ToInt32(DevCode));
                     DetachDevice();
-                    clsIPPhoneXMLApp.LogInformation(
+                    m_objApp.LogInformation(
                         "clsIconDevice::SetIconDeviceStatus: Detected icon (" +
                         m_sIconName + ":" +
                         Name +
@@ -236,7 +236,7 @@ namespace HSPI_IPPHONEXML
                 }
             }
 
-            clsIPPhoneXMLApp.LogInformation(
+            m_objApp.LogInformation(
                 "clsIconDevice::SetIconDeviceStatus: Setting icon (" +
                 m_sIconName + ":" +
                 Name +
@@ -265,7 +265,7 @@ namespace HSPI_IPPHONEXML
             //	Finally, tell the icon what it's dev code is
             AttachDevice(dev);
 
-            clsIPPhoneXMLApp.LogInformation(
+            m_objApp.LogInformation(
                 "clsIconManager::GetIcon: Created icon (" +
                 m_sIconName + ":" +
                 Name +
@@ -282,7 +282,7 @@ namespace HSPI_IPPHONEXML
             if (m_bDeviceAttached == true)
             {
                 int nRef = m_objApp.ifHSApp.GetDeviceRef(HouseCode + DevCode);
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIconDevice::DeleteHomeseerIconDevice: Deleting device (" +
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIconDevice::DeleteHomeseerIconDevice: Deleting device (" +
                     DevCode + ":" +
                     Name + ")");
                 DetachDevice();

@@ -1,10 +1,11 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Configuration;
-using System.Text;
-using System.Drawing;
 using System.Diagnostics;
+using System.Text;
 using System.Threading;
+using System.Drawing;
 using Scheduler;
 using Scheduler.Classes;
 
@@ -31,6 +32,7 @@ namespace HSPI_IPPHONEXML
         private clsIPPhoneXMLApp                m_objApp = clsIPPhoneXMLApp.GetInstance();
         private clsDrawScreen                   m_objScreen = new clsDrawScreen();
         private clsWriteXML                     m_objXMLWriter = new clsWriteXML();
+        private clsPhoneDevice                  m_objPhoneDev = new clsPhoneDevice();
 
         #endregion
 
@@ -110,16 +112,16 @@ namespace HSPI_IPPHONEXML
             DeviceClass dev;
 
             // Input string processing
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerUI(" + sTrigger +")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerUI(" + sTrigger +")");
 
             // Build output string
             StringBuilder sbTUI = new StringBuilder();
             
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Building Trigger Entry");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Building Trigger Entry");
             string sAttributes = "0";
             sbTUI.Append("IP Phone XML Trigger\t");
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Adding Control: Select Phone");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Adding Control: Select Phone");
             sbTUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbTUI.Append("Trigger Type:\t");
             sbTUI.Append("Functions List\t");
@@ -127,7 +129,7 @@ namespace HSPI_IPPHONEXML
 
             sbTUI.Append("\r");
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Adding Control: Select Action");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerUI: Adding Control: Select Action");
             sbTUI.Append("\t\t");
             sbTUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbTUI.Append("Triggering Event:\t");
@@ -158,7 +160,7 @@ namespace HSPI_IPPHONEXML
         public string TriggerUIFormat(String sTrigger)
         {            
             // Input string processing
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerUIFormat(" + sTrigger + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerUIFormat(" + sTrigger + ")");
 
             int i;
             if (sTrigger.Length == 0)
@@ -207,7 +209,7 @@ namespace HSPI_IPPHONEXML
 
             s = trigstr.Replace(Convert.ToString(2),"-/-");
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ValidateTriggerUI: trigstr: " + s);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ValidateTriggerUI: trigstr: " + s);
 
             /*
         ' simulate and error if the user selects "Kitchen" as the zone
@@ -235,16 +237,16 @@ namespace HSPI_IPPHONEXML
             DeviceClass dev;
 
             // Input string processing
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUI(" + sAction + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUI(" + sAction + ")");
 
             // Build output string
             StringBuilder sbAUI = new StringBuilder();
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Building Action Entry");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Building Action Entry");
             string sAttributes = "0";
             sbAUI.Append("IPPhoneXML Action\t");
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Phone");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Phone");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbAUI.Append("Select Device:\t");
             sbAUI.Append("All Phones\t");
@@ -260,7 +262,7 @@ namespace HSPI_IPPHONEXML
             }
             sbAUI.Append("\r");
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Action");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Action");
             sbAUI.Append("\t\t");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbAUI.Append("Select Action:\t");
@@ -270,7 +272,7 @@ namespace HSPI_IPPHONEXML
             sbAUI.Append("Backlight Functions\t");
             sbAUI.Append("\r");
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Notes");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Notes");
             sbAUI.Append("\t");
             sbAUI.Append("\t" + HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
             sbAUI.Append("Notes:\t");
@@ -281,7 +283,7 @@ namespace HSPI_IPPHONEXML
         public string ActionUIFormat(String sAction)
         {
             // Input string processing
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUIFormat(" + sAction + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUIFormat(" + sAction + ")");
             
             // Build output string
             StringBuilder sbAUIFmt = new StringBuilder();
@@ -322,7 +324,7 @@ namespace HSPI_IPPHONEXML
         public void TriggerAction(String sAction)
         {
             // Write the debug message
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerAction(" + sAction + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerAction(" + sAction + ")");
 
             // Initialize device for accessing Phone Internal URIs
             clsPhoneInternalURI phonerequest = new clsPhoneInternalURI();
@@ -340,30 +342,30 @@ namespace HSPI_IPPHONEXML
             // Process actions array to get string values
 
             string trigger = values[2];
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger: " + trigger );
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger: " + trigger );
             string action = values[3];
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action: " + action);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action: " + action);
             string message = values[4];
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Message: " + message);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Message: " + message);
 
             // Process the results
             /*
             switch (trigger)
             {
                 case 0:
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->0");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->0");
                     break;
 
                 case 1:
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->1");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->1");
                     break;
 
                 case 2:
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->2");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->2");
                     break;
 
                 default:
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->default");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->default");
                     break;
             }
             */
@@ -373,8 +375,8 @@ namespace HSPI_IPPHONEXML
             switch (action)
             {
                 case "Refresh Home Screen":
-                    //phonerequest.PushToCiscoPhone("http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 2);
-                    phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml-main", 0);
+                    phonerequest.PushToCiscoPhone("http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 1);
+                    //phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml-main", 0);  this function does not work as documented - cisco bug?
                     break;
 
                 case "Send Alert Message":
@@ -383,11 +385,11 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Play Audio File":
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action->2");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action->2");
                     break;
 
                 default:
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): Action specified was not found.");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): Action specified was not found.");
                     break;
             }
         }
@@ -397,12 +399,12 @@ namespace HSPI_IPPHONEXML
             //	Set the global information for the HS interfaces here now that we have them
             m_objApp.SetHomeSeerCallback((clsHSPI)frm);
             m_objApp.Initialize();
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::RegisterCallback");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::RegisterCallback");
         }
 
         public short InterfaceStatus()
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::InterfaceStatus");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::InterfaceStatus");
             //	TODO ... get the real interface status (if I have any)
             return HomeSeer.IS_ERR_NONE;
         }
@@ -416,7 +418,7 @@ namespace HSPI_IPPHONEXML
         #region "  I/O - Other Plug-In Related Procedures  "
         public string InitIO(long port)
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::InitIO");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::InitIO");
             try
             {
 
@@ -430,7 +432,7 @@ namespace HSPI_IPPHONEXML
             }
             catch (Exception ex)
             {
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsHSPI::InitIO: Failed to init: Exception: " + ex.ToString());
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsHSPI::InitIO: Failed to init: Exception: " + ex.ToString());
                 return "HSPI::InitIO: Failed to init: Exception: " + ex.ToString();
             }
 
@@ -439,7 +441,7 @@ namespace HSPI_IPPHONEXML
 
         public void ShutdownIO()
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ShutdownIO");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ShutdownIO");
             try
             {
 
@@ -448,13 +450,13 @@ namespace HSPI_IPPHONEXML
             }
             catch (Exception ex)
             {
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsHSPI::ShutdownIO: Failed to shutdown: Exception: " + ex.ToString());
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsHSPI::ShutdownIO: Failed to shutdown: Exception: " + ex.ToString());
             }
         }
 
         public void ConfigIO()
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ConfigIO");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSPI::ConfigIO");
         }
 
         #endregion
@@ -471,16 +473,25 @@ namespace HSPI_IPPHONEXML
         //    m_objApp.SendTestMessageToAllPhones();
         //}
 
-        public string GetXMLOutput(string displayPage)
+        public string GetXMLOutput(string device_ip, string displayPage)
         {
             switch (displayPage)
             {
-                case "main":
-                    return m_objXMLWriter.WriteScreenMain();
                 case "functions":
                     return m_objXMLWriter.WriteScreenFunctions();
+                case "main":
                 default:
+                    // Set application active status in HS
+                    try
+                    {
+                        m_objPhoneDev.UpdateDeviceStatus(device_ip, "Main");
+                    }
+                    catch (Exception e)
+                    {
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetXMLOutput(" + device_ip + ", Main): Update status failed ["+ e +"]");
+                    }
                     return m_objXMLWriter.WriteScreenMain();
+
             }
 
         }
@@ -505,6 +516,27 @@ namespace HSPI_IPPHONEXML
                     m_objApp.ifHSApp.TriggerEvent(eventItem.Name);
                     break;
             }
+        }
+
+        public string SubmitXMLExecute(string param, string value, string displayPage)
+        {
+            // Write the debug message
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering SubmitXMLExecute(" + param + ", " + value + ", " + displayPage + ")");
+
+            // Send Execute Request and return Execute XML
+            return m_objXMLWriter.WriteScreenExecute(param,value,displayPage);
+
+        }
+        public void SubmitNotify(string device, string param, string value)
+        {
+            // Write the debug message
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering SubmitNotify(" + param + ", " + value + ", " + device + ")");
+            
+            // Initialize device for accessing Phone Internal URIs
+            clsPhoneInternalURI phonerequest = new clsPhoneInternalURI();
+
+            // Send UserInput request
+            phonerequest.PushUserInput(param,value,device);
         }
 
         #endregion

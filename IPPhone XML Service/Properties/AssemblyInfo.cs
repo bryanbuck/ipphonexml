@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Bryan Buck")]
 [assembly: AssemblyProduct("IP Phone XML Interface")]
-[assembly: AssemblyCopyright("Copyright © 2010 by Bryan Buck")]
+[assembly: AssemblyCopyright("Copyright © 2011 by Bryan Buck")]
 [assembly: AssemblyTrademark("BCS Technologies")]
 [assembly: AssemblyCulture("")]
 

@@ -53,7 +53,7 @@ namespace HSPI_IPPHONEXML
         public string BuildStatusPage()
         {
             StringBuilder p = new StringBuilder();
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildStatusPage");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildStatusPage");
 
             p.Append("<form method=\"post\" s=\"form1\">");
 
@@ -75,7 +75,7 @@ namespace HSPI_IPPHONEXML
             foreach (clsPhoneDevice phone in m_objApp.Phones)
             {
                 p.Append(phone.BuildPhoneString());
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildStatusPage calling clsPhoneDevice::BuildPhoneString for phone " + phone.Phone);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildStatusPage calling clsPhoneDevice::BuildPhoneString for phone " + phone.Phone);
             }
 
             p.Append("</table>");
@@ -107,9 +107,8 @@ namespace HSPI_IPPHONEXML
             p.Append("<form method=\"post\" s=\"form1\">");
 
             // Get configuration data from HS
-            string cfg_loglevel         = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_VERBOSE, clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_logfile          = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGFILE, "false", clsIPPhoneXMLApp.CFG_FILENAME);
-            //string cfg_housecode        = m_objApp.ifHSApp.GetINISetting("global", "housecode", "P", "hspi_ipphonexml.ini");
+            string cfg_loglevel = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_VERBOSE, clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_logfile = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGFILE, "false", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("axl", "hosttype", "", "hspi_ipphonexml.ini");
             string cfg_ipaddr = m_objApp.ifHSApp.GetINISetting("axl", "ipaddr", "", "hspi_ipphonexml.ini");
             string cfg_username = m_objApp.ifHSApp.GetINISetting("axl", "username", "", "hspi_ipphonexml.ini");
@@ -168,7 +167,7 @@ namespace HSPI_IPPHONEXML
             p.Append("</select></td></tr>\n");
 
             p.Append("<tr><td class=\"tableroweven\">Log to File (for debug):</td>\n");
-            p.Append("<td class=\"tableroweven\"><input name=\"logfile\" type=\"checkbox\"></td></tr>\n");
+            p.Append("<td class=\"tableroweven\"><input name=\"logfile\" type=\"checkbox\" value=\"true\" "+ (cfg_logfile == "true" ? "checked=\"yes\"" : "") +"></td></tr>\n");
 
             /*
             p.Append("<tr><td class=\"tablerowodd\">Dummy Option 2</td>\n");
@@ -288,7 +287,7 @@ namespace HSPI_IPPHONEXML
             string cfg_password = m_objApp.ifHSApp.GetINISetting("phone", "password", "", "hspi_ipphonexml.ini");
                         
             // Get XML Document for processing
-            XmlDocument xmlDoc = axlrequest.GetCMEDevices();
+            XmlDocument xmlDoc = axlrequest.GetAllCMEDevicesRaw();
 
             // Create XML Node List of IP Addresses
             XPathNavigator navigator = xmlDoc.CreateNavigator();
@@ -310,7 +309,7 @@ namespace HSPI_IPPHONEXML
             //foreach (clsPhoneDevice phone in m_objApp.Thermostats)
             //{
             //    p.Append(phone.BuildSchedulePage());
-            //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildSchedulePage calling clsPhoneDevice::BuildSchedulePage phone " + phone.Phone);
+            //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildSchedulePage calling clsPhoneDevice::BuildSchedulePage phone " + phone.Phone);
             //}
 
             XmlNodeList devicename = xmlDoc.GetElementsByTagName("ISDevName");
@@ -380,7 +379,7 @@ namespace HSPI_IPPHONEXML
         }
         public string BuildDisplayPage()
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildDisplayPage");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildDisplayPage");
             // Get configuration data from HS
             string cfg_sMessageText = m_objApp.ifHSApp.GetINISetting("screen1", "MessageText", "", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting("screen1", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
@@ -509,8 +508,8 @@ namespace HSPI_IPPHONEXML
             string pg;
             Dictionary<string,string> dctParams = new Dictionary<string,string>();
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut '" + sFieldList + "'");
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut sList count '" + sList.GetUpperBound(0) + "'");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut '" + sFieldList + "'");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut sList count '" + sList.GetUpperBound(0) + "'");
 
             foreach (string sl in sList)
             {
@@ -518,10 +517,10 @@ namespace HSPI_IPPHONEXML
                 if (!dctParams.ContainsKey(sListParams[0]))
                 {
                     dctParams.Add(sListParams[0], sListParams[1]);
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut adding key: '" + sListParams[0] + "' value: '" + sListParams[1] + "'");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut adding key: '" + sListParams[0] + "' value: '" + sListParams[1] + "'");
                 }
                 else
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut duplicate key: '" + sListParams[0] + "' value: '" + sListParams[1] + "'");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut duplicate key: '" + sListParams[0] + "' value: '" + sListParams[1] + "'");
             }
 
 
@@ -542,28 +541,28 @@ namespace HSPI_IPPHONEXML
                         PutDisplayPage(dctParams);
                         break;
                     default:
-                        clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut invalid page value: '" + pg + "'");
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut invalid page value: '" + pg + "'");
                         break;
                 }
             }
             else
             {
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut page parameter not found");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut page parameter not found");
             }
         }
 
         public void PutStatusPage(Dictionary<string, string> dctParams)
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutStatusPage '" + dctParams.ToString() + "'");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutStatusPage '" + dctParams.ToString() + "'");
 
         }
         public void PutSetupPage(Dictionary<string, string> dctParams)
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutSetupPage(" + dctParams.ToString() + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutSetupPage(" + dctParams.ToString() + ")");
 
             // Save settings submitted in requesting page
             SaveSettings(dctParams, "global", "loglevel");
-            //SaveSettings(dctParams, "global", "housecode");
+            SaveSettings(dctParams, "global", "logfile");
             SaveSettings(dctParams, "axl", "hosttype");
             SaveSettings(dctParams, "axl", "ipaddr");
             SaveSettings(dctParams, "axl", "username");
@@ -575,21 +574,21 @@ namespace HSPI_IPPHONEXML
         }
         public void PutDevicesPage(Dictionary<string, string> dctParams)
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutDevicesPage(" + dctParams.ToString() + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutDevicesPage(" + dctParams.ToString() + ")");
 
             // Create devices in HS that were checked by user
             foreach (KeyValuePair<string, string> kvp in dctParams)
             {
                 if (kvp.Key.StartsWith("device"))
                 {
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutDevicesPage(): Executing CreatePhone(" + kvp.Value + ")");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutDevicesPage(): Executing CreatePhone(" + kvp.Value + ")");
                     // Do add phone
                     m_objApp.CreatePhone(kvp.Value);
                 }
                 else
                 {
                     // KKey in kvp does not contain "device"
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PutDevicesPage(): KeyValuePair \"" + kvp.Key + "=>" + kvp.Value + "\" ignored.");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PutDevicesPage(): KeyValuePair \"" + kvp.Key + "=>" + kvp.Value + "\" ignored.");
                 }
             }
             // Redraw requesting page
@@ -598,7 +597,7 @@ namespace HSPI_IPPHONEXML
         }
         public void PutDisplayPage(Dictionary<string, string> dctParams)
         {
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutDisplayPage '" + dctParams.ToString() + "'");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutDisplayPage '" + dctParams.ToString() + "'");
 
             // Save settings submitted in requesting page
             SaveSettings(dctParams, "screen1", "MessageText");
@@ -637,7 +636,7 @@ namespace HSPI_IPPHONEXML
                 // Convert HTML Encoded Characters back to ASCII
                 inival = Uri.UnescapeDataString(inival);
                 // Log Event
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.SaveSettings(): Saving setting " + inikey + "=>" + inival);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.SaveSettings(): Saving setting " + inikey + "=>" + inival);
                 // Convert inival to Object for HS
                 object inival_o = (object)inival;
                 // Save inival to INI File
@@ -645,7 +644,7 @@ namespace HSPI_IPPHONEXML
             }
             else
             {
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut parameter " + inikey + " not found");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut parameter " + inikey + " not found");
             }
         }
     }

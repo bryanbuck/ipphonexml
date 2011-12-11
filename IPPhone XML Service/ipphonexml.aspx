@@ -12,19 +12,34 @@ If hs Is Nothing Then
 	End If
 End If
 
+' IPPX Plugin Initialization
+Dim ippx As HSPI_IPPHONEXML.HSPI
+Try
+	ippx = hs.Plugin("IP Phone XML")
+Catch ex As Exception
+	Response.Write("Error In Load: " & ex.Message)
+End Try
+
 ' Get Variables
 Dim display_page = Request.QueryString("display_page")
+Dim param = Request.QueryString("param")
+Dim value = Request.QueryString("value")
+Dim source_addr = Request.ServerVariables("REMOTE_ADDR")
 
-' Set HTTP Header Information
+' Check for null values and replace with defaults
+If display_page = "" Then display_page = "main"
+
+
+' ### PNG OUTPUT MODE ###
+' Requester is expecting a PNG graphic as a response, usually for screen display
 If Request.QueryString("response_type") = "png" Then
-    ' **START PNG Output Mode**
+	' Set Headers
     Response.ContentType = "image/png"
     Response.Expires = -1
 
-    
     ' Define Stream and Image Object
     Dim MemStream As New System.IO.MemoryStream
-    Dim DisplayImage As System.Drawing.Bitmap = hs.Plugin("IP Phone XML").GetPNGOutput(display_page)
+    Dim DisplayImage As System.Drawing.Bitmap = ippx.GetPNGOutput(display_page)
 
     ' Send the image to the memory stream then output 
     DisplayImage.Save(MemStream,System.Drawing.Imaging.ImageFormat.Png)
@@ -34,45 +49,54 @@ If Request.QueryString("response_type") = "png" Then
     DisplayImage.Dispose
     MemStream.Dispose
 
-    ' **END PNG Output Mode**
-
+' ### ACTION REQUEST MODE ###
+' An action has been requested by user, execute in HS and return XML page
 ElseIf Request.QueryString("response_type") = "action" Then
-    ' **START Action Output Mode**
+	' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
     Response.AddHeader ("Refresh", "90;URL=Init:Services")
 
-	' Retrieve param and value
-	Dim param = Request.QueryString("param")
-	Dim value = Request.QueryString("value")
-
 	' Submit action to Plugin
-	hs.Plugin("IP Phone XML").SubmitXMLAction(param,value)
+	ippx.SubmitXMLAction(param,value)
 
 	' Send XML output to browser    
-    Response.Write(hs.Plugin("IP Phone XML").GetXMLOutput(display_page))
+    Response.Write(ippx.GetXMLOutput(source_addr,display_page))
 
-    ' **END Action Output Mode**
+' ### DIRECT EXECUTE MODE ###
+' The user has reqeusted a direct execute function, which calls for device action
+ElseIf Request.QueryString("response_type") = "execute" Then
+    ' Set Headers
+    Response.ContentType = "text/xml"
+    Response.Expires = -1
+    Response.AddHeader ("Refresh", "90;URL=Init:Services")
 
+	' Submit execute parameters to plugin and display result
+	Response.Write(ippx.SubmitXMLExecute(param,value,display_page))
+
+' ### NOTIFY OUTPUT MODE ###
+' A notify request has been send to the server, no output is expected
+ElseIf Request.QueryString("response_type") = "notify" Then
+    ' Set Headers (unnecessarily)
+    Response.ContentType = "text/xml"
+    Response.Expires = -1
+
+	' Submit action to Plugin
+	ippx.SubmitNotify(source_addr,param,value)
+
+' ### DEFAULT: XML BROWSER ###
+' No request has been made, an xml response is expected
 Else
-    ' **START XML Output Mode**
+    ' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
     Response.AddHeader ("Refresh", "90;URL=Init:Services")
 
     ' Send XML output to browser
-    Response.Write(hs.Plugin("IP Phone XML").GetXMLOutput(display_page))
+    Response.Write(ippx.GetXMLOutput(source_addr,display_page))
 
-    ' **END XML Output Mode**
 End If
 
-
-
-
-
-
-
-
-'Dim strArray() As String = hs.Plugin("IP Phone XML").GetFunctionList()
+'Dim strArray() As String = ippx.GetFunctionList()
 
 %>

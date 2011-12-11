@@ -1,6 +1,10 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Configuration;
+using System.Diagnostics;
 using System.Text;
+using System.Threading;
 using System.Web;
 using System.Xml;
 using Scheduler;
@@ -44,6 +48,9 @@ namespace HSPI_IPPHONEXML
 
         public string WriteScreenMain()
         {
+            /* WriteScreenMain() Formats the XML output required to display the Home Screen, including the
+             * URL used to retrieve the PNG formatted screen output */
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "WriteScreenMain(): Writing XML Data for Home Screen");
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
 
@@ -70,7 +77,7 @@ namespace HSPI_IPPHONEXML
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
                 "	<Name>KeyPad 5</Name>\n" +
-                "	<URL>Key:KeyPad5</URL>\n" +
+                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&amp;display_page=phone&amp;param=keypad&amp;value=5</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
                 "	<Name>KeyPad 6</Name>\n" +
@@ -82,7 +89,7 @@ namespace HSPI_IPPHONEXML
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
                 "	<Name>KeyPad 8</Name>\n" +
-                "	<URL>Key:KeyPad8</URL>\n" +
+                "	<URL>App:Minimize:0</URL>\n" +
                 "</MenuItem>\n" +
                 "<MenuItem>\n" +
                 "	<Name>KeyPad 9</Name>\n" +
@@ -126,6 +133,9 @@ namespace HSPI_IPPHONEXML
 
         public string WriteScreenFunctions()
         {
+            /* WriteScreenFunctions() Formats the XML output required to display the Functions Screen, and
+             * includes the code to Enumerate the Events programmed in HS for this plugin */
+            //clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "WriteScreenFunctions(): Writing XML Data for Functions Screen");
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
 
@@ -156,13 +166,32 @@ namespace HSPI_IPPHONEXML
                 EventClass eventItem = eventEnum.GetNext();
                 // Add Event Name to Array if matches configured EventGroup
                 if (eventItem.group == m_objApp.ifHSApp.GetINISetting("screen1", "EventGroup", "IPPhoneXML", clsIPPhoneXMLApp.CFG_FILENAME))
-                    xml = xml + "<MenuItem>\n" +
+                    xml += "<MenuItem>\n" +
                         "	<Name>" + eventItem.Name + "</Name>\n" +
                         "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;display_page=main&amp;param=event&amp;value=" + eventItem.evref + "</URL>\n" +
                         "</MenuItem>\n";
             }
 
-            xml = xml + "</CiscoIPPhoneMenu>";
+            xml += "</CiscoIPPhoneMenu>";
+
+            // Return XML string
+            return xml;
+        }
+
+        public string WriteScreenExecute(string param, string value, string displayPage)
+        {
+            string xml = "";
+            string ipaddr = m_objApp.ifHSApp.GetIPAddress();
+
+            xml += "<CiscoIPPhoneExecute>\n";
+            switch (param)
+            {
+                case "keypad":
+                    //xml += "<ExecuteItem Priority=\"0\" URL=\"Key:KeyPad"+value+"\"/>\n";
+                    xml += "<ExecuteItem Priority=\"0\" URL=\"App:Minimize:0::BCSTech/ipphonexml-main\"/>\n";
+                    break;
+            }
+            xml += "</CiscoIPPhoneExecute>\n";
 
             // Return XML string
             return xml;

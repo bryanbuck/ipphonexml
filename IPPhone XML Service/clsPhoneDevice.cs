@@ -1,7 +1,10 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Collections;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Diagnostics;
 using System.Text;
+using System.Threading;
 using Scheduler;
 using Scheduler.Classes;
 
@@ -13,9 +16,10 @@ namespace HSPI_IPPHONEXML
         #region "  Enumerations and Constants  "
         private enum Status
         {
-            UNKNOWN = 0,
+            UNREGISTERED = 0,
             REGISTERED = 1,
-            UNREGISTERED = 2
+            HomeScreen = 2,
+            Thermostat = 3
         };
         
         public enum ManufacturerValues
@@ -210,12 +214,6 @@ namespace HSPI_IPPHONEXML
 
         #endregion
 
-        #region "  Constructors and Destructors  "
-        #endregion
-
-        #region "  Initialization and Cleanup  "
-        #endregion
-
         #region "  Public Methods  "
         public bool AttachHomeseerPhoneDevice()
         {
@@ -228,7 +226,7 @@ namespace HSPI_IPPHONEXML
             else
             {
                 if (!CreateHomeseerPhoneDevice())
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "AttachHomeseerPhoneDevice(): Failed to attach homeseer device to IP Phone " + m_sPhoneName);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "AttachHomeseerPhoneDevice(): Failed to attach homeseer device to IP Phone " + m_sPhoneName);
                 return false;
             }
         }
@@ -247,7 +245,7 @@ namespace HSPI_IPPHONEXML
         {
             m_objApp.ifHSApp.SetDeviceValue(
                 m_objAttachedDevice.hc + m_objAttachedDevice.dc,
-                (int)Status.UNKNOWN);
+                (int)Status.UNREGISTERED);
             m_bDeviceAttached = false;
             m_objApp.FreeDevCode(Convert.ToInt32(m_objAttachedDevice.dc));
             m_objAttachedDevice = null;
@@ -269,6 +267,38 @@ namespace HSPI_IPPHONEXML
                 }
             }
             return false;
+        }
+
+        public void UpdateDeviceStatus(string device_ip, string status)
+        {
+            /* This function should be called whenever the application status for a particular device is updated,
+             * such as when the application gains or loses focus.  When called, the status will be set for the 
+             * device param1 for in HS, and the status will be updated with param2 */
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "UpdateDeviceStatus(): Attempting to update status device at " + device_ip + " to status " + status);
+            clsDeviceEnumeration de;
+            DeviceClass dev;
+
+            // Create Class Object for AXL Request
+            clsAXLAPI axlrequest = new clsAXLAPI();
+
+            // Get Device Name string by using AXL data / IP address
+            string devName = axlrequest.GetCiscoPhoneByIP(device_ip, m_objApp);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "UpdateDeviceStatus(): Device name returned is " + devName);
+
+            //  Enumerate through all the devices looking for devName
+            de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
+            while (!de.Finished)
+            {
+                dev = (DeviceClass)de.GetNext();
+                if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == devName))
+                {
+                    dev.status = (int)Status.REGISTERED;
+                    return;
+                }
+            }
+            // If no matching device is found, throw an error
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "UpdateDeviceStatus(): Failed to update status for device at " + device_ip);
+
         }
 
         #region "  public Web UI Methods  "
@@ -436,7 +466,7 @@ namespace HSPI_IPPHONEXML
                     //	It's been deleted...
                     m_objApp.FreeDevCode(Convert.ToInt32(DevCode));
                     DetachDevice();
-                    clsIPPhoneXMLApp.LogInformation(
+                    m_objApp.LogInformation(
                         "clsPhoneDevice::SetPhoneDeviceStatus: Detected phone (" +
                         m_sPhoneName + ":" +
                         Name +
@@ -444,7 +474,7 @@ namespace HSPI_IPPHONEXML
                 }
             }
 
-            clsIPPhoneXMLApp.LogInformation(
+            m_objApp.LogInformation(
                 "clsPhoneDevice::SetPhoneDeviceStatus: Setting phone (" +
                 m_sPhoneName + ":" +
                 Name +
@@ -473,7 +503,7 @@ namespace HSPI_IPPHONEXML
             //	Finally, tell the phone what it's dev code is
             AttachDevice(dev);
 
-            clsIPPhoneXMLApp.LogInformation(
+            m_objApp.LogInformation(
                 "clsPhoneManager::GetPhone: Created phone (" +
                 m_sPhoneName + ":" +
                 Name +
@@ -490,7 +520,7 @@ namespace HSPI_IPPHONEXML
             if (m_bDeviceAttached == true)
             {
                 int nRef = m_objApp.ifHSApp.GetDeviceRef(HouseCode + DevCode);
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsPhoneDevice::DeleteHomeseerPhoneDevice: Deleting device (" +
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsPhoneDevice::DeleteHomeseerPhoneDevice: Deleting device (" +
                     DevCode + ":" +
                     Name + ")");
                 DetachDevice();
@@ -509,9 +539,10 @@ namespace HSPI_IPPHONEXML
             dev.iotype = HomeSeer.IOTYPE_CONTROL;
             dev.iomisc = m_sPhoneName;
             dev.values =
-                "Unknown" + Convert.ToChar(2) + Convert.ToString((int)Status.UNKNOWN) + Convert.ToChar(1) +
-                "Registered" + Convert.ToChar(2) + Convert.ToString((int)Status.REGISTERED) + Convert.ToChar(1) +
-                "Unregistered" + Convert.ToChar(2) + Convert.ToString((int)Status.UNREGISTERED);
+                "~Unregistered" + Convert.ToChar(2) + Convert.ToString((int)Status.UNREGISTERED) + Convert.ToChar(1) +
+                "~Registered" + Convert.ToChar(2) + Convert.ToString((int)Status.REGISTERED) + Convert.ToChar(1) +
+                "Home Screen" + Convert.ToChar(2) + Convert.ToString((int)Status.HomeScreen) + Convert.ToChar(1) +
+                "Thermostat" + Convert.ToChar(2) + Convert.ToString((int)Status.Thermostat);
         }
 
         private DeviceClass FindHomeseerPhoneDevice()

@@ -348,49 +348,43 @@ namespace HSPI_IPPHONEXML
         #endregion
 
 		#region "    Tracing and Diagnostics  "
-        static public void TraceEvent(clsIPPhoneXMLApp.TraceEventType eType, string sMessage)
+        public void TraceEvent(clsIPPhoneXMLApp.TraceEventType eType, string sMessage)
 		{
-            GetInstance().InternalTraceEvent(eType, sMessage);
+            //InternalTraceEvent(eType, sMessage);
+            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
+                WriteDebugFile(eType, sMessage);
+            if (eType <= m_eTraceLevel)
+                WriteHomeseerLog(eType, sMessage);
 		}
 
-		static public void LogInformation( string sMessage )
+		public void LogInformation( string sMessage )
 		{
-            GetInstance().InternalLogInformation(sMessage);
+            //InternalLogInformation(sMessage);
+            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
+                WriteDebugFile(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
+            WriteHomeseerLog(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
         }
 
         public void SetTraceLevel(string sLevel)
         {
-            //TextWriterTraceListener txt;
-
-            //txt = (TextWriterTraceListener) m_trcApp.Listeners[1];
             switch (sLevel)
             {
                 case CFG_LOGLEVEL_NONE:
                     m_eTraceLevel = TraceEventType.Critical;
                     break;
                 case CFG_LOGLEVEL_CRITICAL:
-                    //txt.Filter = new EventTypeFilter(SourceLevels.Critical);
-                    //m_trcApp.Switch.Level = SourceLevels.Critical;
                     m_eTraceLevel = TraceEventType.Critical;
                     break;
                 case CFG_LOGLEVEL_ERROR:
-                    //txt.Filter = new EventTypeFilter(SourceLevels.Error);
-                    //m_trcApp.Switch.Level = SourceLevels.Error;
                     m_eTraceLevel = TraceEventType.Error;
                     break;
                 case CFG_LOGLEVEL_WARNING:
-                    //txt.Filter = new EventTypeFilter(SourceLevels.Warning);
-                    //m_trcApp.Switch.Level = SourceLevels.Warning;
                     m_eTraceLevel = TraceEventType.Warning;
                     break;
                 case CFG_LOGLEVEL_INFO:
-                    //txt.Filter = new EventTypeFilter(SourceLevels.Information);
-                    //m_trcApp.Switch.Level = SourceLevels.Information;
                     m_eTraceLevel = TraceEventType.Information;
                     break;
                 case CFG_LOGLEVEL_VERBOSE:
-                    //txt.Filter = new EventTypeFilter(SourceLevels.Verbose);
-                    //m_trcApp.Switch.Level = SourceLevels.Verbose;
                     m_eTraceLevel = TraceEventType.Verbose;
                     break;
             }
@@ -648,7 +642,7 @@ namespace HSPI_IPPHONEXML
         //    if (iZoneManager > 0)
         //        m_objPhoneList[iUnitNumber].IsZoneManager = true;
 
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingZoneManagerMessage zone manager: " + iZoneManager);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingZoneManagerMessage zone manager: " + iZoneManager);
         //}
 
 
@@ -661,7 +655,7 @@ namespace HSPI_IPPHONEXML
         //    {
         //        zone.CurrentTemp = iTemperature;
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingRoomTempMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingRoomTempMessage for zone: " + iZoneNumber);
         //}
 
         //public void ProcessRoomHumidityMessage(int iUnitNumber,int iZoneNumber, int iRoomHumidity)
@@ -673,7 +667,7 @@ namespace HSPI_IPPHONEXML
         //    {
         //        zone.CurrentHumidity = iRoomHumidity;
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingRoomHumidityMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingRoomHumidityMessage for zone: " + iZoneNumber);
         //}
         
         
@@ -687,7 +681,7 @@ namespace HSPI_IPPHONEXML
         //    {
         //        zone.OutdoorTemp = fOutdoorTemperatureF;
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingOutdoorTempMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingOutdoorTempMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessSetPointMessage(int iUnitNumber,int iZoneNumber, int iHeatSetPoint, int iHoldStatus, int iCoolSetPoint, int iUnknown_5, int iRecovery, int iUnknown_7)
         //{
@@ -715,15 +709,15 @@ namespace HSPI_IPPHONEXML
         //                break;
         //        }
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingSetPointMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingSetPointMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessTimeMessage(int iUnitNumber,int iZoneNumber, int iDayOfWeek, int iMonth, int iDay, int iYear, int iHours, int iMinutes, int iSeconds)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingTimeMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingTimeMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessErrorMessage(int iUnitNumber,int iZoneNumber, int iUnknown_0, int iUnknown_1, int iErrorNumber, int iUnknown_3, int iUnknown_4, int iUnknown_5)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingErrorMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingErrorMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessSystemSwitchMessage(int iUnitNumber, int iZoneNumber, int iSystemSwitch, int iAutoCurrentMode, int iExtraModeByte, int iAllowedModes)
         //{
@@ -735,7 +729,7 @@ namespace HSPI_IPPHONEXML
         //        zone.SystemSwitch = (clsPhoneDevice.SystemSwitchValues)(iSystemSwitch);
         //        zone.AutoCurrentMode = (clsPhoneDevice.AutoModeValues)(iAutoCurrentMode);
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingSystemSwitchMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingSystemSwitchMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessSystemStateMessage(int iUnitNumber, int iZoneNumber, int iUnknown_0, int iUnknown_1, int iSystemState, int iStageOneState, int iStageTwoState, int iStageThreeState, int iStageFourState)
         //{
@@ -769,11 +763,11 @@ namespace HSPI_IPPHONEXML
         //                break;
         //        }
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingSystemStateMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingSystemStateMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessEquipmentFaultMessage(int iUnitNumber, int iZoneNumber, int iUnknown_0, int iUnknown_1, int iUnknown_2, int iUnknown_3, int iUnknown_4)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingEquipmentFaultMessage for phone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingEquipmentFaultMessage for phone: " + iZoneNumber);
         //}
         //public void ProcessBlowerFanSpeedMessage(int iUnitNumber, int iBlowerFanSpeed, int iUnknown_1, int iUnknown_2, int iUnknown_3)
         //{
@@ -797,10 +791,10 @@ namespace HSPI_IPPHONEXML
         //                    TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::ProcessBlowerFanSpeedMessage: unexpected value received for fan speed: " + iBlowerFanSpeed);
         //                    break;
         //            }
-        //            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessBlowerFanSpeedMessage for unit: " + phone.Unit + " phone: " + phone.Zone);
+        //            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessBlowerFanSpeedMessage for unit: " + phone.Unit + " phone: " + phone.Zone);
         //        }
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingBlowerFanSpeedMessage");
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingBlowerFanSpeedMessage");
         //}
         //public void ProcessAuxHeatStatusMessage(int iUnitNumber, int iAuxHeatStatus, int iUnknown_1, int iUnknown_2, int iUnknown_3)
         //{
@@ -824,18 +818,18 @@ namespace HSPI_IPPHONEXML
         //                    TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::ProcessAuxHeatStatusMessage: unexpected value received for aux heat status: " + iAuxHeatStatus);
         //                    break;
         //            }
-        //            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessAuxHeatStatusMessage for unit: " + zone.Unit + " zone: " + zone.Zone);
+        //            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessAuxHeatStatusMessage for unit: " + zone.Unit + " zone: " + zone.Zone);
         //        }
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingAuxHeatStatusMessage");
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingAuxHeatStatusMessage");
         //}
         //public void ProcessCoolingHeatPumpStatusMessage(int iUnitNumber, int iCoolingHeatPumpState, int iUnknown_1, int iUnknown_2, int iUnknown_3)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingCoolingHeatPumpMessage");
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingCoolingHeatPumpMessage");
         //}
         //public void ProcessHeatingHeatPumpStatusMessage(int iUnitNumber, int iHeatingHeatPumpState, int iUnknown_1, int iUnknown_2, int iUnknown_3)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingHeatingHeatPumpMessage");
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingHeatingHeatPumpMessage");
         //}
         //public void ProcessCirculateFanMessage(int iUnitNumber, int iZoneNumber, int iUnknown_0, int iCirculateFanStatus)
         //{
@@ -883,19 +877,19 @@ namespace HSPI_IPPHONEXML
         //            }
         //        }
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingCirculateFanMessage for zone: " + iZoneNumber + " value " + iCirculateFanStatus);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingCirculateFanMessage for zone: " + iZoneNumber + " value " + iCirculateFanStatus);
         //}
         //public void ProcessDehumidifierStateMessage(int iUnitNumber,int iZoneNumber, int iDehumidifierMode, int iExternalDehumidifierState)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingDehumidifierStateMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingDehumidifierStateMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessHumidifierStateMessage(int iUnitNumber,int iZoneNumber, int iUnknown_0, int iHumidifierState)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingHumidifierStateMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingHumidifierStateMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessExternalVentilationStateMessage(int iUnitNumber,int iZoneNumber, int iUnknown_0, int iExternalVentilationState)
         //{
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingExternalVentilationStateMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingExternalVentilationStateMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessFanSwitchMessage(int iUnitNumber,int iZoneNumber, int iFanModeOne, int iFanModeTwo)
         //{
@@ -915,7 +909,7 @@ namespace HSPI_IPPHONEXML
         //        else
         //            zone.FanSwitch = clsPhoneDevice.FanSwitchValues.Uninitialized;
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingFanModeMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingFanModeMessage for zone: " + iZoneNumber);
         //}
 
         //public void ProcessDehumidifierSetPointMessage(int iUnitNumber,int iZoneNumber, int iDehumidifySetPoint, int iDehumidifyUpperLimit, int iDehumidifyLowerLimit)
@@ -929,7 +923,7 @@ namespace HSPI_IPPHONEXML
         //        zone.MaxDehumiditySetpoint = iDehumidifyUpperLimit / 2;
         //        zone.MinDehumiditySetpoint = iDehumidifyLowerLimit / 2;
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingDehumidifierSetPointMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingDehumidifierSetPointMessage for zone: " + iZoneNumber);
         //}
         //public void ProcessHumidifierSetPointMessage(int iUnitNumber,int iZoneNumber, int iHumidifySetPoint, int iHumidifyUpperLimit, int iHumidifyLowerLimit)
         //{
@@ -942,7 +936,7 @@ namespace HSPI_IPPHONEXML
         //        zone.MaxHumiditySetpoint = iHumidifyUpperLimit / 2;
         //        zone.MinHumiditySetpoint = iHumidifyLowerLimit / 2;
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingHumidifierSetPointMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingHumidifierSetPointMessage for zone: " + iZoneNumber);
         //}
 
         //public void ProcessScheduleMessage(int iUnitNumber,int iZoneNumber, int iScheduleDay, int iSchedulePeriod, int iScheduleTime, int iHeatSetPoint, int iCoolSetPoint, int iFanMode)
@@ -956,7 +950,7 @@ namespace HSPI_IPPHONEXML
         //        float fHeatSetPoint = ((((float)(iHeatSetPoint)) / (float)100) * ((float)1.8)) + (float)32;
         //        zone.SetSchedule(iScheduleDay, iSchedulePeriod, iScheduleTime, fHeatSetPoint, fCoolSetPoint, iFanMode);
         //    }
-        //    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingScheduleMessage for zone: " + iZoneNumber);
+        //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingScheduleMessage for zone: " + iZoneNumber);
         //}
 
         //public void ProcessAirFilterMessage(int iUnitNumber,int iZoneNumber, int iRemainingFilterTime, int iTotalFilterTime)
@@ -968,7 +962,7 @@ namespace HSPI_IPPHONEXML
         //            if (zone.Unit == iUnitNumber)
         //            {
         //                zone.RemainingFilterTime = iRemainingFilterTime;
-        //                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingAirFilterMessage for unti: " + zone.Unit + " zone: " + zone.Zone);
+        //                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingAirFilterMessage for unti: " + zone.Unit + " zone: " + zone.Zone);
         //            }
         //        }
         //    }
@@ -980,7 +974,7 @@ namespace HSPI_IPPHONEXML
         //        if ((zone = GetPhone(iUnitNumber, iZoneNumber)) != null)
         //        {
         //            zone.RemainingFilterTime = iRemainingFilterTime;
-        //            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingAirFilterMessage for zone: " + iZoneNumber);
+        //            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::ProcessingAirFilterMessage for zone: " + iZoneNumber);
         //        }
         //    }
         //}
@@ -1053,13 +1047,9 @@ namespace HSPI_IPPHONEXML
 
 		private void InitTrace()
 		{
-            //	Create the new TraceSource object
-            //m_trcApp = new TraceSource(PLUGIN_IN_NAME_SHORT);
-			//m_trcApp.Switch.Level = SourceLevels.Verbose;
-
 			//	Load configuration for logging level, and initialize logging mechanism
-            string cfg_ipaddr = ifHSApp.GetINISetting("global", CFG_KEY_LOGLEVEL, CFG_LOGLEVEL_VERBOSE, CFG_FILENAME);
-            SetTraceLevel(cfg_ipaddr);
+            string cfg_loglevel = ifHSApp.GetINISetting("global", CFG_KEY_LOGLEVEL, CFG_LOGLEVEL_VERBOSE, CFG_FILENAME);
+            SetTraceLevel(cfg_loglevel);
 		}
 
         private void CleanupPhones()
@@ -1103,7 +1093,7 @@ namespace HSPI_IPPHONEXML
             //	Finally, tell the zone what it's dev code is
             AttachDevice(dev);
 
-            clsIPPhoneXMLApp.LogInformation("clsPhoneDevice::CreateHomeseerMasterDevice: Created IPPhoneXML Master Device at device code " + dev.hc + dev.dc);
+            LogInformation("clsPhoneDevice::CreateHomeseerMasterDevice: Created IPPhoneXML Master Device at device code " + dev.hc + dev.dc);
 
             return true;
         }
@@ -1117,7 +1107,7 @@ namespace HSPI_IPPHONEXML
             if (m_bDeviceAttached == true)
             {
                 int nRef = ifHSApp.GetDeviceRef(HouseCode + DevCode);
-                clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::DeleteHomeseerMasterDevice: Deleting device (" +
+                TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::DeleteHomeseerMasterDevice: Deleting device (" +
                     DevCode + ":" +
                     Name + ")");
                 DetachDevice();
@@ -1154,13 +1144,13 @@ namespace HSPI_IPPHONEXML
                 dev = (DeviceClass)de.GetNext();
                 if ((dev.dev_type_string == IPPX_MASTER_TYPE) && (dev.iomisc == IPPX_MASTER_MAGIC))
                 {
-                    clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::FindHomeseerMasterDevice: Found Device (" + 
+                    TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::FindHomeseerMasterDevice: Found Device (" + 
                        dev.location + ":" +
                        dev.Name + ")");
                     return dev;
                 }
             }
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Warning, "clsIPPhoneXMLApp::FindHomeseerMasterDevice: Master Device Not Found");
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Warning, "clsIPPhoneXMLApp::FindHomeseerMasterDevice: Master Device Not Found");
             return null;
         }
 
@@ -1173,20 +1163,46 @@ namespace HSPI_IPPHONEXML
                 ifHSApp.WriteLog(PLUGIN_IN_NAME_SHORT,eType.ToString() + ": " + szMessage);
         }
 
+        private void WriteDebugFile(clsIPPhoneXMLApp.TraceEventType eType, string szMessage)
+        {
+            // Create a writer and open the file:
+            StreamWriter log;
+
+            if (!File.Exists("ipphonexml_debug.log"))
+            {
+                log = new StreamWriter("ipphonexml_debug.log");
+            }
+            else
+            {
+                log = File.AppendText("ipphonexml_debug.log");
+            }
+
+            // Write to the file:
+            log.WriteLine(DateTime.Now);
+            log.WriteLine(eType.ToString() + ": " + szMessage);
+            log.WriteLine();
+
+            // Close the stream:
+            log.Close();
+        }
+
+
         private void InternalTraceEvent(clsIPPhoneXMLApp.TraceEventType eType, string sMessage)
         {
             //	Send this to our TraceSource if it is valid
             //if (m_trcApp != null)
             //    m_trcApp.TraceEvent((System.Diagnostics.TraceEventType)eType, 0, sMessage);
+            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
+                WriteDebugFile(eType, sMessage);
             if (eType <= m_eTraceLevel)
                 WriteHomeseerLog(eType, sMessage);
         }
 
         private void InternalLogInformation(string sMessage)
         {
-            //	Send this to our TraceSource if it is valid
-            //if (m_trcApp != null)
-            //    m_trcApp.TraceInformation(sMessage);
+            // Log to debug file, if enabled
+            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
+                WriteDebugFile(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
             WriteHomeseerLog(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
         }
         
@@ -1205,7 +1221,7 @@ namespace HSPI_IPPHONEXML
             //	Remove the Phone from the list
             m_objPhoneList.Remove(objPhone);
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::DeletePhone: Deleting Phone (" +
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp::DeletePhone: Deleting Phone (" +
                 nNumber.ToString() + ":" +
                 objPhone.Name + ")");
 
@@ -1229,7 +1245,7 @@ namespace HSPI_IPPHONEXML
             //	Add the Phone from the list
             m_objPhoneList.Add(objPhone);
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "CreatePhone(): Creating Phone (" +
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "CreatePhone(): Creating Phone (" +
                 sDevName + ":" +
                 objPhone.Name + ")");
 
@@ -1248,23 +1264,13 @@ namespace HSPI_IPPHONEXML
             //	Add the Phone from the list
             m_objIconList.Add(objIcon);
 
-            clsIPPhoneXMLApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "CreateIcon(): Creating Icon (" +
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "CreateIcon(): Creating Icon (" +
                 sDevName + ":" +
                 objIcon.Name + ")");
 
             return objIcon;
         }
         #endregion
-
-        private float ConvertTemperatureSetPoint(int iSetPoint)
-        {
-            return ((((float)(iSetPoint)) / (float)100) * ((float)1.8)) + (float)32;
-        }
-
-        private int ConvertTemperatureSetPoint(float fSetPoint)
-        {
-            return Convert.ToInt32( (fSetPoint - ((float)32)) / ((float)1.8)) * 100;
-        }
 
         //public bool ProcessPeriodicEvent(object sender, PeriodicListEventArgs<string> args)
         //{

@@ -25,10 +25,11 @@ Core
 - 1.0: Provide ability to update display based on event (refresh alert bar when garage door opens)
 - 1.0: Provide function in events to play tone at phone alongside an alert or refresh
 - 1.0: Within events, give option to specify "urgent priority" in which the screen is pushed regardless of idle state
+- 1.1: Provide per-device option to return to the selected screen, or allow phone interface to permanently change
 - 1.1: On AXL configuration page, perform automatic test of creds and lock fields if validates OK (present unlock button)
 
 AXL API 
-- 2.0: Provide support for basic administrative functions required? (MAC, reset phone)
+- 2.0: Provide support for basic administrative functions via hs.DeviceButtonAdd (MAC, reset phone)
 
 Phone XML API
 - 1.0: Read phone model from phone response and tailor output for the display
@@ -43,6 +44,7 @@ HSWeb
 - 1.1: Provide ability to customize display features and location of softkeys
 - 1.1: Add Idle timer information to configuration (configured in CME? pull read-only val in XML?)
 - 1.2: Provide capability to manually send alerts or messages to phones (all or one)
+- 1.2: Create functions to use MISC_SETSTATUS_NOTIFY and MISC_SETVALUE_NOTIFY MISC bit settings to update phone
 - 1.5: Provide ability to remote control phone (screen grab and execute button presses) from status screen
 - 
 
