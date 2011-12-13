@@ -40,7 +40,7 @@ namespace HSPI_IPPHONEXML
                 if (sMessageText != "")
                     return sMessageText;
                 else
-                    return "192.168.2.1";
+                    return "0.0.0.0";
             }
         }
 
@@ -49,13 +49,12 @@ namespace HSPI_IPPHONEXML
         private string CMEAXLRequest()
         {
             // Get configuration data from HS
-            //string cfg_username = m_objApp.ifHSApp.GetINISetting("axl", "username", "", "hspi_ipphonexml.ini");
-            //string cfg_password = m_objApp.ifHSApp.GetINISetting("axl", "password", "", "hspi_ipphonexml.ini");
+            string cfg_username = m_objApp.ifHSApp.GetINISetting("axl", "username", "", "hspi_ipphonexml.ini");
+            string cfg_password = m_objApp.ifHSApp.GetINISetting("axl", "password", "", "hspi_ipphonexml.ini");
 
             // Build SOAP Request to send to CME
             string soaprequest = "";
-            //string url = "http://" + AxlIPAddr +"/ios_xml_app/cme";
-            string url = "http://192.168.2.1/ios_xml_app/cme";
+            string url = "http://" + AxlIPAddr +"/ios_xml_app/cme";
             string response2 = "";
             //soaprequest += "<SOAP-ENV:Envelope>\n";
             //soaprequest += "<SOAP-ENV:Body>\n";
@@ -72,8 +71,7 @@ namespace HSPI_IPPHONEXML
             // build request objects to pass the data/xml to the server
             byte[] buffer = Encoding.ASCII.GetBytes(soaprequest);
             HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
-            //request.Credentials = new NetworkCredential(cfg_username, cfg_password);
-            request.Credentials = new NetworkCredential("axladmin", "4X14dm1N!");
+            request.Credentials = new NetworkCredential(cfg_username, cfg_password);
 
             request.Method = "POST";
             request.ContentType = "text/xml";
