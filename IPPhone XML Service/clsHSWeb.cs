@@ -179,7 +179,8 @@ namespace HSPI_IPPHONEXML
 
             p.Append("<td class=\"tablerowodd\">Host Type</td>\n");
             p.Append("<td class=\"tablerowodd\"><select name=\"hosttype\">\n");
-            p.Append("<option value=\"0\">Cisco CME</option>");
+            p.Append("<option value=\"CME\"" + (cfg_hosttype == "CME" ? "selected" : "") + ">Cisco CME</option>");
+            p.Append("<option value=\"UCM\"" + (cfg_hosttype == "UCM" ? "selected" : "") + ">Cisco CallManager</option>");
             p.Append("</select></td>\n");
 
             p.Append("<tr><td class=\"tableroweven\">IP Address</td>\n");
@@ -194,8 +195,8 @@ namespace HSPI_IPPHONEXML
             // Plugin Integration Sections
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Thermostat Plug-in</td></tr>\n");
 
-            p.Append("<td class=\"tablerowodd\">Thermostat Plugin</td>\n");
-            p.Append("<td class=\"tablerowodd\"><select name=\"thermostat\">\n");
+            p.Append("<td class=\"tableroweven\">Thermostat Plugin</td>\n");
+            p.Append("<td class=\"tableroweven\"><select name=\"thermostat\">\n");
             p.Append("<option value=\"0\">NONE</option>");
             p.Append("<option value=\"1\">Aprilaire Thermostat</option>");
             p.Append("<option value=\"2\">HAI Thermostat</option>");
@@ -230,6 +231,12 @@ namespace HSPI_IPPHONEXML
             p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Submit\" s=\"Submit\"></p>\n");
             p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
             p.Append("</form>\n");
+
+            // DEBUG:: Create Class Object for AXL Request (Uncomment to test)
+            clsAXLAPI axlrequest = new clsAXLAPI();
+            p.Append("<br>XML DEBUG OUTPUT<br>\n");
+            p.Append("<pre>" + axlrequest.GetDevicesRawXml() + "</pre><br>");
+            // END DEBUG
 
             /*
             // Add controls to add a new unit or delete the last unit
@@ -285,18 +292,13 @@ namespace HSPI_IPPHONEXML
             // Get saved configuration parameters
             string cfg_username = m_objApp.ifHSApp.GetINISetting("phone", "username", "", "hspi_ipphonexml.ini");
             string cfg_password = m_objApp.ifHSApp.GetINISetting("phone", "password", "", "hspi_ipphonexml.ini");
-                        
-            // Get XML Document for processing
-            XmlDocument xmlDoc = axlrequest.GetAllCMEDevicesRaw();
 
-            // Create XML Node List of IP Addresses
-            XPathNavigator navigator = xmlDoc.CreateNavigator();
+            // Get list of all devices in phone system
+            List<string> PhoneList = axlrequest.GetDeviceList();
 
             p.Append("<form method=\"post\" s=\"form1\">");
 
-            // Build the table that shows the configuration of each thermostat and provides controls to operate the stat
-            // The items and controls displayed are determined by what options are set in the status device object
-
+            // Build the table that show all registered 
             p.Append("<table border=\"1\" cellspacing = \"0\" cellpadding = \"5\">\n<tr>\n");
             p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Phones found in CME</td></tr>");
             p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
@@ -311,23 +313,23 @@ namespace HSPI_IPPHONEXML
             //    p.Append(phone.BuildSchedulePage());
             //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildSchedulePage calling clsPhoneDevice::BuildSchedulePage phone " + phone.Phone);
             //}
-
-            XmlNodeList devicename = xmlDoc.GetElementsByTagName("ISDevName");
-            XmlNodeList devicetype = xmlDoc.GetElementsByTagName("ISDevType");
-            XmlNodeList ipaddrlist = xmlDoc.GetElementsByTagName("Xipv4Address");
             
-            for (int i = 0; i < devicename.Count; i++)
+            // Initialize i for table formatting (odd /even)
+            int i = 0;
+            foreach (string device in PhoneList)
             {
+                clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device);
                 p.Append("<tr>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + i.ToString()
-                    + "\" type=\"checkbox\" value=\"" + devicename[i].InnerText + "\"");
-                if (phonedevice.HomeseerPhoneDeviceExist(devicename[i].InnerText))
+                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + device
+                    + "\" type=\"checkbox\" value=\"" + phoneDetail.DevName + "\"");
+                if (phonedevice.HomeseerPhoneDeviceExist(phoneDetail.DevName))
                     p.Append("checked disabled");
                 p.Append("></td>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + devicename[i].InnerText + "</td>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + devicetype[i].InnerText + "</td>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + ipaddrlist[i].InnerText + "</td>\n");
+                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevName + "</td>\n");
+                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevType + "</td>\n");
+                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
                 p.Append("</tr>");
+                i++;  // Increment i for formatting
             }
 
 
@@ -592,7 +594,7 @@ namespace HSPI_IPPHONEXML
                 }
             }
             // Redraw requesting page
-            BuildSetupPage();
+            BuildDevicesPage();
             
         }
         public void PutDisplayPage(Dictionary<string, string> dctParams)

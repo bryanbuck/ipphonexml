@@ -13,6 +13,7 @@ Core
 - 1.0: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
 - 1.0: If Plug-in not enabled, ensure ASPX page delivers proper error message to user (in either XML or HTML for browser)
 - 1.0: Plus signs in text displayed on screen when used from configuration file (eg: status message)
+- 1.0: Update "Device Management" screen to display more detail about phone system devices, including registration status and description
 
 
 
