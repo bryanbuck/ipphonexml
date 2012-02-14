@@ -3,21 +3,16 @@ HSPI_IPPhoneXML Beta Train README
 
 Current SVN Changes since last Beta
 -----------------------------------
-- Added Cisco CallManager host type in "System Setup" configuration page, and necessary functions
-  to support Cisco CallManager AXL API as an integration method
-- Updated phone system integration routines to show all configured phones instead of devices that
-  are currently registered to the system
-- Resolved issue with CME integration where having more than 6 devices in the reponse would
-  overload the CME-XML service buffer and cause a failure
+- NONE
 
 
 Current SVN Known Issues
 ------------------------
-- Cisco UCM (CallManager) integration does not work yet
+- NONE
 
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- Current Beta is 0.9.4363.42132 (2011-12-11)
+ Current Beta is 0.9.4426.37548 (2012-02-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Requirements
@@ -30,7 +25,12 @@ Requirements
 	
 New in this release
 -------------------
-- Resolved issue with AXL configuration not being used from ini file, values were hard-coded.
+- Added Cisco CallManager host type in "System Setup" configuration page, and necessary functions
+  to support Cisco CallManager AXL API as an integration method
+- Updated phone system integration routines to show all configured phones instead of devices that
+  are currently registered to the system
+- Resolved issue with CME integration where having more than 6 devices in the reponse would
+  overload the CME-XML service buffer and cause a failure
 
 
 Known Issues
@@ -58,6 +58,9 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.4363.42132 (2011-12-11)
+- Resolved issue with AXL configuration not being used from ini file, values were hard-coded.
+
 0.9.4362.29934 (2011-12-11)
 - Added (incomplete) functions to permit phones to communicate their current status to the HS
   plugin, which will allow it to prevent the un-desired push of the phone UI while in a call or
