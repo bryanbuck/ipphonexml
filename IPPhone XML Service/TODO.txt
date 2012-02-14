@@ -34,10 +34,11 @@ AXL API
 
 Phone XML API
 - 1.0: Read phone model from phone response and tailor output for the display
-- 1.1: Provide authentication backend for when does not exist in environment
+- 1.1: Provide authentication backend for when does not exist in environment (CME)
 
 Themes / Display config
 - 1.0: Rollover for display elements shows what it is
+- 1.0: Allow configuration of default service page (when run manually) - eg: Home Screen vs. Main Menu
 - 1.1: Displays page allows separate configuration per device
 - 1.2: Provide theme settings to allow differing views based on user preference (screen layout)
 

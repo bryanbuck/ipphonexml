@@ -249,7 +249,7 @@ namespace HSPI_IPPHONEXML
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Phone");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbAUI.Append("Select Device:\t");
-            sbAUI.Append("All Phones\t");
+            sbAUI.Append("--All Phones--\t");
             //  Enumerate through all the devices and display in drop down
             de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
             while (!de.Finished)
@@ -341,21 +341,22 @@ namespace HSPI_IPPHONEXML
 
             // Process actions array to get string values
 
-            string trigger = values[2];
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger: " + trigger );
+            string device = values[2];
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Device: " + device );
             string action = values[3];
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action: " + action);
             string message = values[4];
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Message: " + message);
 
             // Process the results
-            /*
-            switch (trigger)
+            switch (device)
             {
-                case 0:
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->0");
+                case "--All Phones--":
+                    // Some Code Here
+
                     break;
 
+                /*
                 case 1:
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->1");
                     break;
@@ -363,15 +364,14 @@ namespace HSPI_IPPHONEXML
                 case 2:
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->2");
                     break;
+                */
 
                 default:
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->default");
+                    // Some Code Here
                     break;
             }
-            */
 
             // Process the action
-
             switch (action)
             {
                 case "Refresh Home Screen":
