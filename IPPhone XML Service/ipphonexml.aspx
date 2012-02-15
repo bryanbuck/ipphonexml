@@ -25,6 +25,7 @@ Dim display_page = Request.QueryString("display_page")
 Dim param = Request.QueryString("param")
 Dim value = Request.QueryString("value")
 Dim source_addr = Request.ServerVariables("REMOTE_ADDR")
+Dim server_addr = hs.GetIPAddress
 
 ' Check for null values and replace with defaults
 If display_page = "" Then display_page = "main"
@@ -90,7 +91,7 @@ Else
     ' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
-    Response.AddHeader ("Refresh", "90;URL=Init:Services")
+    Response.AddHeader ("Refresh", "15;URL=http://"+server_addr+"/ipphonexml.aspx")
 
     ' Send XML output to browser
     Response.Write(ippx.GetXMLOutput(source_addr,display_page))

@@ -3,7 +3,8 @@ HSPI_IPPhoneXML Beta Train README
 
 Current SVN Changes since last Beta
 -----------------------------------
-- NONE
+- Updated ipphonexml.aspx to automatically refresh home screen every 15 seconds instead of
+  closing it after 90 seconds as a workaround to push refresh not functioning properly
 
 
 Current SVN Known Issues

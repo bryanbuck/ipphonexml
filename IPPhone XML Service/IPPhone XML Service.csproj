@@ -61,7 +61,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="ipphonexml2.aspx" />
+    <Content Include="ipphonexml.aspx" />
     <Content Include="README.txt" />
     <Content Include="TODO.txt" />
   </ItemGroup>
