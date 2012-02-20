@@ -3,12 +3,7 @@ HSPI_IPPhoneXML Beta Train README
 
 Current SVN Changes since last Beta
 -----------------------------------
-- Updated ipphonexml.aspx to automatically refresh home screen every 15 seconds instead of
-  closing it after 90 seconds as a workaround to push refresh not functioning properly
-- Added "Status" column to Device Management page to display current registration status
-- Resolved issue where Device IP lookup functions were failing and preventing HomeSeer from
-  sending Push requests to phones
-- Added functionality to support "Send Message" and "Play Audio" actions from HS Events
+- NONE
 
 
 Current SVN Known Issues
@@ -17,7 +12,7 @@ Current SVN Known Issues
 
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- Current Beta is 0.9.4426.37548 (2012-02-13)
+ Current Beta is 0.9.4433.463 (2012-02-20)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Requirements
@@ -30,12 +25,12 @@ Requirements
 	
 New in this release
 -------------------
-- Added Cisco CallManager host type in "System Setup" configuration page, and necessary functions
-  to support Cisco CallManager AXL API as an integration method
-- Updated phone system integration routines to show all configured phones instead of devices that
-  are currently registered to the system
-- Resolved issue with CME integration where having more than 6 devices in the reponse would
-  overload the CME-XML service buffer and cause a failure
+- Updated ipphonexml.aspx to automatically refresh home screen every 15 seconds instead of
+  closing it after 90 seconds as a workaround to push refresh not functioning properly
+- Added "Status" column to Device Management page to display current registration status
+- Resolved issue where Device IP lookup functions were failing and preventing HomeSeer from
+  sending Push requests to phones
+- Added functionality to support "Send Message" and "Play Audio" actions from HS Events
 
 
 Known Issues
@@ -63,6 +58,14 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.4426.37548 (2012-02-13)
+- Added Cisco CallManager host type in "System Setup" configuration page, and necessary functions
+  to support Cisco CallManager AXL API as an integration method
+- Updated phone system integration routines to show all configured phones instead of devices that
+  are currently registered to the system
+- Resolved issue with CME integration where having more than 6 devices in the reponse would
+  overload the CME-XML service buffer and cause a failure
+
 0.9.4363.42132 (2011-12-11)
 - Resolved issue with AXL configuration not being used from ini file, values were hard-coded.
 
