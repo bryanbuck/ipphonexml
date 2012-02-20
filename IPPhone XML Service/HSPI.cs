@@ -270,13 +270,47 @@ namespace HSPI_IPPHONEXML
             sbAUI.Append("Send Alert Message\t");
             sbAUI.Append("Play Audio File\t");
             sbAUI.Append("Backlight Functions\t");
-            sbAUI.Append("\r");
 
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Notes");
-            sbAUI.Append("\t");
-            sbAUI.Append("\t" + HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
-            sbAUI.Append("Notes:\t");
+            // Based on action selected, display optional parameters
+            try
+            {
+                // Split Action String
+                string[] values = sAction.Split((Char)2);
 
+                // index 0 = plugin name
+                // index 1 = not used
+                // index 2 = first action
+                // index 3 = second action, etc.
+
+                // Process actions array to get string values
+                //string device = values[2];
+                string action = values[3];
+                //string param1 = values[4];
+                switch (action)
+                {
+                    case "Send Alert Message":
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Alert Text field");
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Alert Text:\t");
+                        break;
+
+                    case "Play Audio File":
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Audio File Name field");
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
+                        sbAUI.Append("File Name:\t");
+                        break;
+
+                    default:
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "ActionUI: No parameters to display");
+                        break;
+                }
+            }
+            catch
+            {
+                // Do Nothing
+            }
             return sbAUI.ToString();
         }
 
@@ -340,14 +374,41 @@ namespace HSPI_IPPHONEXML
             // index 3 = second action, etc.
 
             // Process actions array to get string values
+            string device = "";
+            try
+            {
+                device = values[2];
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Device: " + device);
+            }
+            catch
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): sAction string does not contain the 'device' value");
+                return;
+            }
 
-            string device = values[2];
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Device: " + device );
-            string action = values[3];
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action: " + action);
-            string message = values[4];
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Message: " + message);
+            string action = "";
+            try
+            {
+                action = values[3];
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action: " + action);
+            }
+            catch
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): sAction string does not contain the 'action' value");
+                return;
+            }
 
+            string param1 = "";
+            try
+            {
+                param1 = values[4];
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Message: " + param1);
+            }
+            catch
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "TriggerAction(): sAction string does not contain the 'param1' value");
+            }
+            
             // Process the results
             switch (device)
             {
@@ -375,7 +436,7 @@ namespace HSPI_IPPHONEXML
             switch (action)
             {
                 case "Refresh Home Screen":
-                    phonerequest.PushToCiscoPhone("http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 1);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 1);
                     //phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml-main", 0);  this function does not work as documented - cisco bug?
                     break;
 
@@ -385,7 +446,8 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Play Audio File":
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action->2");
+                    phonerequest.PushToCiscoPhone(device, "Play:" + param1, 0);
+                    //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action->2");
                     break;
 
                 default:

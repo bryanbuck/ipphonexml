@@ -15,7 +15,10 @@ Core
 - 1.0: Plus signs in text displayed on screen when used from configuration file (eg: status message)
 - 1.0: Update "Device Management" screen to display more detail about phone system devices, including registration status and description
 
-
+Documentation
+- 0.9: CUCM Common Device Config setting should be set (or on each phone) to allow HTTP Connections
+- 0.9: Address this: Error 0 can occur if the phone's configured authentication URL is not reachable (from the phone.)  Commonly this can happen if the authentication URL (see CCMAdmin
+  enterprise service parameters) includes a hostname for the UCM instead of an IP address.
 
 ********************
 * FEATURE REQUESTS *

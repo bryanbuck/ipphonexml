@@ -5,6 +5,10 @@ Current SVN Changes since last Beta
 -----------------------------------
 - Updated ipphonexml.aspx to automatically refresh home screen every 15 seconds instead of
   closing it after 90 seconds as a workaround to push refresh not functioning properly
+- Added "Status" column to Device Management page to display current registration status
+- Resolved issue where Device IP lookup functions were failing and preventing HomeSeer from
+  sending Push requests to phones
+- Added functionality to support "Send Message" and "Play Audio" actions from HS Events
 
 
 Current SVN Known Issues

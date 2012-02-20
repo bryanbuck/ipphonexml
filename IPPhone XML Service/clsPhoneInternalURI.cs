@@ -23,7 +23,61 @@ namespace HSPI_IPPHONEXML
 
         #endregion
 
-        public void PushToCiscoPhone(string DestUrl, int Priority)
+        #region " Accessor Methods for Configuration "
+        private string AxlIPAddr
+        {
+            get
+            {
+                string sCfgElement;
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "ipaddr", "", CFG_FILENAME);
+                if (sCfgElement != "")
+                    return sCfgElement;
+                else
+                    return "0.0.0.0";
+            }
+        }
+
+        private string AxlUsername
+        {
+            get
+            {
+                string sCfgElement;
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "username", "", CFG_FILENAME);
+                if (sCfgElement != "")
+                    return sCfgElement;
+                else
+                    return "";
+            }
+        }
+
+        private string AxlPassword
+        {
+            get
+            {
+                string sCfgElement;
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "password", "", CFG_FILENAME);
+                if (sCfgElement != "")
+                    return sCfgElement;
+                else
+                    return "";
+            }
+        }
+
+        private string AxlHostType
+        {
+            get
+            {
+                string sCfgElement;
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "hosttype", "", CFG_FILENAME);
+                if (sCfgElement != "")
+                    return sCfgElement;
+                else
+                    return "";
+            }
+        }
+        #endregion
+
+        public void PushToCiscoPhone(string Device, string DestUrl, int Priority)
         {
             try
             {
@@ -32,7 +86,7 @@ namespace HSPI_IPPHONEXML
 
                 // Get list of phones to send request to
                 m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PushToCiscoPhone(): Retrieving list of Phones");
-                XmlNodeList ipaddrlist = axlrequest.GetCiscoPhoneIPs();
+                List<string> ipaddrlist = axlrequest.GetCiscoPhoneIPs(Device);
 
                 // Build XML Request to send to IP Phones via Push
                 m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PushToCiscoPhone(): Building XML Execute Request");
@@ -45,11 +99,11 @@ namespace HSPI_IPPHONEXML
                 // build request objects to pass the data/xml to the server
                 byte[] buffer = Encoding.ASCII.GetBytes(ciscoxmlrequest);
 
-                for (int i = 0; i < ipaddrlist.Count; i++)
+                foreach (string ipAddr in ipaddrlist)
                 {
-                    string url = "http://" + ipaddrlist[i].InnerText + "/CGI/Execute";
+                    string url = "http://" + ipAddr + "/CGI/Execute";
                     HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
-                    request.Credentials = new NetworkCredential("admin", "Cisco");
+                    request.Credentials = new NetworkCredential(AxlUsername, AxlPassword);
                     request.Method = "POST";
                     request.ContentType = "application/x-www-form-urlencoded";
                     request.Accept = "text/xml";
@@ -57,16 +111,12 @@ namespace HSPI_IPPHONEXML
                     request.ContentLength = buffer.Length;
 
                     Stream post = request.GetRequestStream();
-                    //IAsyncResult asyncResult = request.BeginGetRequestStream(null, null);
-                    //asyncResult.AsyncWaitHandle.WaitOne();
-
-                    //using (Stream requestStream = request.EndGetRequestStream(asyncResult))
 
                     post.Write(buffer, 0, buffer.Length);
                     post.Close();
 
                     // DEBUG: Write to log
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PushToCiscoPhone(): Request sent to IP Phone " + ipaddrlist[i].InnerText);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PushToCiscoPhone(): Request sent to IP Phone " + ipAddr);
 
                     HttpWebResponse response = request.GetResponse() as HttpWebResponse;
                     Stream responsedata = response.GetResponseStream();
@@ -108,7 +158,7 @@ namespace HSPI_IPPHONEXML
 
                 string url = "http://" + Target + "/CGI/Execute";
                 HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
-                request.Credentials = new NetworkCredential("admin", "Cisco");
+                request.Credentials = new NetworkCredential(AxlUsername, AxlPassword);
                 request.Method = "POST";
                 request.ContentType = "application/x-www-form-urlencoded";
                 request.Accept = "text/xml";

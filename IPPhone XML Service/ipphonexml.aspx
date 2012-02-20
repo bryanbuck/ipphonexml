@@ -21,6 +21,8 @@ Catch ex As Exception
 End Try
 
 ' Get Variables
+Dim web_version = "0.9.0001.00001"
+Dim response_type = Request.QueryString("response_type")
 Dim display_page = Request.QueryString("display_page")
 Dim param = Request.QueryString("param")
 Dim value = Request.QueryString("value")
@@ -33,7 +35,7 @@ If display_page = "" Then display_page = "main"
 
 ' ### PNG OUTPUT MODE ###
 ' Requester is expecting a PNG graphic as a response, usually for screen display
-If Request.QueryString("response_type") = "png" Then
+If response_type = "png" Then
 	' Set Headers
     Response.ContentType = "image/png"
     Response.Expires = -1
@@ -52,7 +54,7 @@ If Request.QueryString("response_type") = "png" Then
 
 ' ### ACTION REQUEST MODE ###
 ' An action has been requested by user, execute in HS and return XML page
-ElseIf Request.QueryString("response_type") = "action" Then
+ElseIf response_type = "action" Then
 	' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
@@ -66,7 +68,7 @@ ElseIf Request.QueryString("response_type") = "action" Then
 
 ' ### DIRECT EXECUTE MODE ###
 ' The user has reqeusted a direct execute function, which calls for device action
-ElseIf Request.QueryString("response_type") = "execute" Then
+ElseIf response_type = "execute" Then
     ' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
@@ -76,14 +78,16 @@ ElseIf Request.QueryString("response_type") = "execute" Then
 	Response.Write(ippx.SubmitXMLExecute(param,value,display_page))
 
 ' ### NOTIFY OUTPUT MODE ###
-' A notify request has been send to the server, no output is expected
-ElseIf Request.QueryString("response_type") = "notify" Then
-    ' Set Headers (unnecessarily)
-    Response.ContentType = "text/xml"
-    Response.Expires = -1
-
-	' Submit action to Plugin
+' A notify request has been sent to the server, no output is expected
+ElseIf response_type = "notify" Then
+    ' Submit action to Plugin
 	ippx.SubmitNotify(source_addr,param,value)
+
+' ### SELF TEST MODE ###
+' HSPI_IPPhoneXML Self-Test function to validate version of aspx file matches plug-in version
+ElseIf response_type = "selftest" Then
+    ' Return version number to requester
+	Response.Write(web_version)
 
 ' ### DEFAULT: XML BROWSER ###
 ' No request has been made, an xml response is expected

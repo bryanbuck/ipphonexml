@@ -105,31 +105,37 @@ namespace HSPI_IPPHONEXML
         #endregion
 
         #region "  Public Methods  "
-        public XmlNodeList GetCiscoPhoneIPs()
+        public List<string> GetCiscoPhoneIPs(string DevQuery)
         {
-            // Initialize Variables
-            XmlDocument xmlDoc = new XmlDocument();
+            // Initialize IP Address List
+            List<string> ipList = new List<string>();
 
-            // Get XML Document for processing
-            string xmldata = CME_AXLgetDeviceRequest("allTag");
-            xmlDoc.LoadXml(xmldata);
-
-            // Create XML Node List of IP Addresses
-            XmlNodeList ipaddrlist = xmlDoc.GetElementsByTagName("Xipv4Address");
-
-            // DEBUG: Dispaly contents of XML Node List
-            /*
-            for (int i=0; i<ipaddrlist.Count; i++)
+            // If DevQuery is --All Phones-- perform List function first, otherwise just get single device IP
+            if (DevQuery == "--All Phones--")
             {
-                //nodes[i] = ipaddrlist[i];
-                Response.Write(ipaddrlist[i].InnerText);
-                Response.Write("<br/>\n");
+                // Get Complete list of phones
+                List<String> DevList = GetDeviceList();
+
+                // For each phone device, get the IP address
+                foreach (string device in DevList)
+                {
+                    // Get phone object for device query
+                    AXLPhone phone = GetDeviceDetails(device);
+
+                    // Get Phone IP address from Object and store in list
+                    ipList.Add(phone.IPAddress);
+                }
             }
-            */
+            else
+            {
+                // Get phone object for device query
+                AXLPhone phone = GetDeviceDetails(DevQuery);
 
-            // Return XML Node List data
-            return ipaddrlist;
+                // Get Phone IP address from Object and store in list
+                ipList.Add(phone.IPAddress);
+            }
 
+            return ipList;
         }
 
         public string GetCiscoPhoneByIP(string ip_addr, clsIPPhoneXMLApp test_objApp)

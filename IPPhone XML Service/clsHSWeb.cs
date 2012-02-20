@@ -305,6 +305,7 @@ namespace HSPI_IPPHONEXML
             p.Append("<td class=\"tablecolumn\" align=center>Device Name</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Device Type</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>IP Address</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Status</td>\n");
             p.Append("</tr>\n");
 
             //// Let each stat object build its own row in the table
@@ -328,6 +329,7 @@ namespace HSPI_IPPHONEXML
                 p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevName + "</td>\n");
                 p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevType + "</td>\n");
                 p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
+                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Status + "</td>\n");
                 p.Append("</tr>");
                 i++;  // Increment i for formatting
             }
