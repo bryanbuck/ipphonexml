@@ -311,14 +311,11 @@ namespace HSPI_IPPHONEXML
             string cfg_username = m_objApp.ifHSApp.GetINISetting("phone", "username", "", "hspi_ipphonexml.ini");
             string cfg_password = m_objApp.ifHSApp.GetINISetting("phone", "password", "", "hspi_ipphonexml.ini");
 
-            // Get list of all devices in phone system
-            List<string> PhoneList = axlrequest.GetDeviceList();
-
             p.Append("<form method=\"post\" s=\"form1\">");
 
             // Build the table that show all registered 
             p.Append("<table border=\"1\" cellspacing = \"0\" cellpadding = \"5\">\n<tr>\n");
-            p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Phones found in CME</td></tr>");
+            p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Phones found</td></tr>");
             p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Device Name</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Device Type</td>\n");
@@ -332,26 +329,42 @@ namespace HSPI_IPPHONEXML
             //    p.Append(phone.BuildSchedulePage());
             //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildSchedulePage calling clsPhoneDevice::BuildSchedulePage phone " + phone.Phone);
             //}
-            
-            // Initialize i for table formatting (odd /even)
-            int i = 0;
-            foreach (string device in PhoneList)
-            {
-                clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device);
-                p.Append("<tr>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + device
-                    + "\" type=\"checkbox\" value=\"" + phoneDetail.DevName + "\"");
-                if (phonedevice.HomeseerPhoneDeviceExist(phoneDetail.DevName))
-                    p.Append("checked disabled");
-                p.Append("></td>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevName + "</td>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevType + "</td>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
-                p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Status + "</td>\n");
-                p.Append("</tr>");
-                i++;  // Increment i for formatting
-            }
 
+            // Get and diplay list of all devices in phone system
+            List<string> PhoneList = new List<string>();
+            try
+            {
+                // Retreive phones from AXL interface
+                PhoneList = axlrequest.GetDeviceList();
+
+                // Initialize i for table formatting (odd /even)
+                int i = 0;
+
+                // List Phones, one per row, and check to see if they are alreaday in HS
+                foreach (string device in PhoneList)
+                {
+                    clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device);
+                    p.Append("<tr>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + device
+                        + "\" type=\"checkbox\" value=\"" + phoneDetail.DevName + "\"");
+                    if (phonedevice.HomeseerPhoneDeviceExist(phoneDetail.DevName))
+                        p.Append("checked disabled");
+                    p.Append("></td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevName + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevType + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Status + "</td>\n");
+                    p.Append("</tr>");
+                    i++;  // Increment i for formatting
+                }
+
+            }
+            catch (Exception e)
+            {
+                p.Append("<tr><td colspan=\"5\"><b><font color=\"red\">ERROR: Unable to retrieve device list from server. Check username and password, and that the user has sufficient privileges in the phone system</font></b><br>Exception is: "+e+"</td></tr>\n");
+            }
+            
+            
 
 
             p.Append("</table>");

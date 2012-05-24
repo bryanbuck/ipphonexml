@@ -56,7 +56,7 @@ namespace HSPI_IPPHONEXML
             get
             {
                 string sCfgElement;
-                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "ipaddr", "", CFG_FILENAME);
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("phonesystem0", "ipaddr", "", CFG_FILENAME);
                 if (sCfgElement != "")
                     return sCfgElement;
                 else
@@ -69,7 +69,7 @@ namespace HSPI_IPPHONEXML
             get
             {
                 string sCfgElement;
-                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "username", "", CFG_FILENAME);
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("phonesystem0", "username", "", CFG_FILENAME);
                 if (sCfgElement != "")
                     return sCfgElement;
                 else
@@ -82,7 +82,7 @@ namespace HSPI_IPPHONEXML
             get
             {
                 string sCfgElement;
-                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "password", "", CFG_FILENAME);
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("phonesystem0", "password", "", CFG_FILENAME);
                 if (sCfgElement != "")
                     return sCfgElement;
                 else
@@ -95,7 +95,7 @@ namespace HSPI_IPPHONEXML
             get
             {
                 string sCfgElement;
-                sCfgElement = m_objApp.ifHSApp.GetINISetting("axl", "hosttype", "", CFG_FILENAME);
+                sCfgElement = m_objApp.ifHSApp.GetINISetting("phonesystem0", "hosttype", "", CFG_FILENAME);
                 if (sCfgElement != "")
                     return sCfgElement;
                 else
