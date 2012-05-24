@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Drawing;
 using System.Drawing.Imaging;
+using HSPI_APRILAIRE;
 
 namespace HSPI_IPPHONEXML
 {
@@ -12,6 +13,7 @@ namespace HSPI_IPPHONEXML
         #region "  Enumerations and Constants   "
         //	Define configuration filename
         public const string CFG_FILENAME = "hspi_ipphonexml.ini";
+        
 
         #endregion
 
@@ -30,6 +32,16 @@ namespace HSPI_IPPHONEXML
         {
             Bitmap b = DrawNewFrame();
             DrawClock(b);
+
+            // Return Bitmap
+            return b;
+        }
+
+        public Bitmap DrawScreenThermostat(string therm_id)
+        {
+            Bitmap b = DrawNewFrame();
+            DrawSidebar(b);
+            DrawThermostat(b, therm_id);
 
             // Return Bitmap
             return b;
@@ -134,6 +146,111 @@ namespace HSPI_IPPHONEXML
             g.DrawString(datestr, new Font("Arial", 14), Brushes.Gray, dateRectShadow, drawFormat);
             g.DrawString(timestr, new Font("Arial", 64), Brushes.Black, timeRect, drawFormat);
             g.DrawString(datestr, new Font("Arial", 14), Brushes.Black, dateRect, drawFormat);
+
+            // Return Bitmap
+            return b;
+
+        }
+
+        private Bitmap DrawThermostat(Bitmap b, String therm_id)
+        {
+            // Get Configuration for Thermostat "therm_id"
+            String therm_Name = m_objApp.ifHSApp.GetINISetting("thermostat" + therm_id, "Name", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            String therm_Type = m_objApp.ifHSApp.GetINISetting("thermostat" + therm_id, "Type", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            String therm_Device = m_objApp.ifHSApp.GetINISetting("thermostat" + therm_id, "Device", "", clsIPPhoneXMLApp.CFG_FILENAME);
+
+            // Initialize variables for thermostat data
+            string CurOper, CurTemp, HeatSet, CoolSet, ModeSet, FanSet, HoldSet;
+
+            // Retreive data and validate for Thermostat
+            switch (therm_Type)
+            {
+                case "0":   // HomeSeer
+                    // Satisfy crazy HS requirement to use ref for command to send
+                    string GetCurrentMode = "GetCurrentMode";
+                    string GetTemp = "GetTemp";
+
+                    CurOper = m_objApp.ifHSApp.ControlThermostat(therm_Device, ref GetCurrentMode, 0);
+                    CurTemp = m_objApp.ifHSApp.ControlThermostat(therm_Device, ref GetTemp, 0);
+                    break;
+
+                /*case "1":   // AprilAire
+                    //CurOper = m_objApp.ifHSApp.ControlThermostat(therm_Device, ref GetCurrentMode, 0);
+                    //CurTemp = m_objApp.ifHSApp.ControlThermostat(therm_Device, ref GetTemp, 0);
+                    //CurTemp = m_objApp.ifHSApp.ControlThermostat(therm_Device, ref GetTemp, 0);
+
+                    //intCurOper = hs.Plugin("Aprilaire Thermostats").GetOperating(1,1);
+                    //intCurTemp = hs.Plugin("Aprilaire Thermostats").GetTemp(1,1);
+                    //intModeSet = hs.Plugin("Aprilaire Thermostats").GetModeSet(1,1)
+                    //intCurMode = hs.Plugin("Aprilaire Thermostats").GetCurrentMode(1,1)
+                    //intCoolSet = hs.Plugin("Aprilaire Thermostats").GetCoolSet(1,1)
+                    //intHeatSet = hs.Plugin("Aprilaire Thermostats").GetHeatSet(1,1)
+                    //intFanMode = hs.Plugin("Aprilaire Thermostats").GetFanMode(1,1)
+                    //intHoldMode = hs.Plugin("Aprilaire Thermostats").GetHoldMode(1,1)
+                    break;*/
+
+                default:
+                    CurOper = "Heat";
+                    CurTemp = "71";
+                    HeatSet = "72";
+                    CoolSet = "75";
+                    ModeSet = "Auto";
+                    FanSet = "Auto";
+                    HoldSet = "Auto";
+                    break;
+            }
+
+            // Initialize Graphics
+            Graphics g = Graphics.FromImage(b);
+
+            // Retrieve Thermostat values based on Thermostat model
+            //switch (m_objApp.ifHSApp.GetINISetting("screen1", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME))
+            
+            // Set String Formatting
+            StringFormat drawFormat = new StringFormat();
+            drawFormat.Alignment = StringAlignment.Center;
+            drawFormat.LineAlignment = StringAlignment.Center;
+
+            // Draw Clock and Date (draw shadow first so it's behind)
+            RectangleF timeRect = new RectangleF(44, 33, 264, 90);
+            RectangleF dateRect = new RectangleF(44, 114, 264, 26);
+            RectangleF timeRectShadow = new RectangleF(timeRect.X + 3, timeRect.Y + 3, timeRect.Width, timeRect.Height);
+            RectangleF dateRectShadow = new RectangleF(dateRect.X + 1, dateRect.Y + 1, dateRect.Width, dateRect.Height);
+            /*g.DrawString(timestr, new Font("Arial", 64), Brushes.Gray, timeRectShadow, drawFormat);
+            g.DrawString(datestr, new Font("Arial", 14), Brushes.Gray, dateRectShadow, drawFormat);
+            g.DrawString(timestr, new Font("Arial", 64), Brushes.Black, timeRect, drawFormat);
+            g.DrawString(datestr, new Font("Arial", 14), Brushes.Black, dateRect, drawFormat);*/
+            g.DrawString(CurTemp, new Font("Arial", 64), Brushes.Black, timeRect, drawFormat);
+
+            // Return Bitmap
+            return b;
+
+        }
+
+        private Bitmap DrawSidebar(Bitmap b)
+        {
+            // Initialize Graphics
+            Graphics g = Graphics.FromImage(b);
+
+            // Initialize Variables
+            string month, day, datestr, timestr;
+
+            // Set String Formatting
+            StringFormat drawFormat = new StringFormat();
+            drawFormat.Alignment = StringAlignment.Center;
+            drawFormat.LineAlignment = StringAlignment.Center;
+
+            // Draw Clock and Date (draw shadow first so it's behind)
+            RectangleF conditionsRect = new RectangleF(0, 0, 55, 48);
+            RectangleF outsideTempRect = new RectangleF(0, 48, 55, 38);
+            RectangleF outsideTitleRect = new RectangleF(0, 86, 55, 8);
+            RectangleF insideTempRect = new RectangleF(0, 94, 55, 38);
+            RectangleF insideTitleRect = new RectangleF(0, 132, 55, 8);
+            g.DrawString("Clouds\nShit", new Font("Arial", 12), Brushes.Black, conditionsRect, drawFormat);
+            g.DrawString("46", new Font("Arial", 24), Brushes.Black, outsideTempRect, drawFormat);
+            g.DrawString("Outside", new Font("Arial", 10), Brushes.Black, outsideTitleRect, drawFormat);
+            g.DrawString("72", new Font("Arial", 24), Brushes.Black, insideTempRect, drawFormat);
+            g.DrawString("Inside", new Font("Arial", 10), Brushes.Black, insideTitleRect, drawFormat);
 
             // Return Bitmap
             return b;

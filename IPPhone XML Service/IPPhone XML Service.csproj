@@ -34,6 +34,9 @@
     <RegisterForComInterop>false</RegisterForComInterop>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="HSPI_APRILAIRE">
+      <HintPath>\\192.168.0.3\c$\Program Files\HomeSeer 2\HSPI_APRILAIRE.dll</HintPath>
+    </Reference>
     <Reference Include="Scheduler">
       <HintPath>X:\Development\IPPhoneServices\resources\hs_dll\Scheduler.dll</HintPath>
     </Reference>
@@ -64,6 +67,9 @@
     <Content Include="ipphonexml.aspx" />
     <Content Include="README.txt" />
     <Content Include="TODO.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="hspi_ipphonexml.ini" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 

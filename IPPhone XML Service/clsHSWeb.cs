@@ -109,18 +109,23 @@ namespace HSPI_IPPHONEXML
             // Get configuration data from HS
             string cfg_loglevel = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_VERBOSE, clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_logfile = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGFILE, "false", clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("axl", "hosttype", "", "hspi_ipphonexml.ini");
-            string cfg_ipaddr = m_objApp.ifHSApp.GetINISetting("axl", "ipaddr", "", "hspi_ipphonexml.ini");
-            string cfg_username = m_objApp.ifHSApp.GetINISetting("axl", "username", "", "hspi_ipphonexml.ini");
-            string cfg_password = m_objApp.ifHSApp.GetINISetting("axl", "password", "", "hspi_ipphonexml.ini");
+            string cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting("global", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_sDateFormat = m_objApp.ifHSApp.GetINISetting("global", "DateFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("phonesystem0", "hosttype", "", "hspi_ipphonexml.ini");
+            string cfg_ipaddr = m_objApp.ifHSApp.GetINISetting("phonesystem0", "ipaddr", "", "hspi_ipphonexml.ini");
+            string cfg_username = m_objApp.ifHSApp.GetINISetting("phonesystem0", "username", "", "hspi_ipphonexml.ini");
+            string cfg_password = m_objApp.ifHSApp.GetINISetting("phonesystem0", "password", "", "hspi_ipphonexml.ini");
 
             // Get Weather Configurations
-            string cfg_curtempcode = m_objApp.ifHSApp.GetINISetting("weather", "curtempcode", "", "hspi_ipphonexml.ini");
-            string cfg_curcondcode = m_objApp.ifHSApp.GetINISetting("weather", "curcondcode", "", "hspi_ipphonexml.ini");
-            string cfg_curhumidcode = m_objApp.ifHSApp.GetINISetting("weather", "curhumidcode", "", "hspi_ipphonexml.ini");
+            string cfg_curtempcode = m_objApp.ifHSApp.GetINISetting("weather0", "curtempcode", "", "hspi_ipphonexml.ini");
+            string cfg_curcondcode = m_objApp.ifHSApp.GetINISetting("weather0", "curcondcode", "", "hspi_ipphonexml.ini");
+            string cfg_curhumidcode = m_objApp.ifHSApp.GetINISetting("weather0", "curhumidcode", "", "hspi_ipphonexml.ini");
 
             // Retrieve list of plugins
             Object plugins = m_objApp.ifHSApp.GetPlugins();
+
+            // Retrieve DateTime value for Now
+            DateTime dt = DateTime.Now;
             
             // If no units exist, provide a button to add a unit and then return
             /*
@@ -169,6 +174,17 @@ namespace HSPI_IPPHONEXML
             p.Append("<tr><td class=\"tableroweven\">Log to File (for debug):</td>\n");
             p.Append("<td class=\"tableroweven\"><input name=\"logfile\" type=\"checkbox\" value=\"true\" "+ (cfg_logfile == "true" ? "checked=\"yes\"" : "") +"></td></tr>\n");
 
+            p.Append("<tr><td class=\"tableroweven\">Time Format</td>\n");
+            p.Append("<td class=\"tableroweven\"><select name=\"TimeFormat\">\n");
+            p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">12 Hour</option>");
+            p.Append("<option value=\"1\"" + (cfg_sTimeFormat == "1" ? "selected" : "") + ">24 Hour</option>");
+            p.Append("</select></td></tr>\n");
+
+            p.Append("<tr><td class=\"tablerowodd\">Date Format:</td>\n");
+            p.Append("<td class=\"tablerowodd\"><select name=\"DateFormat\">\n");
+            p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">" + dt.ToString("dddd") + ", " + dt.ToString("MMMM") + " " + dt.ToString("%d") + "</option>");
+            p.Append("</select></td></tr>\n");
+
             /*
             p.Append("<tr><td class=\"tablerowodd\">Dummy Option 2</td>\n");
             p.Append("<td class=\"tablerowodd\"><input type=\"checkbox\"></td></tr>\n");
@@ -196,14 +212,16 @@ namespace HSPI_IPPHONEXML
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Thermostat Plug-in</td></tr>\n");
 
             p.Append("<td class=\"tableroweven\">Thermostat Plugin</td>\n");
-            p.Append("<td class=\"tableroweven\"><select name=\"thermostat\">\n");
-            p.Append("<option value=\"0\">NONE</option>");
+            p.Append("<td class=\"tableroweven\"><select name=\"thermostat-1_\">\n");
+            p.Append("<option value=\"0\">HomeSeer Native</option>");
             p.Append("<option value=\"1\">Aprilaire Thermostat</option>");
-            p.Append("<option value=\"2\">HAI Thermostat</option>");
-            p.Append("<option value=\"3\">Proliphix</option>");
-            p.Append("<option value=\"4\">RCS Serial Thermostat</option>");
-            p.Append("<option value=\"5\">RCS X-10 Thermostat</option>");
-            p.Append("<option value=\"6\">Z-Wave Thermostat</option>");
+            /*
+            p.Append("<option value=\"3\">HAI Thermostat</option>");
+            p.Append("<option value=\"4\">Proliphix</option>");
+            p.Append("<option value=\"5\">RCS Serial Thermostat</option>");
+            p.Append("<option value=\"6\">RCS X-10 Thermostat</option>");
+            p.Append("<option value=\"7\">Z-Wave Thermostat</option>");
+            */
             p.Append("</select></td></tr>\n");
 
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Weather Plug-in</td></tr>\n");
@@ -386,15 +404,10 @@ namespace HSPI_IPPHONEXML
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildDisplayPage");
             // Get configuration data from HS
             string cfg_sMessageText = m_objApp.ifHSApp.GetINISetting("screen1", "MessageText", "", clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting("screen1", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_sDateFormat = m_objApp.ifHSApp.GetINISetting("screen1", "DateFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_sEventGroup = m_objApp.ifHSApp.GetINISetting("screen1", "EventGroup", "IPPhoneXML", clsIPPhoneXMLApp.CFG_FILENAME);
 
             // Initialze StringBuilder
             StringBuilder p = new StringBuilder();
-
-            // Retrieve DateTime value for Now
-            DateTime dt = DateTime.Now;
 
             p.Append("<form method=\"post\" s=\"form1\">");
             p.Append("<table border=\"0\" cellspacing = \"0\" cellpadding = \"4\">\n<tr>\n");
@@ -405,17 +418,6 @@ namespace HSPI_IPPHONEXML
 
             p.Append("<tr><td class=\"tablerowodd\">Default Message:</td>\n");
             p.Append("<td class=\"tablerowodd\"><input name=\"MessageText\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sMessageText + "\"></td></tr>\n"); 
-            
-            p.Append("<tr><td class=\"tableroweven\">Time Format</td>\n");
-            p.Append("<td class=\"tableroweven\"><select name=\"TimeFormat\">\n");
-            p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">12 Hour</option>");
-            p.Append("<option value=\"1\"" + (cfg_sTimeFormat == "1" ? "selected" : "") + ">24 Hour</option>");
-            p.Append("</select></td></tr>\n");
-            
-            p.Append("<tr><td class=\"tablerowodd\">Date Format:</td>\n");
-            p.Append("<td class=\"tablerowodd\"><select name=\"DateFormat\">\n");
-            p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">" + dt.ToString("dddd") + ", " + dt.ToString("MMMM") + " " + dt.ToString("%d") + "</option>");
-            p.Append("</select></td></tr>\n");
 
             /*
             p.Append("<tr><td class=\"tablerowodd\">Log to File (for debug):</td>\n");
@@ -557,7 +559,7 @@ namespace HSPI_IPPHONEXML
 
         public void PutStatusPage(Dictionary<string, string> dctParams)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutStatusPage '" + dctParams.ToString() + "'");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutStatusPage (" + dctParams.ToString() + ")");
 
         }
         public void PutSetupPage(Dictionary<string, string> dctParams)
@@ -567,10 +569,15 @@ namespace HSPI_IPPHONEXML
             // Save settings submitted in requesting page
             SaveSettings(dctParams, "global", "loglevel");
             SaveSettings(dctParams, "global", "logfile");
-            SaveSettings(dctParams, "axl", "hosttype");
-            SaveSettings(dctParams, "axl", "ipaddr");
-            SaveSettings(dctParams, "axl", "username");
-            SaveSettings(dctParams, "axl", "password");
+            SaveSettings(dctParams, "global", "TimeFormat");
+            SaveSettings(dctParams, "global", "DateFormat");
+            SaveSettings(dctParams, "phonesystem0", "hosttype");
+            SaveSettings(dctParams, "phonesystem0", "ipaddr");
+            SaveSettings(dctParams, "phonesystem0", "username");
+            SaveSettings(dctParams, "phonesystem0", "password");
+            SaveSettings(dctParams, "weather0", "curtempcode");
+            SaveSettings(dctParams, "weather0", "curcondcode");
+            SaveSettings(dctParams, "weather0", "curhumidcode");
 
             // Redraw requesting page
             BuildSetupPage();
@@ -604,10 +611,11 @@ namespace HSPI_IPPHONEXML
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutDisplayPage '" + dctParams.ToString() + "'");
 
             // Save settings submitted in requesting page
-            SaveSettings(dctParams, "screen1", "MessageText");
-            SaveSettings(dctParams, "screen1", "TimeFormat");
-            SaveSettings(dctParams, "screen1", "DateFormat");
-            SaveSettings(dctParams, "screen1", "EventGroup");
+            SaveSettings(dctParams, "profile0", "Name");
+            SaveSettings(dctParams, "profile0", "MessageText");
+            SaveSettings(dctParams, "profile0", "DefaultScreen");
+            SaveSettings(dctParams, "profile0", "EventGroup");
+            SaveSettings(dctParams, "profile0", "Thermostat");
 
             // Redraw requesting page
             BuildDisplayPage();

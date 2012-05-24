@@ -537,10 +537,25 @@ namespace HSPI_IPPHONEXML
 
         public string GetXMLOutput(string device_ip, string displayPage)
         {
-            switch (displayPage)
+            string[] ui_params = displayPage.Split('|');
+            switch (ui_params[0])
             {
                 case "functions":
                     return m_objXMLWriter.WriteScreenFunctions();
+                case "thermostat":
+                    // Set application active status in HS
+                    try
+                    {
+                        m_objPhoneDev.UpdateDeviceStatus(device_ip, "Climate");
+                    }
+                    catch (Exception e)
+                    {
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetXMLOutput(" + device_ip + ", Climate): Update status failed ["+ e +"]");
+                    }
+
+                    // Return XML data for application display
+                    return m_objXMLWriter.WriteScreenThermostat(ui_params[1]);
+
                 case "main":
                 default:
                     // Set application active status in HS
@@ -552,6 +567,8 @@ namespace HSPI_IPPHONEXML
                     {
                         m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetXMLOutput(" + device_ip + ", Main): Update status failed ["+ e +"]");
                     }
+
+                    // Return XML data for application display
                     return m_objXMLWriter.WriteScreenMain();
 
             }
@@ -560,10 +577,12 @@ namespace HSPI_IPPHONEXML
 
         public Bitmap GetPNGOutput(string displayPage)
         {
-            switch (displayPage)
+            string[] ui_params = displayPage.Split('|');
+            switch (ui_params[0])
             {
+                case "thermostat":
+                    return m_objScreen.DrawScreenThermostat(ui_params[1]);
                 case "main":
-                    return m_objScreen.DrawScreenMain();
                 default:
                     return m_objScreen.DrawScreenMain();
             }
