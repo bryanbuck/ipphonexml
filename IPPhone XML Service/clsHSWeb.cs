@@ -343,7 +343,7 @@ namespace HSPI_IPPHONEXML
                 // List Phones, one per row, and check to see if they are alreaday in HS
                 foreach (string device in PhoneList)
                 {
-                    clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device);
+                    clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails("devByName", device);
                     p.Append("<tr>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + device
                         + "\" type=\"checkbox\" value=\"" + phoneDetail.DevName + "\"");
@@ -357,18 +357,13 @@ namespace HSPI_IPPHONEXML
                     p.Append("</tr>");
                     i++;  // Increment i for formatting
                 }
-
+                p.Append("</table>");
             }
             catch (Exception e)
             {
-                p.Append("<tr><td colspan=\"5\"><b><font color=\"red\">ERROR: Unable to retrieve device list from server. Check username and password, and that the user has sufficient privileges in the phone system</font></b><br>Exception is: "+e+"</td></tr>\n");
+                p.Append("<tr><td colspan=\"5\"><b><font color=\"red\">ERROR: Unable to retrieve device list from server. Check username and password, and that the user has sufficient privileges in the phone system</font></b><br>"+e+"</td></tr>\n");
+                p.Append("</table>");
             }
-            
-            
-
-
-            p.Append("</table>");
-
             p.Append("<table border=\"0\" cellspacing = \"0\" cellpadding = \"4\">\n<tr>\n");
             p.Append("<tr><td class=\"tableheader\" colspan=\"2\">Device Setup</td></tr>");
 

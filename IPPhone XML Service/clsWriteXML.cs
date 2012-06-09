@@ -54,7 +54,7 @@ namespace HSPI_IPPHONEXML
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
 
-            xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml-main\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\">\n" +
+            xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml-main\" onAppFocusGained=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify::main\">\n" +
                 "<LocationX>-1</LocationX>\n" +
                 "<LocationY>-1</LocationY>\n" +
                 "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;display_page=main</URL>\n" +

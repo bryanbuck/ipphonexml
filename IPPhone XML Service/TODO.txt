@@ -10,6 +10,7 @@ Core
 - 1.0: Add error message for authentication during AXL retrieval if authentication (or other) failure occurs
 	(Receive "Error - Calling GenPage for plugin, link: /ipphonexml_config?page=3 Error: The remote server returned an error: (401) Unauthorized."  In HS today)
 - 1.0: Add function to refresh logging mechanism on configuration update (otherwise does not occur until HS restart when the plugin is re-initialized)
+- 1.0: Add error handling for devices pulling XML page that do not exist in HS (currently the "update status" notifier causes an exception)
 - 1.0: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
 - 1.0: If Plug-in not enabled, ensure ASPX page delivers proper error message to user (in either XML or HTML for browser)
 - 1.0: Plus signs in text displayed on screen when used from configuration file (eg: status message)
@@ -42,7 +43,8 @@ Phone XML API
 Themes / Display config
 - 1.0: Rollover for display elements shows what it is
 - 1.0: Allow configuration of default service page (when run manually) - eg: Home Screen vs. Main Menu
-- 1.1: Displays page allows separate configuration per device
+- 1.1: Displays page allows separate configuration per device - restrict pages to certain devices, or dedicate to a device
+- 1.1: Add ability to restrict access to only devices that exist in homeseer (call it guest access?)
 - 1.2: Provide theme settings to allow differing views based on user preference (screen layout)
 
 HSWeb

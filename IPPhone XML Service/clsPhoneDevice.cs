@@ -282,15 +282,16 @@ namespace HSPI_IPPHONEXML
             clsAXLAPI axlrequest = new clsAXLAPI();
 
             // Get Device Name string by using AXL data / IP address
-            string devName = axlrequest.GetCiscoPhoneByIP(device_ip, m_objApp);
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "UpdateDeviceStatus(): Device name returned is " + devName);
+            //string devName = axlrequest.GetCiscoPhoneByIP(device_ip, m_objApp); --OBSOLETE FUNCTION
+            clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails("devByIP", device_ip);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "UpdateDeviceStatus(): Device name returned is " + phoneDetail.DevName);
 
             //  Enumerate through all the devices looking for devName
             de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
             while (!de.Finished)
             {
                 dev = (DeviceClass)de.GetNext();
-                if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == devName))
+                if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == phoneDetail.DevName))
                 {
                     dev.status = (int)Status.REGISTERED;
                     return;

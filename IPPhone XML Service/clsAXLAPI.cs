@@ -120,7 +120,7 @@ namespace HSPI_IPPHONEXML
                 foreach (string device in DevList)
                 {
                     // Get phone object for device query
-                    AXLPhone phone = GetDeviceDetails(device);
+                    AXLPhone phone = GetDeviceDetails("devByName", device);
 
                     // Get Phone IP address from Object and store in list
                     ipList.Add(phone.IPAddress);
@@ -129,7 +129,7 @@ namespace HSPI_IPPHONEXML
             else
             {
                 // Get phone object for device query
-                AXLPhone phone = GetDeviceDetails(DevQuery);
+                AXLPhone phone = GetDeviceDetails("devByName", DevQuery);
 
                 // Get Phone IP address from Object and store in list
                 ipList.Add(phone.IPAddress);
@@ -225,7 +225,7 @@ namespace HSPI_IPPHONEXML
                 case "UCM":
                     {
                         // Get XML Document for processing
-                        string xmldata = UCM_AXLgetDeviceRequest("SEP%");
+                        string xmldata = UCM_AXLgetDeviceRequest("devListAll","SEP%");
                         xmlDoc.LoadXml(xmldata);
                         axltagname = "name";
                     }
@@ -242,7 +242,7 @@ namespace HSPI_IPPHONEXML
             return itemList;
         }
 
-        public AXLPhone GetDeviceDetails (string query)
+        public AXLPhone GetDeviceDetails (string qry_type, string query)  // Returns all information for a single device, in future let's support multiple devices
         {
             // Initialize Variables
             XmlDocument xmlDoc = new XmlDocument();
@@ -257,6 +257,10 @@ namespace HSPI_IPPHONEXML
                         string xmldata = CME_AXLgetDeviceRequest(query);
                         xmlDoc.LoadXml(xmldata);
 
+                        // DEBUG: Display results of API Request
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned device is: " + xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText);
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned IP is: " + xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText);
+
                         // Extract XML values from XMLNodeList (using only first result)
                         phone.DevName = xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText;
                         phone.DevType = xmlDoc.GetElementsByTagName("ISDevType")[0].InnerText;
@@ -268,15 +272,27 @@ namespace HSPI_IPPHONEXML
                 case "UCM":
                     {
                         // Get XML Document for processing
-                        string xmldata = UCM_AXLgetDeviceRequest(query);
+                        string xmldata = UCM_AXLgetDeviceRequest(qry_type,query);
                         xmlDoc.LoadXml(xmldata);
 
-                        // Extract XML values from XMLNodeList (using only first result)
-                        phone.DevName = xmlDoc.GetElementsByTagName("Name")[1].InnerText;
-                        phone.Description = xmlDoc.GetElementsByTagName("Description")[0].InnerText;
-                        phone.DevType = xmlDoc.GetElementsByTagName("Product")[0].InnerText;
-                        phone.IPAddress = xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText;
-                        phone.Status = xmlDoc.GetElementsByTagName("Status")[0].InnerText;
+                        // DEBUG: Display results of API Request
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned device is: " + xmlDoc.GetElementsByTagName("Name")[0].InnerText);
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned IP is: " + xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText);
+
+                        // Extract XML values from XMLNodeList (using only first result), OR if xmlDoc is NULL, return unknown status
+                        if (xmlDoc != null)
+                        {
+                            phone.DevName = xmlDoc.GetElementsByTagName("Name")[1].InnerText;
+                            phone.Description = xmlDoc.GetElementsByTagName("Description")[0].InnerText;
+                            phone.DevType = xmlDoc.GetElementsByTagName("Product")[0].InnerText;
+                            phone.Status = xmlDoc.GetElementsByTagName("Status")[0].InnerText;
+                            phone.IPAddress = xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText;
+                        }
+                        else
+                        {
+                            phone.DevName = query;
+                            phone.Status = "Unknown";
+                        }
                     }
                     break;
             }
@@ -300,7 +316,7 @@ namespace HSPI_IPPHONEXML
 
                 case "UCM":
                     // Get XML Document for processing
-                    xmldata = UCM_AXLgetDeviceRequest("SEP%");
+                    xmldata = UCM_AXLgetDeviceRequest("devListAll","SEP%");
                     //xmlDoc.LoadXml(xmldata);
                     break;
 
@@ -427,74 +443,113 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        private string UCM_AXLgetDeviceRequest(string query)
+        private string UCM_AXLgetDeviceRequest(string qry_type, string query)
         {
             // Build AXL Request to send to UCM
             //string strHTTPHeader;         // HTTP/AXL Header
-            string strAXLRequest;         // AXL Request
+            string strAXLRequest = "";         // AXL Request
             string url = "";
             string response2 = "";
 
             // Build AXL Request
 
-            if (query == "SEP%")
+            switch (qry_type)
             {
-                url = "https://" + AxlIPAddr + ":8443/axl/";
-                strAXLRequest = "<SOAP-ENV:Envelope";
-                strAXLRequest += " xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
-                strAXLRequest += " xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
-                strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n";
-                strAXLRequest += "<SOAP-ENV:Body>\n";
-                strAXLRequest += "<axl:listPhone xmlns:axl=\"http://www.cisco.com/AXL/API/8.0\"";
-                strAXLRequest += " xsi:schemaLocation=\"http://www.cisco.com/AXL/API/8.0 http://ccmserver/schema/axlsoap.xsd\"";
-                strAXLRequest += " sequence=\"1\">";
-                strAXLRequest += "<searchCriteria>";
-                strAXLRequest += "<name>SEP%</name>";
-                strAXLRequest += "</searchCriteria>";
-                strAXLRequest += "<returnedTags>";
-                strAXLRequest += "<name/>";
-                strAXLRequest += " </returnedTags>";
-                strAXLRequest += "</axl:listPhone>";
-                strAXLRequest += "</SOAP-ENV:Body>\n";
-                strAXLRequest += "</SOAP-ENV:Envelope>\n";
-            }
-            else
-            {
-                url = "https://" + AxlIPAddr + ":8443/realtimeservice/services/RisPort";
-                //strAXLRequest = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
-                strAXLRequest = "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
-                strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"";
-                strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
-                strAXLRequest += "<SOAP-ENV:Body>";
-                strAXLRequest += "<ns1:SelectCmDevice SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                strAXLRequest += " xmlns:ns1=\"http://schemas.cisco.com/ast/soap/\">";
-                strAXLRequest += "<StateInfo xsi:type=\"xsd:string\"/>";
-                strAXLRequest += "<CmSelectionCriteria href=\"#id0\"/>";
-                strAXLRequest += "</ns1:SelectCmDevice>";
-                strAXLRequest += "<multiRef id=\"id0\" soapenc:root=\"0\"";
-                strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                strAXLRequest += " xsi:type=\"ns2:CmSelectionCriteria\"";
-                strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                strAXLRequest += " xmlns:ns2=\"http://schemas.cisco.com/ast/soap/\">";
-                strAXLRequest += "<MaxReturnedDevices xsi:type=\"xsd:unsignedInt\">200</MaxReturnedDevices>";
-                strAXLRequest += "<Class xsi:type=\"xsd:string\">Any</Class>";
-                strAXLRequest += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
-                strAXLRequest += "<Status xsi:type=\"xsd:string\">Any</Status>";
-                strAXLRequest += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
-                strAXLRequest += "<SelectBy xsi:type=\"xsd:string\">Name</SelectBy>";
-                strAXLRequest += "<SelectItems soapenc:arrayType=\"ns2:SelectItem[1]\" xsi:type=\"soapenc:Array\">";
-                strAXLRequest += "<item href=\"#id1\"/>";
-                strAXLRequest += "</SelectItems>";
-                strAXLRequest += "</multiRef>";
-                strAXLRequest += "<multiRef id=\"id1\" soapenc:root=\"0\"";
-                strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                strAXLRequest += " xsi:type=\"ns3:SelectItem\" xmlns:ns3=\"http://schemas.cisco.com/ast/soap/\"";
-                strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\">";
-                strAXLRequest += "<Item xsi:type=\"xsd:string\">" + query + "</Item>";
-                strAXLRequest += "</multiRef>";
-                strAXLRequest += "</SOAP-ENV:Body>";
-                strAXLRequest += "</SOAP-ENV:Envelope>";
+                case "devListAll":  //Lookup ANY phone device in Database using AXL
+                    url = "https://" + AxlIPAddr + ":8443/axl/";
+                    strAXLRequest += "<SOAP-ENV:Envelope";
+                    strAXLRequest += " xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
+                    strAXLRequest += " xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
+                    strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n";
+                    strAXLRequest += "<SOAP-ENV:Body>\n";
+                    strAXLRequest += "<axl:listPhone xmlns:axl=\"http://www.cisco.com/AXL/API/8.0\"";
+                    strAXLRequest += " xsi:schemaLocation=\"http://www.cisco.com/AXL/API/8.0 http://ccmserver/schema/axlsoap.xsd\"";
+                    strAXLRequest += " sequence=\"1\">";
+                    strAXLRequest += "<searchCriteria>";
+                    strAXLRequest += "<name>SEP%</name>";
+                    strAXLRequest += "</searchCriteria>";
+                    strAXLRequest += "<returnedTags>";
+                    strAXLRequest += "<name/>";
+                    strAXLRequest += " </returnedTags>";
+                    strAXLRequest += "</axl:listPhone>";
+                    strAXLRequest += "</SOAP-ENV:Body>\n";
+                    strAXLRequest += "</SOAP-ENV:Envelope>\n";
+                    break;
+
+                case "devByName":  //Use Serrviceability to find device based on name
+                    url = "https://" + AxlIPAddr + ":8443/realtimeservice/services/RisPort";
+                    //strAXLRequest = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
+                    strAXLRequest += "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
+                    strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"";
+                    strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
+                    strAXLRequest += "<SOAP-ENV:Body>";
+                    strAXLRequest += "<ns1:SelectCmDevice SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xmlns:ns1=\"http://schemas.cisco.com/ast/soap/\">";
+                    strAXLRequest += "<StateInfo xsi:type=\"xsd:string\"/>";
+                    strAXLRequest += "<CmSelectionCriteria href=\"#id0\"/>";
+                    strAXLRequest += "</ns1:SelectCmDevice>";
+                    strAXLRequest += "<multiRef id=\"id0\" soapenc:root=\"0\"";
+                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xsi:type=\"ns2:CmSelectionCriteria\"";
+                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xmlns:ns2=\"http://schemas.cisco.com/ast/soap/\">";
+                    strAXLRequest += "<MaxReturnedDevices xsi:type=\"xsd:unsignedInt\">200</MaxReturnedDevices>";
+                    strAXLRequest += "<Class xsi:type=\"xsd:string\">Any</Class>";
+                    strAXLRequest += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
+                    strAXLRequest += "<Status xsi:type=\"xsd:string\">Any</Status>";
+                    strAXLRequest += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
+                    strAXLRequest += "<SelectBy xsi:type=\"xsd:string\">Name</SelectBy>";
+                    strAXLRequest += "<SelectItems soapenc:arrayType=\"ns2:SelectItem[1]\" xsi:type=\"soapenc:Array\">";
+                    strAXLRequest += "<item href=\"#id1\"/>";
+                    strAXLRequest += "</SelectItems>";
+                    strAXLRequest += "</multiRef>";
+                    strAXLRequest += "<multiRef id=\"id1\" soapenc:root=\"0\"";
+                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xsi:type=\"ns3:SelectItem\" xmlns:ns3=\"http://schemas.cisco.com/ast/soap/\"";
+                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\">";
+                    strAXLRequest += "<Item xsi:type=\"xsd:string\">" + query + "</Item>";
+                    strAXLRequest += "</multiRef>";
+                    strAXLRequest += "</SOAP-ENV:Body>";
+                    strAXLRequest += "</SOAP-ENV:Envelope>";
+                    break;
+
+                case "devByIP":  //Use Serrviceability to find device based on name
+                    url = "https://" + AxlIPAddr + ":8443/realtimeservice/services/RisPort";
+                    //strAXLRequest = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
+                    strAXLRequest += "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
+                    strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"";
+                    strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
+                    strAXLRequest += "<SOAP-ENV:Body>";
+                    strAXLRequest += "<ns1:SelectCmDevice SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xmlns:ns1=\"http://schemas.cisco.com/ast/soap/\">";
+                    strAXLRequest += "<StateInfo xsi:type=\"xsd:string\"/>";
+                    strAXLRequest += "<CmSelectionCriteria href=\"#id0\"/>";
+                    strAXLRequest += "</ns1:SelectCmDevice>";
+                    strAXLRequest += "<multiRef id=\"id0\" soapenc:root=\"0\"";
+                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xsi:type=\"ns2:CmSelectionCriteria\"";
+                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xmlns:ns2=\"http://schemas.cisco.com/ast/soap/\">";
+                    strAXLRequest += "<MaxReturnedDevices xsi:type=\"xsd:unsignedInt\">200</MaxReturnedDevices>";
+                    strAXLRequest += "<Class xsi:type=\"xsd:string\">Any</Class>";
+                    strAXLRequest += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
+                    strAXLRequest += "<Status xsi:type=\"xsd:string\">Any</Status>";
+                    strAXLRequest += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
+                    strAXLRequest += "<SelectBy xsi:type=\"xsd:string\">IPV4Address</SelectBy>";
+                    strAXLRequest += "<SelectItems soapenc:arrayType=\"ns2:SelectItem[1]\" xsi:type=\"soapenc:Array\">";
+                    strAXLRequest += "<item href=\"#id1\"/>";
+                    strAXLRequest += "</SelectItems>";
+                    strAXLRequest += "</multiRef>";
+                    strAXLRequest += "<multiRef id=\"id1\" soapenc:root=\"0\"";
+                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                    strAXLRequest += " xsi:type=\"ns3:SelectItem\" xmlns:ns3=\"http://schemas.cisco.com/ast/soap/\"";
+                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\">";
+                    strAXLRequest += "<Item xsi:type=\"xsd:string\">" + query + "</Item>";
+                    strAXLRequest += "</multiRef>";
+                    strAXLRequest += "</SOAP-ENV:Body>";
+                    strAXLRequest += "</SOAP-ENV:Envelope>";
+                    break;
             }
 
             /* RAW SQL METHOD
