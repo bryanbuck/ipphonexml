@@ -58,6 +58,7 @@ HSWeb
 HVAC
 - 1.0: Ensure configuration page only lists installed plugins in dropdown
 - 1.1: Have configuration page check currently selected plugin, even if not installed (And present error)
+- 1.2: Support for more than 1 thermostat
 
 Weather
 - 1.1: Internalize weather data retrieval rather than relying on device code pulls from HS

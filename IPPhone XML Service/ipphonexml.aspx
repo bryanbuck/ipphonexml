@@ -21,7 +21,7 @@ Catch ex As Exception
 End Try
 
 ' Get Variables
-Dim web_version = "0.9.0001.00001"
+Dim web_version = "0.9.0610.10000"
 Dim response_type = Request.QueryString("response_type")
 Dim display_page = Request.QueryString("display_page")
 Dim param = Request.QueryString("param")

@@ -32,6 +32,7 @@ namespace HSPI_IPPHONEXML
         private clsIPPhoneXMLApp                m_objApp = clsIPPhoneXMLApp.GetInstance();
         private clsDrawScreen                   m_objScreen = new clsDrawScreen();
         private clsWriteXML                     m_objXMLWriter = new clsWriteXML();
+        private clsAXLAPI                       m_objAXL = new clsAXLAPI();
         private clsPhoneDevice                  m_objPhoneDev = new clsPhoneDevice();
 
         #endregion
@@ -537,6 +538,9 @@ namespace HSPI_IPPHONEXML
 
         public string GetXMLOutput(string device_ip, string displayPage)
         {
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.GetXMLOutput: Calling axlrequest.GetDeviceDetails(devByIP, " + device_ip + ")...");
+            clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails("devByIP", device_ip);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.GetXMLOutput: Device name returned is " + phoneDetail.DevName);
             string[] ui_params = displayPage.Split('|');
             switch (ui_params[0])
             {
@@ -546,11 +550,11 @@ namespace HSPI_IPPHONEXML
                     // Set application active status in HS
                     try
                     {
-                        m_objPhoneDev.UpdateDeviceStatus(device_ip, "Climate");
+                        m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, "Climate");
                     }
                     catch (Exception e)
                     {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetXMLOutput(" + device_ip + ", Climate): Update status failed ["+ e +"]");
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "HSPI.GetXMLOutput(" + device_ip + ", Climate): Update status failed ["+ e +"]");
                     }
 
                     // Return XML data for application display
@@ -561,11 +565,11 @@ namespace HSPI_IPPHONEXML
                     // Set application active status in HS
                     try
                     {
-                        m_objPhoneDev.UpdateDeviceStatus(device_ip, "Main");
+                        m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, "Main");
                     }
                     catch (Exception e)
                     {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetXMLOutput(" + device_ip + ", Main): Update status failed ["+ e +"]");
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "HSPI.GetXMLOutput(" + device_ip + ", Main): Update status failed ["+ e +"]");
                     }
 
                     // Return XML data for application display
@@ -601,8 +605,7 @@ namespace HSPI_IPPHONEXML
 
         public string SubmitXMLExecute(string param, string value, string displayPage)
         {
-            // Write the debug message
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering SubmitXMLExecute(" + param + ", " + value + ", " + displayPage + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + param + ", " + value + ", " + displayPage + ")");
 
             // Send Execute Request and return Execute XML
             return m_objXMLWriter.WriteScreenExecute(param,value,displayPage);
@@ -610,8 +613,7 @@ namespace HSPI_IPPHONEXML
         }
         public void SubmitNotify(string device, string param, string value)
         {
-            // Write the debug message
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering SubmitNotify(" + param + ", " + value + ", " + device + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Starting with parameters (" + device + ", " + param + ", " + value + ")");
             
             // Initialize device for accessing Phone Internal URIs
             clsPhoneInternalURI phonerequest = new clsPhoneInternalURI();

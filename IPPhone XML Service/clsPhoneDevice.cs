@@ -269,36 +269,43 @@ namespace HSPI_IPPHONEXML
             return false;
         }
 
-        public void UpdateDeviceStatus(string device_ip, string status)
+        public void UpdateDeviceStatus(string device, string status)
         {
             /* This function should be called whenever the application status for a particular device is updated,
              * such as when the application gains or loses focus.  When called, the status will be set for the 
              * device param1 for in HS, and the status will be updated with param2 */
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "UpdateDeviceStatus(): Attempting to update status device at " + device_ip + " to status " + status);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.UpdateDeviceStatus: Starting with parameters (" + device + ", " + status + ")");
+
+            // Initialize variables
             clsDeviceEnumeration de;
             DeviceClass dev;
 
-            // Create Class Object for AXL Request
-            clsAXLAPI axlrequest = new clsAXLAPI();
+            // Create class objects for use in function
+            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.UpdateDeviceStatus: Creating axlrequest object...");
+            //clsAXLAPI axlrequest = new clsAXLAPI();
+            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.UpdateDeviceStatus: Creating phoneDetail object...");
+            //clsAXLAPI.AXLPhone phoneDetail = new clsAXLAPI.AXLPhone();
 
             // Get Device Name string by using AXL data / IP address
             //string devName = axlrequest.GetCiscoPhoneByIP(device_ip, m_objApp); --OBSOLETE FUNCTION
-            clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails("devByIP", device_ip);
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "UpdateDeviceStatus(): Device name returned is " + phoneDetail.DevName);
+            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.UpdateDeviceStatus: Calling axlrequest.GetDeviceDetails(devByIP, " + device_ip + ")...");
+            //phoneDetail = axlrequest.GetDeviceDetails("devByIP", device_ip);
+            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.UpdateDeviceStatus: Device name returned is " + phoneDetail.DevName);
 
             //  Enumerate through all the devices looking for devName
             de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
             while (!de.Finished)
             {
                 dev = (DeviceClass)de.GetNext();
-                if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == phoneDetail.DevName))
+                if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == device))
                 {
-                    dev.status = (int)Status.REGISTERED;
-                    return;
+                    string hc = dev.hc;
+                    string dc = dev.dc;
+                    m_objApp.ifHSApp.SetDeviceValue(hc + dc, (int)Status.HomeScreen);
                 }
             }
             // If no matching device is found, throw an error
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "UpdateDeviceStatus(): Failed to update status for device at " + device_ip);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsPhoneDevice.UpdateDeviceStatus: Failed to update status for " + device);
 
         }
 

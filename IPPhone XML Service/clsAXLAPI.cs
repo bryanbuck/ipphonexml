@@ -149,7 +149,7 @@ namespace HSPI_IPPHONEXML
             }
             catch (Exception e)
             {
-                test_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetCiscoPhoneByIP(" + ip_addr + "): Error loading AXL data [" + e + "]");
+                test_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetCiscoPhoneByIP(" + ip_addr + "): Error loading AXL data [" + e + "]");
             }
 
             try
@@ -202,6 +202,8 @@ namespace HSPI_IPPHONEXML
 
         public List<string> GetDeviceList()  // In future, add ability to get list for a specific phone system
         {
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Starting...");
+
             // Initialize Variables
             XmlDocument xmlDoc = new XmlDocument();
             String axltagname = "NULL";
@@ -214,7 +216,10 @@ namespace HSPI_IPPHONEXML
             {
                 case "CME":
                     {
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Configured host type is CME");
+
                         // Get XML Document for processing
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Calling CME_AXLgetDeviceRequest(\"allTag\")...");
                         string xmldata = CME_AXLgetDeviceRequest("allTag");
                         xmlDoc.LoadXml(xmldata);
                         axltagname = "ISDevID";
@@ -224,16 +229,22 @@ namespace HSPI_IPPHONEXML
 
                 case "UCM":
                     {
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Configured host type is UCM");
+
                         // Get XML Document for processing
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Calling UCM_AXLgetDeviceRequest(\"devListAll\",\"SEP%\")...");
                         string xmldata = UCM_AXLgetDeviceRequest("devListAll","SEP%");
                         xmlDoc.LoadXml(xmldata);
                         axltagname = "name";
                     }
                     break;
             }
-
+            // Convert resulting XML data into XmlNodeList for processing
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Compiling results into XmlNodeList...");
             XmlNodeList axlnodelist = xmlDoc.GetElementsByTagName(axltagname);
 
+            // Run through each XmlNode in NodeList and add the contained device names into a List object
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: " + axlnodelist.Count + " devices returned");
             foreach (XmlNode item in axlnodelist)
             {
                 itemList.Add(item.InnerText);
@@ -244,57 +255,70 @@ namespace HSPI_IPPHONEXML
 
         public AXLPhone GetDeviceDetails (string qry_type, string query)  // Returns all information for a single device, in future let's support multiple devices
         {
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Starting with parameters (" + qry_type + ", " + query + ")");
+
             // Initialize Variables
             XmlDocument xmlDoc = new XmlDocument();
             AXLPhone phone = new AXLPhone();
 
             // Based on host type, perform requested lookup
-            switch (AxlHostType)
+            try
             {
-                case "CME":
-                    {
-                        // Get XML Document for processing
-                        string xmldata = CME_AXLgetDeviceRequest(query);
-                        xmlDoc.LoadXml(xmldata);
-
-                        // DEBUG: Display results of API Request
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned device is: " + xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText);
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned IP is: " + xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText);
-
-                        // Extract XML values from XMLNodeList (using only first result)
-                        phone.DevName = xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText;
-                        phone.DevType = xmlDoc.GetElementsByTagName("ISDevType")[0].InnerText;
-                        phone.IPAddress = xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText;
-                        phone.Status = xmlDoc.GetElementsByTagName("ISDevStatus")[0].InnerText;
-                    }
-                    break;
-
-                case "UCM":
-                    {
-                        // Get XML Document for processing
-                        string xmldata = UCM_AXLgetDeviceRequest(qry_type,query);
-                        xmlDoc.LoadXml(xmldata);
-
-                        // DEBUG: Display results of API Request
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned device is: " + xmlDoc.GetElementsByTagName("Name")[0].InnerText);
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails() returned IP is: " + xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText);
-
-                        // Extract XML values from XMLNodeList (using only first result), OR if xmlDoc is NULL, return unknown status
-                        if (xmlDoc != null)
+                switch (AxlHostType)
+                {
+                    case "CME":
                         {
-                            phone.DevName = xmlDoc.GetElementsByTagName("Name")[1].InnerText;
-                            phone.Description = xmlDoc.GetElementsByTagName("Description")[0].InnerText;
-                            phone.DevType = xmlDoc.GetElementsByTagName("Product")[0].InnerText;
-                            phone.Status = xmlDoc.GetElementsByTagName("Status")[0].InnerText;
-                            phone.IPAddress = xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText;
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Configured host type is CME");
+
+                            // Get XML Document for processing
+                            string xmldata = CME_AXLgetDeviceRequest(query);
+                            xmlDoc.LoadXml(xmldata);
+
+                            // DEBUG: Display results of API Request
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned device is " + xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned IP is " + xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText);
+
+                            // Extract XML values from XMLNodeList (using only first result)
+                            phone.DevName = xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText;
+                            phone.DevType = xmlDoc.GetElementsByTagName("ISDevType")[0].InnerText;
+                            phone.IPAddress = xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText;
+                            phone.Status = xmlDoc.GetElementsByTagName("ISDevStatus")[0].InnerText;
                         }
-                        else
+                        break;
+
+                    case "UCM":
                         {
-                            phone.DevName = query;
-                            phone.Status = "Unknown";
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Configured host type is UCM");
+
+                            // Get XML Document for processing
+                            string xmldata = UCM_AXLgetDeviceRequest(qry_type, query);
+                            xmlDoc.LoadXml(xmldata);
+
+                            // DEBUG: Display results of API Request
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned device is " + xmlDoc.GetElementsByTagName("Name")[1].InnerText);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned IP is " + xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText);
+
+                            // Extract XML values from XMLNodeList (using only first result), OR if xmlDoc is NULL, return unknown status
+                            if (xmlDoc != null)
+                            {
+                                phone.DevName = xmlDoc.GetElementsByTagName("Name")[1].InnerText;
+                                phone.Description = xmlDoc.GetElementsByTagName("Description")[0].InnerText;
+                                phone.DevType = xmlDoc.GetElementsByTagName("Product")[0].InnerText;
+                                phone.Status = xmlDoc.GetElementsByTagName("Status")[0].InnerText;
+                                phone.IPAddress = xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText;
+                            }
+                            else
+                            {
+                                phone.DevName = query;
+                                phone.Status = "Unknown";
+                            }
                         }
-                    }
-                    break;
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetDeviceDetails: Failed to get device for " + query + " [" + ex + "]");
             }
 
             return phone;
@@ -495,7 +519,7 @@ namespace HSPI_IPPHONEXML
                     strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\"";
                     strAXLRequest += " xmlns:ns2=\"http://schemas.cisco.com/ast/soap/\">";
                     strAXLRequest += "<MaxReturnedDevices xsi:type=\"xsd:unsignedInt\">200</MaxReturnedDevices>";
-                    strAXLRequest += "<Class xsi:type=\"xsd:string\">Any</Class>";
+                    strAXLRequest += "<Class xsi:type=\"xsd:string\">Phone</Class>";
                     strAXLRequest += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
                     strAXLRequest += "<Status xsi:type=\"xsd:string\">Any</Status>";
                     strAXLRequest += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
@@ -536,7 +560,7 @@ namespace HSPI_IPPHONEXML
                     strAXLRequest += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
                     strAXLRequest += "<Status xsi:type=\"xsd:string\">Any</Status>";
                     strAXLRequest += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
-                    strAXLRequest += "<SelectBy xsi:type=\"xsd:string\">IPV4Address</SelectBy>";
+                    strAXLRequest += "<SelectBy xsi:type=\"xsd:string\">IpAddress</SelectBy>";
                     strAXLRequest += "<SelectItems soapenc:arrayType=\"ns2:SelectItem[1]\" xsi:type=\"soapenc:Array\">";
                     strAXLRequest += "<item href=\"#id1\"/>";
                     strAXLRequest += "</SelectItems>";

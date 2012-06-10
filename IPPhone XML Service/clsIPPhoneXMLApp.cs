@@ -95,8 +95,6 @@ namespace HSPI_IPPHONEXML
 
         private List<clsPhoneDevice>                m_objPhoneList = new List<clsPhoneDevice>();
         private List<clsIconDevice>                 m_objIconList = new List<clsIconDevice>();
-        //private Configuration                       m_cfgApp = null;	// Configuration access (simple object)
-		//private TraceSource							m_trcApp = null;	// For diagnostic tracing (simple object)
 		private clsHSPI								m_ifHSPI = null;	// Interface to HomeSeer HSPI
 		private hsapplication						m_ifHSApp = null;	// Interface to HomeSeer Application
         bool[]                                      m_bUsedDevCodes = new bool[IPPX_MAXIMUM_DEVCODE + 1];
@@ -272,24 +270,17 @@ namespace HSPI_IPPHONEXML
             //InitUnits();
 
             //	Trace this event after we init the trace (otherwise it won't show up)
-            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::Initialize");
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp.Initialize: Complete");
 		}
 
 		public void Cleanup()
 		{
-            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::Cleanup");
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp.Cleanup: Starting...");
 
             CleanupPhones();
-			/*
-            if ( m_trcApp != null )
-			{
-                m_trcApp.Flush();
-				m_trcApp.Close();
-				m_trcApp = null;
-			}
-            */
 			m_ifHSApp = null;
 			m_ifHSPI = null;
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp.Cleanup: Complete");
         }
 
         public void HSEvent(object[] parms)
@@ -297,7 +288,7 @@ namespace HSPI_IPPHONEXML
             int nRefCode;
             DeviceClass dev;
 
-            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::HSEvent called, params[0]: " + parms[0].ToString() + " params[1]: " + parms[1].ToString() + " params[2]: " + parms[2].ToString() + " params[3]: " + parms[3].ToString());
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp.HSEvent called, params[0]: " + parms[0].ToString() + " params[1]: " + parms[1].ToString() + " params[2]: " + parms[2].ToString() + " params[3]: " + parms[3].ToString());
 
             try
             {
@@ -311,7 +302,7 @@ namespace HSPI_IPPHONEXML
             }
             catch (Exception ex)
             {
-                TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsIPPhoneXMLApp::HSEvent exception received: '" + ex.ToString() + "'");
+                TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsIPPhoneXMLApp.HSEvent exception received: '" + ex.ToString() + "'");
             }
         }
 
@@ -351,8 +342,6 @@ namespace HSPI_IPPHONEXML
         public void TraceEvent(clsIPPhoneXMLApp.TraceEventType eType, string sMessage)
 		{
             //InternalTraceEvent(eType, sMessage);
-            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
-                WriteDebugFile(eType, sMessage);
             if (eType <= m_eTraceLevel)
                 WriteHomeseerLog(eType, sMessage);
 		}
@@ -360,8 +349,6 @@ namespace HSPI_IPPHONEXML
 		public void LogInformation( string sMessage )
 		{
             //InternalLogInformation(sMessage);
-            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
-                WriteDebugFile(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
             WriteHomeseerLog(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
         }
 
@@ -1159,41 +1146,13 @@ namespace HSPI_IPPHONEXML
 		#region "    Tracing and Diagnostics  "
         private void WriteHomeseerLog(clsIPPhoneXMLApp.TraceEventType eType, string szMessage)
         {
+            // TODO: Re-write this to better flag log messages in HS Log
             if (ifHSApp != null)
                 ifHSApp.WriteLog(PLUGIN_IN_NAME_SHORT,eType.ToString() + ": " + szMessage);
         }
 
-        private void WriteDebugFile(clsIPPhoneXMLApp.TraceEventType eType, string szMessage)
-        {
-            // Create a writer and open the file:
-            StreamWriter log;
-
-            if (!File.Exists("ipphonexml_debug.log"))
-            {
-                log = new StreamWriter("ipphonexml_debug.log");
-            }
-            else
-            {
-                log = File.AppendText("ipphonexml_debug.log");
-            }
-
-            // Write to the file:
-            log.WriteLine(DateTime.Now);
-            log.WriteLine(eType.ToString() + ": " + szMessage);
-            log.WriteLine();
-
-            // Close the stream:
-            log.Close();
-        }
-
-
         private void InternalTraceEvent(clsIPPhoneXMLApp.TraceEventType eType, string sMessage)
         {
-            //	Send this to our TraceSource if it is valid
-            //if (m_trcApp != null)
-            //    m_trcApp.TraceEvent((System.Diagnostics.TraceEventType)eType, 0, sMessage);
-            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
-                WriteDebugFile(eType, sMessage);
             if (eType <= m_eTraceLevel)
                 WriteHomeseerLog(eType, sMessage);
         }
@@ -1201,8 +1160,6 @@ namespace HSPI_IPPHONEXML
         private void InternalLogInformation(string sMessage)
         {
             // Log to debug file, if enabled
-            if (ifHSApp.GetINISetting("global", CFG_KEY_LOGFILE, "false", CFG_FILENAME) == "true")
-                WriteDebugFile(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
             WriteHomeseerLog(clsIPPhoneXMLApp.TraceEventType.Information, sMessage);
         }
         

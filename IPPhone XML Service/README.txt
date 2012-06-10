@@ -1,5 +1,5 @@
-HSPI_IPPhoneXML Beta Train README
-=================================
+HSPI_IPPhoneXML Beta README
+===========================
 
 Current SVN Changes since last Beta
 -----------------------------------
