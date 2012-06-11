@@ -1,0 +1,78 @@
+HSPI_IPPhoneXML Beta README
+===========================
+
+Current SVN Changes since last Beta
+-----------------------------------
+- NONE
+
+
+Current SVN Known Issues
+------------------------
+- NONE
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ Current Beta is 0.9.4544.39730 (2012-06-10)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Requirements
+------------
+- Cisco IP Phone firmware 8.3(2) or higher
+	* The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, and 7962
+	* The plugin should work with models 7945, 7965, 7970, 7971, and 7975 phones, although the display will not be optimized for the color screen.  8900 and 9900 series phones may work as well.  Full support for these devices is planned.
+
+- One of the following backend systems is required:
+	* Cisco Communications Manager Express (CME) 7.1 or later
+	* Cisco Communications Manager (CallManager) 8.0 or later
+
+	
+New in this release
+-------------------
+- Implemented HTTPS PushToPhone functions within XML API to enable support for phone firmware versions 9.0 and up
+- Significant improvements to logging messages, and error processing and recovery to simplify debugging and troubleshooting
+- Improved compatibility with Cisco UCM (CallManager) AXL interface, and incorporated IP to Device lookup for HomeSeer status syncronization
+- HomeSeer is now aware of the Phone's currently displayed screen, which can be used within conditions in Events
+- Increased number of fields supported in Device Management and extended reach of AXL API functions to enable future plug-in capabilities
+- Can now reference individual devices within the HomeSeer Event Actions pages
+- Many bug fixes and lots of missing / half-working functionality has been added to plug-in
+
+
+Known Issues
+------------
+- The Plugin UI Status screen (within HomeSeer) does not display registered devices.  Using the "Device Management" screen to view registered IP Phones and add them as HS devices works fine.
+- The "Backlight Functions" option within HS event actions is currently non-functional.
+
+
+Installation Instructions
+-------------------------
+Simply extract the ZIP file to your HomeSeer installation directory.  Once complete, the HSPI.IPPhoneXML.dll file should exist within the HomeSeer base directory, and the ipphonexml.aspx file should exist in the html\ directory.
+
+Follow the instructions found within the Wiki guides to configure the plugin and your telephony system:
+https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Installation_and_Initial_Setup
+
+  
+Previous Releases
+-----------------
+0.9.4433.463 (2012-02-20)
+- Updated ipphonexml.aspx to automatically refresh home screen every 15 seconds instead of closing it after 90 seconds as a workaround to push refresh not functioning properly
+- Added "Status" column to Device Management page to display current registration status
+- Resolved issue where Device IP lookup functions were failing and preventing HomeSeer from sending Push requests to phones
+- Added functionality to support "Send Message" and "Play Audio" actions from HS Events
+
+0.9.4426.37548 (2012-02-13)
+- Added Cisco CallManager host type in "System Setup" configuration page, and necessary functions to support Cisco CallManager AXL API as an integration method
+- Updated phone system integration routines to show all configured phones instead of devices that are currently registered to the system
+- Resolved issue with CME integration where having more than 6 devices in the reponse would overload the CME-XML service buffer and cause a failure
+
+0.9.4363.42132 (2011-12-11)
+- Resolved issue with AXL configuration not being used from ini file, values were hard-coded.
+
+0.9.4362.29934 (2011-12-11)
+- Added (incomplete) functions to permit phones to communicate their current status to the HS plugin, which will allow it to prevent the un-desired push of the phone UI while in a call or using the XML user interface.
+- Massive re-work (also incomplete) across all classes to modify singleton instance behaviour in attempt to resolve ASP interconnetion issues discovered while attempting to implement the previous item.  See known issues.
+
+0.9.4075.41480 (2011-02-28)
+- Resolve issue with missing triggers and actions from within HS
+
+0.9.4058.345  (2011-02-15)
+- Initial public release supporting plugin architecture and native webserver
