@@ -68,6 +68,7 @@ Alert Manager (allows displaying notifications in top banner)
 - 1.0: Provide web interface for adding devices to detect when displaying security alert - Create list from within plug-in web interface and associate icons
 	* Use Devices to determien which icons are one (so can be triggered through EVENTS very flexibly)
 	* Page in Plugin Config allows setting order of devices for display on phone, ICON to use for device, and parameters such as alert when turned on
+- 1.1: Only send if app is running, (or word as send even if app is not running?)
 
 Event manager (should this be a separate app?)
 - Schedule routine events (change cat litter, pay bills, etc)

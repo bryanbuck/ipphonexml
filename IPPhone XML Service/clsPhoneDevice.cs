@@ -253,6 +253,11 @@ namespace HSPI_IPPHONEXML
 
         public bool HomeseerPhoneDeviceExist(string devName)
         {
+            /* This function is called whenever we need to determine whether or not a given device exists or not,
+             * namely from the Device Management web config page */
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.HomeseerPhoneDeviceExist: Looking for device " + devName);
+
+            // Initialize variables
             clsDeviceEnumeration de;
             DeviceClass dev;
 
@@ -263,9 +268,13 @@ namespace HSPI_IPPHONEXML
                 dev = (DeviceClass)de.GetNext();
                 if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == devName))
                 {
+                    // Device has been found
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.HomeseerPhoneDeviceExist: Device found at " + dev.hc + dev.dc);
                     return true;
                 }
             }
+            // Device not found
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.HomeseerPhoneDeviceExist: Device NOT found in database");
             return false;
         }
 
@@ -521,20 +530,22 @@ namespace HSPI_IPPHONEXML
             return true;
         }
 
+        /* OBSOLETE FUNCTION: Device deletion is handled through native HS device management
         private void DeleteHomeseerPhoneDevice()
         {
-
+            
             //	remove the phone from HS and the dev code from IPPhoneXMLApp
             if (m_bDeviceAttached == true)
             {
                 int nRef = m_objApp.ifHSApp.GetDeviceRef(HouseCode + DevCode);
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsPhoneDevice::DeleteHomeseerPhoneDevice: Deleting device (" +
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsPhoneDevice.DeleteHomeseerPhoneDevice: Deleting device (" +
                     DevCode + ":" +
                     Name + ")");
                 DetachDevice();
                 m_objApp.ifHSApp.DeleteDevice(nRef);
             }
         }
+        */
 
         private void SetHomeseerPhoneDeviceAttributes(DeviceClass dev)
         {

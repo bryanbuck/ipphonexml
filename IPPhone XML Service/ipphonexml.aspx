@@ -72,7 +72,7 @@ ElseIf response_type = "execute" Then
     ' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
-    Response.AddHeader ("Refresh", "90;URL=Init:Services")
+    Response.AddHeader ("Refresh", "90;URL=App:Close:1")  'in future get this timeout from a parameter in url
 
 	' Submit execute parameters to plugin and display result
 	Response.Write(ippx.SubmitXMLExecute(param,value,display_page))
@@ -95,7 +95,7 @@ Else
     ' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
-    Response.AddHeader ("Refresh", "15;URL=http://"+server_addr+"/ipphonexml.aspx")
+    Response.AddHeader ("Refresh", "90;URL=App:Close:1")
 
     ' Send XML output to browser
     Response.Write(ippx.GetXMLOutput(source_addr,display_page))

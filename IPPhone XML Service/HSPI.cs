@@ -343,7 +343,16 @@ namespace HSPI_IPPHONEXML
             else
             */
 
-            sbAUIFmt.Append(values[3] + " on " + values[2]);
+            switch (values[3])
+            {
+                case "Play Audio File":
+                    sbAUIFmt.Append("Play " + values[4] + " on " + values[2]);
+                    break;
+
+                default:
+                    sbAUIFmt.Append(values[3] + " on " + values[2]);
+                    break;
+            }
 
             /*
              * Refresh home screen on (All Phones | Bryan's Office)
@@ -362,7 +371,7 @@ namespace HSPI_IPPHONEXML
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerAction(" + sAction + ")");
 
             // Initialize device for accessing Phone Internal URIs
-            clsPhoneInternalURI phonerequest = new clsPhoneInternalURI();
+            clsAXLAPI phonerequest = new clsAXLAPI();
 
             // Get the actions
 
@@ -442,8 +451,9 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Send Alert Message":
-                    clsDrawScreen screen = new clsDrawScreen();
-                    screen.DrawScreenMain();
+                    //clsDrawScreen screen = new clsDrawScreen();
+                    //screen.DrawScreenMain();
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;display_page=CustomAlert&amp;value=" + param1, 0);
                     break;
 
                 case "Play Audio File":
@@ -607,19 +617,50 @@ namespace HSPI_IPPHONEXML
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + param + ", " + value + ", " + displayPage + ")");
 
-            // Send Execute Request and return Execute XML
-            return m_objXMLWriter.WriteScreenExecute(param,value,displayPage);
+            // If we can capture an action here, do it and process the rest, otherwise send to legacy WriteScreenExecute function
+            switch (displayPage)
+            {
+                case "CustomAlert":
+                    return m_objXMLWriter.CustomAlert(value);
 
+                default:
+                    // Send Execute Request and return Execute XML
+                    return m_objXMLWriter.WriteScreenExecute(param, value, displayPage);
+            }
         }
-        public void SubmitNotify(string device, string param, string value)
+        public void SubmitNotify(string device_ip, string param, string value)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Starting with parameters (" + device + ", " + param + ", " + value + ")");
-            
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Starting with parameters (" + device_ip + ", " + param + ", " + value + ")");
+
+            // This function can support a large number of Notify requests, or requests that do not require a return response
+            switch (param)
+            {
+                case "AppEvent":
+                    // Get AXL Device information for updating the HS device (IP -> DevName)
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Calling axlrequest.GetDeviceDetails(devByIP, " + device_ip + ")...");
+                    clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails("devByIP", device_ip);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Device name returned is " + phoneDetail.DevName);
+
+                    // Update HS Device status based on Notify received
+                    try
+                    {
+                        m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, value);
+                    }
+                    catch (Exception e)
+                    {
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "HSPI.SubmitNotify(" + device_ip + ", " + value + "): Update status failed [" + e + "]");
+                    }
+                    break;
+
+            }
+
+            /* OLD CODE for sending digits to phone directly, use later for dialing while in app?
             // Initialize device for accessing Phone Internal URIs
-            clsPhoneInternalURI phonerequest = new clsPhoneInternalURI();
+            clsAXLAPI phonerequest = new clsAXLAPI();
 
             // Send UserInput request
             phonerequest.PushUserInput(param,value,device);
+            */
         }
 
         #endregion

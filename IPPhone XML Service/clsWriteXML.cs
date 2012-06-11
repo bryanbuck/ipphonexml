@@ -50,11 +50,11 @@ namespace HSPI_IPPHONEXML
         {
             /* WriteScreenMain() Formats the XML output required to display the Home Screen, including the
              * URL used to retrieve the PNG formatted screen output */
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "WriteScreenMain(): Writing XML Data for Home Screen");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsWriteXML.WriteScreenMain: Writing XML Data for Home Screen");
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
 
-            xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml-main\" onAppFocusGained=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify::main\">\n" +
+            xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\" onAppFocusLost=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&amp;param=AppEvent&amp;value=Background\" onAppClosed=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&amp;param=AppEvent&amp;value=Closed\">\n" +
                 "<LocationX>-1</LocationX>\n" +
                 "<LocationY>-1</LocationY>\n" +
                 "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;display_page=main</URL>\n" +
@@ -277,6 +277,25 @@ namespace HSPI_IPPHONEXML
                     break;
             }
             xml += "</CiscoIPPhoneExecute>\n";
+
+            // Return XML string
+            return xml;
+        }
+
+        public string CustomAlert(string alert_text)
+        {
+            /* CustomAlert() receives a parameter alert_text to be used to display a standard text
+             * message on the IP Phone screen with only a close button.  In the future, implement
+             * parameters to set the timeout before automatic closure, and possibly priority*/
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsWriteXML.WriteScreenMain: Writing XML Data for Home Screen");
+            string xml = "";
+            string ipaddr = m_objApp.ifHSApp.GetIPAddress();
+
+            xml = "<CiscoIPPhoneText appId=\"BCSTech/ipphonexml\">\n" +
+                "<Title>HomeSeer Alert!</Title>\n" +
+                "<Prompt>HomeSeer Event Triggered Alert</Prompt>\n" +
+                "<Text>" + alert_text + "</Text>\n" +
+                "</CiscoIPPhoneText>";
 
             // Return XML string
             return xml;

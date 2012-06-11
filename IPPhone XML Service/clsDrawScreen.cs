@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Drawing;
 using System.Drawing.Imaging;
-using HSPI_APRILAIRE;
+//using HSPI_APRILAIRE;
 
 namespace HSPI_IPPHONEXML
 {

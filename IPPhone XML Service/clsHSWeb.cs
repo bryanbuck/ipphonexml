@@ -53,8 +53,7 @@ namespace HSPI_IPPHONEXML
         public string BuildStatusPage()
         {
             StringBuilder p = new StringBuilder();
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildStatusPage");
-
+            
             p.Append("<form method=\"post\" s=\"form1\">");
 
             // Build the table that shows the configuration of each thermostat and provides controls to operate the stat
@@ -74,8 +73,8 @@ namespace HSPI_IPPHONEXML
             // Let each phone object build its own row in the table
             foreach (clsPhoneDevice phone in m_objApp.Phones)
             {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.BuildStatusPage: calling clsPhoneDevice.BuildPhoneString for phone " + phone.Phone);
                 p.Append(phone.BuildPhoneString());
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildStatusPage calling clsPhoneDevice::BuildPhoneString for phone " + phone.Phone);
             }
 
             p.Append("</table>");
@@ -593,21 +592,21 @@ namespace HSPI_IPPHONEXML
         }
         public void PutDevicesPage(Dictionary<string, string> dctParams)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutDevicesPage(" + dctParams.ToString() + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: Starting...");
 
             // Create devices in HS that were checked by user
             foreach (KeyValuePair<string, string> kvp in dctParams)
             {
                 if (kvp.Key.StartsWith("device"))
                 {
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutDevicesPage(): Executing CreatePhone(" + kvp.Value + ")");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: Executing CreatePhone(" + kvp.Value + ")");
                     // Do add phone
                     m_objApp.CreatePhone(kvp.Value);
                 }
                 else
                 {
                     // KKey in kvp does not contain "device"
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PutDevicesPage(): KeyValuePair \"" + kvp.Key + "=>" + kvp.Value + "\" ignored.");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: KeyValuePair \"" + kvp.Key + "=>" + kvp.Value + "\" ignored.");
                 }
             }
             // Redraw requesting page
@@ -616,7 +615,7 @@ namespace HSPI_IPPHONEXML
         }
         public void PutDisplayPage(Dictionary<string, string> dctParams)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutDisplayPage '" + dctParams.ToString() + "'");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDisplayPage: '" + dctParams.ToString() + "'");
 
             // Save settings submitted in requesting page
             SaveSettings(dctParams, "profile0", "Name");
@@ -656,7 +655,7 @@ namespace HSPI_IPPHONEXML
                 // Convert HTML Encoded Characters back to ASCII
                 inival = Uri.UnescapeDataString(inival);
                 // Log Event
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.SaveSettings(): Saving setting " + inikey + "=>" + inival);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.SaveSettings: Saving setting " + inikey + "=>" + inival);
                 // Convert inival to Object for HS
                 object inival_o = (object)inival;
                 // Save inival to INI File
@@ -664,7 +663,7 @@ namespace HSPI_IPPHONEXML
             }
             else
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut parameter " + inikey + " not found");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.SaveSettings: parameter " + inikey + " not found!");
             }
         }
     }

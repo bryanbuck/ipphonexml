@@ -1192,6 +1192,7 @@ namespace HSPI_IPPHONEXML
 
         public clsPhoneDevice CreatePhone(string sDevName)
         {
+            /* This function is called when adding device from the IPPX HS web configuration page */
             clsPhoneDevice objPhone;
 
             objPhone = new clsPhoneDevice();
@@ -1202,7 +1203,7 @@ namespace HSPI_IPPHONEXML
             //	Add the Phone from the list
             m_objPhoneList.Add(objPhone);
 
-            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "CreatePhone(): Creating Phone (" +
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp.CreatePhone: Creating Phone (" +
                 sDevName + ":" +
                 objPhone.Name + ")");
 
