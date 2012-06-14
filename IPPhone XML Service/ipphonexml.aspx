@@ -21,7 +21,7 @@ Catch ex As Exception
 End Try
 
 ' Get Variables
-Dim web_version = "0.9.0610.10000"
+Dim web_version = "0.9.0612.10000"
 Dim response_type = Request.QueryString("response_type")
 Dim display_page = Request.QueryString("display_page")
 Dim param = Request.QueryString("param")
@@ -53,7 +53,7 @@ If response_type = "png" Then
     MemStream.Dispose
 
 ' ### ACTION REQUEST MODE ###
-' An action has been requested by user, execute in HS and return XML page
+' An action has been requested with an XML output, execute in HS and return XML page
 ElseIf response_type = "action" Then
 	' Set Headers
     Response.ContentType = "text/xml"
@@ -67,15 +67,31 @@ ElseIf response_type = "action" Then
     Response.Write(ippx.GetXMLOutput(source_addr,display_page))
 
 ' ### DIRECT EXECUTE MODE ###
-' The user has reqeusted a direct execute function, which calls for device action
+' HomeSeer has reqeusted a direct execute function, which calls for device action with the response
+' being in XML format. This function supports custom refresh, and the default is to close in 60s
 ElseIf response_type = "execute" Then
-    ' Set Headers
+	' Declare variables specific to "execute" type
+	Dim refresh_cmd = Request.QueryString("refresh_cmd")
+	Dim refresh_in = Request.QueryString("refresh_in")
+	Dim refresh_url = ""
+	Dim param1 = Request.QueryString("param1")
+	Dim param2 = Request.QueryString("param2")
+	Dim param3 = Request.QueryString("param3")
+    
+	' Process refresh instructions
+	If refresh_cmd = "close" Then
+		refresh_url = "App:Close:1"
+	Else
+		refresh_url = "http://" + server_addr + "/ipphonexml.aspx" + refresh_cmd
+	End If
+
+    ' Set headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
-    Response.AddHeader ("Refresh", "90;URL=App:Close:1")  'in future get this timeout from a parameter in url
+    Response.AddHeader ("Refresh", refresh_in + ";URL=" + refresh_url)
 
 	' Submit execute parameters to plugin and display result
-	Response.Write(ippx.SubmitXMLExecute(param,value,display_page))
+	Response.Write(ippx.SubmitXMLExecute(display_page,param1,param2,param3))
 
 ' ### NOTIFY OUTPUT MODE ###
 ' A notify request has been sent to the server, no output is expected
@@ -92,10 +108,15 @@ ElseIf response_type = "selftest" Then
 ' ### DEFAULT: XML BROWSER ###
 ' No request has been made, an xml response is expected
 Else
+	' Set pagre refresh parameters
+	' We are reloading on the minute until we can incorporate intelligence into the plugin
+	Dim refresh_in = (TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1
+	Dim refresh_url = "http://" + server_addr + "/ipphonexml.aspx?display_page=" + display_page
+	
     ' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
-    Response.AddHeader ("Refresh", "90;URL=App:Close:1")
+    Response.AddHeader ("Refresh", Convert.ToString(refresh_in) + ";URL=" + refresh_url)
 
     ' Send XML output to browser
     Response.Write(ippx.GetXMLOutput(source_addr,display_page))

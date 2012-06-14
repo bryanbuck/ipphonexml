@@ -453,7 +453,7 @@ namespace HSPI_IPPHONEXML
                 case "Send Alert Message":
                     //clsDrawScreen screen = new clsDrawScreen();
                     //screen.DrawScreenMain();
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;display_page=CustomAlert&amp;value=" + param1, 0);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;display_page=CustomAlert&amp;param1=" + param1, 0);
                     break;
 
                 case "Play Audio File":
@@ -613,19 +613,19 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        public string SubmitXMLExecute(string param, string value, string displayPage)
+        public string SubmitXMLExecute(string displayPage, string param1, string param2, string param3)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + param + ", " + value + ", " + displayPage + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + displayPage + ", " + param1 + ", " + param2 + ", " + param3 + ")");
 
             // If we can capture an action here, do it and process the rest, otherwise send to legacy WriteScreenExecute function
             switch (displayPage)
             {
                 case "CustomAlert":
-                    return m_objXMLWriter.CustomAlert(value);
+                    return m_objXMLWriter.CustomAlert(param1);
 
                 default:
-                    // Send Execute Request and return Execute XML
-                    return m_objXMLWriter.WriteScreenExecute(param, value, displayPage);
+                    // Send Execute Request and return Execute XML - REMOVE/REPLACE?
+                    return m_objXMLWriter.WriteScreenExecute(param1, param2, displayPage);
             }
         }
         public void SubmitNotify(string device_ip, string param, string value)

@@ -107,7 +107,6 @@ namespace HSPI_IPPHONEXML
 
             // Get configuration data from HS
             string cfg_loglevel = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_VERBOSE, clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_logfile = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGFILE, "false", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting("global", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_sDateFormat = m_objApp.ifHSApp.GetINISetting("global", "DateFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("phonesystem0", "hosttype", "", "hspi_ipphonexml.ini");
@@ -169,9 +168,6 @@ namespace HSPI_IPPHONEXML
             p.Append("<option value=\"4\""+ (cfg_loglevel == "4" ? "selected" : "") +">INFO</option>");
             p.Append("<option value=\"5\""+ (cfg_loglevel == "5" ? "selected" : "") +">VERBOSE</option>");
             p.Append("</select></td></tr>\n");
-
-            p.Append("<tr><td class=\"tableroweven\">Log to File (for debug):</td>\n");
-            p.Append("<td class=\"tableroweven\"><input name=\"logfile\" type=\"checkbox\" value=\"true\" "+ (cfg_logfile == "true" ? "checked=\"yes\"" : "") +"></td></tr>\n");
 
             p.Append("<tr><td class=\"tableroweven\">Time Format</td>\n");
             p.Append("<td class=\"tableroweven\"><select name=\"TimeFormat\">\n");
@@ -317,6 +313,7 @@ namespace HSPI_IPPHONEXML
             p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Phones found</td></tr>");
             p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Device Name</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Description</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Device Type</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>IP Address</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Status</td>\n");
@@ -350,6 +347,7 @@ namespace HSPI_IPPHONEXML
                         p.Append("checked disabled");
                     p.Append("></td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevName + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Description + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevType + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Status + "</td>\n");
@@ -424,14 +422,14 @@ namespace HSPI_IPPHONEXML
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Global Settings</td></tr>\n");
 
             p.Append("<tr><td class=\"tablerowodd\">Default Message:</td>\n");
-            p.Append("<td class=\"tablerowodd\"><input name=\"MessageText\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sMessageText + "\"></td></tr>\n"); 
+            p.Append("<td class=\"tablerowodd\"><input name=\"MessageText\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sMessageText + "\"></td></tr>\n");
 
             /*
-            p.Append("<tr><td class=\"tablerowodd\">Log to File (for debug):</td>\n");
-            p.Append("<td class=\"tablerowodd\"><input name=\"logfile\" type=\"checkbox\"></td></tr>\n");
+            p.Append("<tr><td class=\"tablerowodd\">Dummy Option 1</td>\n");
+            p.Append("<td class=\"tablerowodd\"><input name=\"opt1\" type=\"checkbox\"></td></tr>\n");
 
             p.Append("<tr><td class=\"tableroweven\">Dummy Option 2</td>\n");
-            p.Append("<td class=\"tableroweven\"><input type=\"checkbox\"></td></tr>\n");
+            p.Append("<td class=\"tableroweven\"><input name=\"opt2\" type=\"checkbox\"></td></tr>\n");
             */
 
             // Main Menu Options
@@ -575,7 +573,6 @@ namespace HSPI_IPPHONEXML
 
             // Save settings submitted in requesting page
             SaveSettings(dctParams, "global", "loglevel");
-            SaveSettings(dctParams, "global", "logfile");
             SaveSettings(dctParams, "global", "TimeFormat");
             SaveSettings(dctParams, "global", "DateFormat");
             SaveSettings(dctParams, "phonesystem0", "hosttype");

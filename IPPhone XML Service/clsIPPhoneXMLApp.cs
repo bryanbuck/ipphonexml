@@ -57,7 +57,6 @@ namespace HSPI_IPPHONEXML
 
 		//	Configuration keys
         public const string     CFG_KEY_LOGLEVEL = "loglevel";
-        public const string     CFG_KEY_LOGFILE = "logfile";
         public const string     CFG_KEY_MAXUNITS = "numUnits";
         public const string     CFG_KEY_MSGDELAY = "msgDelay";
         public const string     CFG_KEY_MSGTIMEOUT = "msgTimeOut";
