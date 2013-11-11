@@ -21,7 +21,7 @@ Catch ex As Exception
 End Try
 
 ' Get Variables
-Dim web_version = "0.9.0612.10000"
+Dim web_version = "0.9.5061.10000"
 Dim response_type = Request.QueryString("response_type")
 Dim display_page = Request.QueryString("display_page")
 Dim param = Request.QueryString("param")
@@ -77,18 +77,20 @@ ElseIf response_type = "execute" Then
 	Dim param1 = Request.QueryString("param1")
 	Dim param2 = Request.QueryString("param2")
 	Dim param3 = Request.QueryString("param3")
-    
+	
 	' Process refresh instructions
 	If refresh_cmd = "close" Then
 		refresh_url = "App:Close:1"
 	Else
 		refresh_url = "http://" + server_addr + "/ipphonexml.aspx" + refresh_cmd
 	End If
-
+    
     ' Set headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
-    Response.AddHeader ("Refresh", refresh_in + ";URL=" + refresh_url)
+	If refresh_in > 0 And refresh_in < 9999 Then
+		Response.AddHeader ("Refresh", refresh_in + ";URL=" + refresh_url)
+	End If
 
 	' Submit execute parameters to plugin and display result
 	Response.Write(ippx.SubmitXMLExecute(display_page,param1,param2,param3))

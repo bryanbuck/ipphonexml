@@ -245,11 +245,23 @@ namespace HSPI_IPPHONEXML
             p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
             p.Append("</form>\n");
 
-            // DEBUG:: Create Class Object for AXL Request (Uncomment to test)
-            clsAXLAPI axlrequest = new clsAXLAPI();
-            p.Append("<br>XML DEBUG OUTPUT<br>\n");
-            p.Append("<pre>" + axlrequest.GetDevicesRawXml() + "</pre><br>");
-            // END DEBUG
+            // Validate AXL connection and display result
+            p.Append("<br>AXL Status: <br>\n");
+            try
+            {
+                clsAXLAPI axlrequest = new clsAXLAPI();
+                int axltest = axlrequest.GetDeviceList().Count;
+                p.Append("<pre>");
+                if (axltest > 0)
+                    p.Append("<font color=\"green\"><b>Success! " + axltest.ToString() + " devices found</b></font>\n");
+                else
+                    p.Append("<font color=\"orange\"><b>Query succeeded, but no devices found. Have any phones been provisioned?</b></font>\n");
+                p.Append("</pre><br>\n");
+            }
+            catch
+            {
+                p.Append("<pre><font color=\"red\"><b>Query failed! Check username and password, and that the user has sufficient privileges in the phone system</b></font>\n");
+            }
 
             /*
             // Add controls to add a new unit or delete the last unit
@@ -311,10 +323,12 @@ namespace HSPI_IPPHONEXML
             // Build the table that show all registered 
             p.Append("<table border=\"1\" cellspacing = \"0\" cellpadding = \"5\">\n<tr>\n");
             p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Phones found</td></tr>");
+            p.Append("<td class=\"tablecolumn\" colspan=\"2\">HomeSeer</td><td class=\"tablecolumn\" colspan=\"6\">Phone System</td></tr>\n<tr>\n");
             p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>Device Name</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Name</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Device</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Description</td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>Device Type</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Type</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>IP Address</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Status</td>\n");
             p.Append("</tr>\n");
@@ -342,11 +356,20 @@ namespace HSPI_IPPHONEXML
                     clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails("devByName", device);
                     p.Append("<tr>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + device
-                        + "\" type=\"checkbox\" value=\"" + phoneDetail.DevName + "\"");
-                    if (phonedevice.HomeseerPhoneDeviceExist(phoneDetail.DevName))
+                        + "\" type=\"checkbox\" value=\"" + device + "\"");
+                    if (phonedevice.HomeseerPhoneDeviceExist(device))
+                    {
                         p.Append("checked disabled");
-                    p.Append("></td>\n");
-                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevName + "</td>\n");
+                        p.Append("></td>\n");
+                        p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phonedevice.HomeseerPhoneDeviceGetName(device) + "</td>\n");
+                    }
+                    else
+                    {
+                        p.Append("></td>\n");
+                        p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"name" + device
+                            + "\"></td>\n");
+                    }
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + device + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Description + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevType + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
@@ -356,9 +379,9 @@ namespace HSPI_IPPHONEXML
                 }
                 p.Append("</table>");
             }
-            catch (Exception e)
+            catch
             {
-                p.Append("<tr><td colspan=\"5\"><b><font color=\"red\">ERROR: Unable to retrieve device list from server. Check username and password, and that the user has sufficient privileges in the phone system</font></b><br>"+e+"</td></tr>\n");
+                p.Append("<tr><td colspan=\"7\"><b><font color=\"red\">ERROR: Unable to retrieve device list from server. Check username and password, and that the user has sufficient privileges in the phone system</font></b></td></tr>\n");
                 p.Append("</table>");
             }
             p.Append("<table border=\"0\" cellspacing = \"0\" cellpadding = \"4\">\n<tr>\n");
@@ -596,6 +619,12 @@ namespace HSPI_IPPHONEXML
             {
                 if (kvp.Key.StartsWith("device"))
                 {
+                    string newname;
+                    foreach (KeyValuePair<string, string> kvp2 in dctParams)
+                    {
+                        if (kvp2.Key.StartsWith("name") && kvp2.Key.EndsWith(kvp.Value))
+                            newname = kvp2.Value;
+                    }
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: Executing CreatePhone(" + kvp.Value + ")");
                     // Do add phone
                     m_objApp.CreatePhone(kvp.Value);

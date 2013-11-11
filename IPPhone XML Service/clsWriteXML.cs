@@ -282,7 +282,7 @@ namespace HSPI_IPPHONEXML
             return xml;
         }
 
-        public string CustomAlert(string alert_text)
+        public string CustomAlert(string alert_text, string alert_expire)
         {
             /* CustomAlert() receives a parameter alert_text to be used to display a standard text
              * message on the IP Phone screen with only a close button.  In the future, implement

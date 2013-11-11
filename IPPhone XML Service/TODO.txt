@@ -3,6 +3,7 @@
 *******************
 
 Core
+- 0.9: Add phone function in Device Management - set friendly name does not work, unique house+device codes are not created
 - 0.9: When data is not available (ie: unable to get weather data), screen shows blank as graphic generation halts before outputting PNG - show error or ?? instead
 - 0.9: Currently screen is pushed with urgent priority, enable only pushing when phone is idle to prevent in use application disruption
 	* Attempted to use the lower priority setting, but having the app open is considered busy and it does not refresh properly
@@ -14,7 +15,7 @@ Core
 - 1.0: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
 - 1.0: If Plug-in not enabled, ensure ASPX page delivers proper error message to user (in either XML or HTML for browser)
 - 1.0: Plus signs in text displayed on screen when used from configuration file (eg: status message)
-- 1.0: Update "Device Management" screen to display more detail about phone system devices, including registration status and description
+- 1.0: Update GetDeviceList function to pull Description and Dev Type from Admin AXL instead of RisPort (so can display even if unregistered)
 
 Documentation
 - 0.9: CUCM Common Device Config setting should be set (or on each phone) to allow HTTP Connections
@@ -30,6 +31,7 @@ Core
 - 1.0: Provide ability to update display based on event (refresh alert bar when garage door opens)
 - 1.0: Provide function in events to play tone at phone alongside an alert or refresh
 - 1.0: Within events, give option to specify "urgent priority" in which the screen is pushed regardless of idle state
+- 1.0: Device Groups - needs to be a function of the plugin to define groups of devices
 - 1.1: Provide per-device option to return to the selected screen, or allow phone interface to permanently change
 - 1.1: On AXL configuration page, perform automatic test of creds and lock fields if validates OK (present unlock button)
 

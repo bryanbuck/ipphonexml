@@ -278,6 +278,30 @@ namespace HSPI_IPPHONEXML
             return false;
         }
 
+        public string HomeseerPhoneDeviceGetName(string devName)
+        {
+            /* This function is called to return the HS Device Name based on the phone system device name
+             * NOTE: This function differs from the HSPI EventUI code that has extra processing for duplicate or no matches found*/
+
+            // Initialize variables
+            clsDeviceEnumeration de;
+            DeviceClass dev;
+
+            // Enumerate through all the devices looking for devName
+            de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
+            while (!de.Finished)
+            {
+                dev = (DeviceClass)de.GetNext();
+                if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == devName))
+                {
+                    // Return first device found for now (see HSPI.cs for duplicate handling)
+                    return dev.Name;
+                }
+            }
+            // Error device not found (function should only be called when HomeseerPhoneDeviceExist has been run)
+            return "<font color=\"red\">ERROR</font>";
+        }
+
         public void UpdateDeviceStatus(string device, string status)
         {
             /* This function should be called whenever the application status for a particular device is updated,
@@ -516,7 +540,21 @@ namespace HSPI_IPPHONEXML
 
             //  Create the device
             dev = m_objApp.ifHSApp.NewDeviceEx(m_sPhoneName);
-            SetHomeseerPhoneDeviceAttributes(dev);
+            
+            //  set all the relevant information
+            dev.hc = m_objApp.HouseCode;
+            dev.dc = Convert.ToString(m_objApp.GetNextFreeDevCode());
+            dev.@interface = clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT;
+            dev.misc = HomeSeer.MISC_SHOW_VALUES;
+            dev.dev_type_string = DT_IPPHONE;
+            dev.iotype = HomeSeer.IOTYPE_CONTROL;
+            dev.iomisc = m_sPhoneName;
+            dev.values =
+                "~Unregistered" + Convert.ToChar(2) + Convert.ToString((int)Status.UNREGISTERED) + Convert.ToChar(1) +
+                "~Registered" + Convert.ToChar(2) + Convert.ToString((int)Status.REGISTERED) + Convert.ToChar(1) +
+                "Home Screen" + Convert.ToChar(2) + Convert.ToString((int)Status.HomeScreen) + Convert.ToChar(1) +
+                "Thermostat" + Convert.ToChar(2) + Convert.ToString((int)Status.Thermostat);
+            
             //	Finally, tell the phone what it's dev code is
             AttachDevice(dev);
 
@@ -546,23 +584,6 @@ namespace HSPI_IPPHONEXML
             }
         }
         */
-
-        private void SetHomeseerPhoneDeviceAttributes(DeviceClass dev)
-        {
-            //  set all the relevant information
-            dev.hc = m_objApp.HouseCode;
-            dev.dc = Convert.ToString(m_objApp.GetNextFreeDevCode());
-            dev.@interface = clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT;
-            dev.misc = HomeSeer.MISC_SHOW_VALUES;
-            dev.dev_type_string = DT_IPPHONE;
-            dev.iotype = HomeSeer.IOTYPE_CONTROL;
-            dev.iomisc = m_sPhoneName;
-            dev.values =
-                "~Unregistered" + Convert.ToChar(2) + Convert.ToString((int)Status.UNREGISTERED) + Convert.ToChar(1) +
-                "~Registered" + Convert.ToChar(2) + Convert.ToString((int)Status.REGISTERED) + Convert.ToChar(1) +
-                "Home Screen" + Convert.ToChar(2) + Convert.ToString((int)Status.HomeScreen) + Convert.ToChar(1) +
-                "Thermostat" + Convert.ToChar(2) + Convert.ToString((int)Status.Thermostat);
-        }
 
         private DeviceClass FindHomeseerPhoneDevice()
         {

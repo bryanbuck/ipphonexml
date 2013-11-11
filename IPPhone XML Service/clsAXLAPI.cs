@@ -255,21 +255,20 @@ namespace HSPI_IPPHONEXML
 
         public AXLPhone GetDeviceDetails (string qry_type, string query)  // Returns all information for a single device, in future let's support multiple devices
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Starting with parameters (" + qry_type + ", " + query + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails(): Starting with parameters (" + qry_type + ", " + query + ")");
 
             // Initialize Variables
             XmlDocument xmlDoc = new XmlDocument();
             AXLPhone phone = new AXLPhone();
 
             // Based on host type, perform requested lookup
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails(): Configured host type is " + AxlHostType);
             try
             {
                 switch (AxlHostType)
                 {
                     case "CME":
                         {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Configured host type is CME");
-
                             // Get XML Document for processing
                             string xmldata = CME_AXLgetDeviceRequest(query);
                             xmlDoc.LoadXml(xmldata);
@@ -288,15 +287,13 @@ namespace HSPI_IPPHONEXML
 
                     case "UCM":
                         {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Configured host type is UCM");
-
                             // Get XML Document for processing
                             string xmldata = UCM_AXLgetDeviceRequest(qry_type, query);
                             xmlDoc.LoadXml(xmldata);
 
                             // DEBUG: Display results of API Request
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned device is " + xmlDoc.GetElementsByTagName("Name")[1].InnerText);
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned IP is " + xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails(): returned device is " + xmlDoc.GetElementsByTagName("Name")[1].InnerText);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails():returned IP is " + xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText);
 
                             // Extract XML values from XMLNodeList (using only first result), OR if xmlDoc is NULL, return unknown status
                             if (xmlDoc != null)
@@ -318,7 +315,7 @@ namespace HSPI_IPPHONEXML
             }
             catch (Exception ex)
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetDeviceDetails: Failed to get device for " + query + " [" + ex + "]");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails(): Failed to get device information for " + query + ", is the phone registered?");
             }
 
             return phone;
@@ -664,7 +661,7 @@ namespace HSPI_IPPHONEXML
                     strAXLRequest += "</SOAP-ENV:Envelope>";
                     break;
 
-                case "devByIP":  //Use Serrviceability to find device based on name
+                case "devByIP":  //Use Serviceability to find device based on name
                     url = "https://" + AxlIPAddr + ":8443/realtimeservice/services/RisPort";
                     //strAXLRequest = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
                     strAXLRequest += "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";

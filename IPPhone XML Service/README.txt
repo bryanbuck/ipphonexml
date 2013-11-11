@@ -1,19 +1,8 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
-Current SVN Changes since last Beta
------------------------------------
-- NONE
+ ~~~ Current Beta is 0.9.5062.41522 (2013-11-10) ~~~
 
-
-Current SVN Known Issues
-------------------------
-- NONE
-
-
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- Current Beta is 0.9.4544.39730 (2012-06-10)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Requirements
 ------------
@@ -28,19 +17,19 @@ Requirements
 	
 New in this release
 -------------------
-- Implemented HTTPS PushToPhone functions within XML API to enable support for phone firmware versions 9.0 and up
-- Significant improvements to logging messages, and error processing and recovery to simplify debugging and troubleshooting
-- Improved compatibility with Cisco UCM (CallManager) AXL interface, and incorporated IP to Device lookup for HomeSeer status syncronization
-- HomeSeer is now aware of the Phone's currently displayed screen, which can be used within conditions in Events
-- Increased number of fields supported in Device Management and extended reach of AXL API functions to enable future plug-in capabilities
-- Can now reference individual devices within the HomeSeer Event Actions pages
-- Many bug fixes and lots of missing / half-working functionality has been added to plug-in
+- Added expiration parameter to Display Message event action to control message automatic clearing
+- Resolved issues with certain devices not being looked up and processed by event actions
+- Events UI updated to use both name and IO misc, previously modifying device names broke event triggers and actions
+- Added ability to name devices as they are added in Device Management, or use phone system name if none provided
+- Updated AXL test on System Setup page to display number of devices found on AXL query
+- In Device Management, device name from phone system is now displayed even if phone is unregistered
 
 
 Known Issues
 ------------
-- The Plugin UI Status screen (within HomeSeer) does not display registered devices.  Using the "Device Management" screen to view registered IP Phones and add them as HS devices works fine.
-- The "Backlight Functions" option within HS event actions is currently non-functional.
+- The Plugin Configuration - Status screen does not display devices, use "Device Management" screen instead
+- Plugin Configuration - Device Management screen only displays devices currently registered to phone system
+- The "Backlight Functions" option within HS event actions is currently non-functional
 
 
 Installation Instructions
@@ -53,6 +42,15 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.4544.39730 (2012-06-10)
+- Implemented HTTPS PushToPhone functions within XML API to enable support for phone firmware versions 9.0 and up
+- Significant improvements to logging messages, and error processing and recovery to simplify debugging and troubleshooting
+- Improved compatibility with Cisco UCM (CallManager) AXL interface, and incorporated IP to Device lookup for HomeSeer status syncronization
+- HomeSeer is now aware of the Phone's currently displayed screen, which can be used within conditions in Events
+- Increased number of fields supported in Device Management and extended reach of AXL API functions to enable future plug-in capabilities
+- Can now reference individual devices within the HomeSeer Event Actions pages
+- Many bug fixes and lots of missing / half-working functionality has been added to plug-in
+
 0.9.4433.463 (2012-02-20)
 - Updated ipphonexml.aspx to automatically refresh home screen every 15 seconds instead of closing it after 90 seconds as a workaround to push refresh not functioning properly
 - Added "Status" column to Device Management page to display current registration status

@@ -237,20 +237,17 @@ namespace HSPI_IPPHONEXML
             clsDeviceEnumeration de;
             DeviceClass dev;
 
-            // Input string processing
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUI(" + sAction + ")");
-
             // Build output string
             StringBuilder sbAUI = new StringBuilder();
 
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Building Action Entry");
             string sAttributes = "0";
             sbAUI.Append("IPPhoneXML Action\t");
 
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Phone");
+            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Phone");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbAUI.Append("Select Device:\t");
             sbAUI.Append("--All Phones--\t");
+
             //  Enumerate through all the devices and display in drop down
             de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
             while (!de.Finished)
@@ -258,12 +255,12 @@ namespace HSPI_IPPHONEXML
                 dev = (DeviceClass)de.GetNext();
                 if (dev.dev_type_string == clsPhoneDevice.DT_IPPHONE)
                 {
-                    sbAUI.Append(dev.Name + "\t");
+                    sbAUI.Append(dev.Name + (Char)5 + dev.iomisc + "\t");
                 }
             }
             sbAUI.Append("\r");
 
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Action");
+            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Display action controls");
             sbAUI.Append("\t\t");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbAUI.Append("Select Action:\t");
@@ -290,21 +287,39 @@ namespace HSPI_IPPHONEXML
                 switch (action)
                 {
                     case "Send Alert Message":
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Alert Text field");
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
-                        sbAUI.Append("Alert Text:\t");
+                        sbAUI.Append("Alert text:\t");
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Expiration:\t");
+                        sbAUI.Append("Disable\t");
+                        sbAUI.Append("10 sec\t");
+                        sbAUI.Append("15 sec\t");
+                        sbAUI.Append("20 sec\t");
+                        sbAUI.Append("30 sec\t");
+                        sbAUI.Append("45 sec\t");
+                        sbAUI.Append("60 sec\t");
+                        sbAUI.Append("90 sec\t");
+                        sbAUI.Append("2 min\t");
+                        sbAUI.Append("3 min\t");
+                        sbAUI.Append("5 min\t");
+                        sbAUI.Append("10 min\t");
+                        sbAUI.Append("15 min\t");
+                        sbAUI.Append("20 min\t");
+                        sbAUI.Append("30 min\t");
+                        sbAUI.Append("45 min\t");
+                        sbAUI.Append("60 min\t");
                         break;
 
                     case "Play Audio File":
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Audio File Name field");
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
                         sbAUI.Append("File Name:\t");
                         break;
 
                     default:
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "ActionUI: No parameters to display");
+                        // No action control selected yet, no parameters to display
                         break;
                 }
             }
@@ -317,16 +332,19 @@ namespace HSPI_IPPHONEXML
 
         public string ActionUIFormat(String sAction)
         {
-            // Input string processing
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering ActionUIFormat(" + sAction + ")");
-            
+            // Initialize device items for DeviceEnumeration
+            clsDeviceEnumeration de;
+            DeviceClass dev;
+
             // Build output string
             StringBuilder sbAUIFmt = new StringBuilder();
 
             if (sAction.Length == 0)
                 return "Error: No trigger string passed to ActionUIFormat.";
-            if (sAction.Contains(Convert.ToString(2)))
-                return "Error: Bad trigger string passed to ActionUIFormat.";
+            
+            //if (sAction.Contains(Convert.ToString(2)))
+            //    return "Error: Bad trigger string passed to ActionUIFormat.";
+            //  ^^ need to complete validation, above code errors if the string contains "2"
 
             // Split Action String
             string[] values = sAction.Split((Char)2);
@@ -343,14 +361,39 @@ namespace HSPI_IPPHONEXML
             else
             */
 
+            //  Enumerate through all the devices to find given name of device
+            String devname = "";
+            de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
+            while (!de.Finished)
+            {
+                dev = (DeviceClass)de.GetNext();
+                if (dev.iomisc == values[2])
+                {
+                    if (devname == "")
+                        devname = "\"" + dev.Name + "\"";
+                    else
+                        devname = values[2];
+                }
+            }
+
+            if ( devname == "" )
+                devname = values[2] + " <font color=\"red\"><i>(MISSING)</i></font>";
+
             switch (values[3])
             {
                 case "Play Audio File":
-                    sbAUIFmt.Append("Play " + values[4] + " on " + values[2]);
+                    sbAUIFmt.Append("Play " + values[4] + " on " + devname);
+                    break;
+
+                case "Send Alert Message":
+                    if (values[5] != "Disable")
+                        sbAUIFmt.Append("Display message on " + devname + " for " + values[5]);
+                    else
+                        sbAUIFmt.Append("Display message on " + devname);
                     break;
 
                 default:
-                    sbAUIFmt.Append(values[3] + " on " + values[2]);
+                    sbAUIFmt.Append(values[3] + " on " + devname);
                     break;
             }
 
@@ -388,11 +431,11 @@ namespace HSPI_IPPHONEXML
             try
             {
                 device = values[2];
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Device: " + device);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): device=" + device);
             }
             catch
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): sAction string does not contain the 'device' value");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): No target device specified in event action");
                 return;
             }
 
@@ -400,11 +443,11 @@ namespace HSPI_IPPHONEXML
             try
             {
                 action = values[3];
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action: " + action);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): action=" + action);
             }
             catch
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): sAction string does not contain the 'action' value");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): Event action parameter has not been configured");
                 return;
             }
 
@@ -412,18 +455,29 @@ namespace HSPI_IPPHONEXML
             try
             {
                 param1 = values[4];
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Message: " + param1);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param1=" + param1);
             }
             catch
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "TriggerAction(): sAction string does not contain the 'param1' value");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param1=NULL");
             }
-            
+
+            string param2 = "";
+            try
+            {
+                param2 = values[5];
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param2=" + param2);
+            }
+            catch
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param2=NULL");
+            }
+
             // Process the results
             switch (device)
             {
                 case "--All Phones--":
-                    // Some Code Here
+                    // Some Code Here to extrapolate what "All Phones" means
 
                     break;
 
@@ -453,7 +507,62 @@ namespace HSPI_IPPHONEXML
                 case "Send Alert Message":
                     //clsDrawScreen screen = new clsDrawScreen();
                     //screen.DrawScreenMain();
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;display_page=CustomAlert&amp;param1=" + param1, 0);
+                    int expiry;
+                    switch (param2)
+                    {
+                        case "10 sec":
+                            expiry = 10;
+                            break;
+                        case "15 sec":
+                            expiry = 15;
+                            break;
+                        case "20 sec":
+                            expiry = 20;
+                            break;
+                        case "30 sec":
+                            expiry = 30;
+                            break;
+                        case "45 sec":
+                            expiry = 45;
+                            break;
+                        case "60 sec":
+                            expiry = 60;
+                            break;
+                        case "90 sec":
+                            expiry = 90;
+                            break;
+                        case "2 min":
+                            expiry = 120;
+                            break;
+                        case "3 min":
+                            expiry = 180;
+                            break;
+                        case "5 min":
+                            expiry = 300;
+                            break;
+                        case "10 min":
+                            expiry = 600;
+                            break;
+                        case "15 min":
+                            expiry = 900;
+                            break;
+                        case "20 min":
+                            expiry = 1200;
+                            break;
+                        case "30 min":
+                            expiry = 1800;
+                            break;
+                        case "45 min":
+                            expiry = 2700;
+                            break;
+                        case "60 min":
+                            expiry = 3600;
+                            break;
+                        default:
+                            expiry = 0;
+                            break;
+                    }
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;display_page=CustomAlert&amp;param1=" + param1 + "&amp;refresh_cmd=close&amp;refresh_in=" + expiry, 0);
                     break;
 
                 case "Play Audio File":
@@ -621,7 +730,7 @@ namespace HSPI_IPPHONEXML
             switch (displayPage)
             {
                 case "CustomAlert":
-                    return m_objXMLWriter.CustomAlert(param1);
+                    return m_objXMLWriter.CustomAlert(param1,param2);
 
                 default:
                     // Send Execute Request and return Execute XML - REMOVE/REPLACE?
