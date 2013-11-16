@@ -21,17 +21,13 @@ Catch ex As Exception
 End Try
 
 ' Get Variables
-Dim web_version = "0.9.5061.10000"
+Dim web_version = "0.9.6"
 Dim response_type = Request.QueryString("response_type")
 Dim display_page = Request.QueryString("display_page")
 Dim param = Request.QueryString("param")
 Dim value = Request.QueryString("value")
 Dim source_addr = Request.ServerVariables("REMOTE_ADDR")
 Dim server_addr = hs.GetIPAddress
-
-' Check for null values and replace with defaults
-If display_page = "" Then display_page = "main"
-
 
 ' ### PNG OUTPUT MODE ###
 ' Requester is expecting a PNG graphic as a response, usually for screen display
@@ -119,6 +115,9 @@ Else
     Response.ContentType = "text/xml"
     Response.Expires = -1
     Response.AddHeader ("Refresh", Convert.ToString(refresh_in) + ";URL=" + refresh_url)
+
+	' Set default value
+	If display_page = "" Then display_page = "Index"
 
     ' Send XML output to browser
     Response.Write(ippx.GetXMLOutput(source_addr,display_page))

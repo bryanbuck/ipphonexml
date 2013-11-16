@@ -431,11 +431,11 @@ namespace HSPI_IPPHONEXML
             try
             {
                 device = values[2];
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): device=" + device);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: device=" + device);
             }
             catch
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): No target device specified in event action");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction: No target device specified in event action");
                 return;
             }
 
@@ -443,11 +443,11 @@ namespace HSPI_IPPHONEXML
             try
             {
                 action = values[3];
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): action=" + action);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: action=" + action);
             }
             catch
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): Event action parameter has not been configured");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction: Event action parameter has not been configured");
                 return;
             }
 
@@ -455,22 +455,22 @@ namespace HSPI_IPPHONEXML
             try
             {
                 param1 = values[4];
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param1=" + param1);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param1=" + param1);
             }
             catch
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param1=NULL");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param1=NULL");
             }
 
             string param2 = "";
             try
             {
                 param2 = values[5];
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param2=" + param2);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param2=" + param2);
             }
             catch
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): param2=NULL");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param2=NULL");
             }
 
             // Process the results
@@ -483,11 +483,11 @@ namespace HSPI_IPPHONEXML
 
                 /*
                 case 1:
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->1");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Trigger->1");
                     break;
 
                 case 2:
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Trigger->2");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Trigger->2");
                     break;
                 */
 
@@ -567,11 +567,11 @@ namespace HSPI_IPPHONEXML
 
                 case "Play Audio File":
                     phonerequest.PushToCiscoPhone(device, "Play:" + param1, 0);
-                    //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction(): Action->2");
+                    //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Action->2");
                     break;
 
                 default:
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction(): Action specified was not found.");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction: Action specified was not found.");
                     break;
             }
         }
@@ -655,47 +655,16 @@ namespace HSPI_IPPHONEXML
         //    m_objApp.SendTestMessageToAllPhones();
         //}
 
-        public string GetXMLOutput(string device_ip, string displayPage)
+        public string GetXMLOutput(string device_ip, string displayScreen)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.GetXMLOutput: Calling axlrequest.GetDeviceDetails(devByIP, " + device_ip + ")...");
+            // Get phone details based on connecting client IP address
             clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails("devByIP", device_ip);
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.GetXMLOutput: Device name returned is " + phoneDetail.DevName);
-            string[] ui_params = displayPage.Split('|');
-            switch (ui_params[0])
-            {
-                case "functions":
-                    return m_objXMLWriter.WriteScreenFunctions();
-                case "thermostat":
-                    // Set application active status in HS
-                    try
-                    {
-                        m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, "Climate");
-                    }
-                    catch (Exception e)
-                    {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "HSPI.GetXMLOutput(" + device_ip + ", Climate): Update status failed ["+ e +"]");
-                    }
+            
+            // Use name of phone to tell HS what screen is open on device
+            m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, displayScreen);
 
-                    // Return XML data for application display
-                    return m_objXMLWriter.WriteScreenThermostat(ui_params[1]);
-
-                case "main":
-                default:
-                    // Set application active status in HS
-                    try
-                    {
-                        m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, "Main");
-                    }
-                    catch (Exception e)
-                    {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "HSPI.GetXMLOutput(" + device_ip + ", Main): Update status failed ["+ e +"]");
-                    }
-
-                    // Return XML data for application display
-                    return m_objXMLWriter.WriteScreenMain();
-
-            }
-
+            // Execute XML WriteScreen and return XML to requester
+            return m_objXMLWriter.WriteScreen(displayScreen);
         }
 
         public Bitmap GetPNGOutput(string displayPage)

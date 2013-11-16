@@ -226,7 +226,7 @@ namespace HSPI_IPPHONEXML
             else
             {
                 if (!CreateHomeseerPhoneDevice())
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "AttachHomeseerPhoneDevice(): Failed to attach homeseer device to IP Phone " + m_sPhoneName);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "AttachHomeseerPhoneDevice: Failed to attach homeseer device to IP Phone " + m_sPhoneName);
                 return false;
             }
         }
@@ -338,7 +338,7 @@ namespace HSPI_IPPHONEXML
                 }
             }
             // If no matching device is found, throw an error
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsPhoneDevice.UpdateDeviceStatus: Failed to update status for " + device);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "UpdateDeviceStatus: Failed to update status for " + device);
 
         }
 

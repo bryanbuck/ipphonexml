@@ -49,7 +49,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="clsIconDevice.cs" />
     <Compile Include="clsPhoneDevice.cs">
       <SubType>Code</SubType>
     </Compile>

@@ -93,7 +93,6 @@ namespace HSPI_IPPHONEXML
         private TraceEventType                      m_eTraceLevel = TraceEventType.Critical;
 
         private List<clsPhoneDevice>                m_objPhoneList = new List<clsPhoneDevice>();
-        private List<clsIconDevice>                 m_objIconList = new List<clsIconDevice>();
 		private clsHSPI								m_ifHSPI = null;	// Interface to HomeSeer HSPI
 		private hsapplication						m_ifHSApp = null;	// Interface to HomeSeer Application
         bool[]                                      m_bUsedDevCodes = new bool[IPPX_MAXIMUM_DEVCODE + 1];
@@ -186,16 +185,6 @@ namespace HSPI_IPPHONEXML
         public List<clsPhoneDevice> Phones
         {
             get { return m_objPhoneList; }
-        }
-
-        public int NumberOfIcons
-        {
-            get { return m_objIconList.Count; }
-        }
-
-        public List<clsIconDevice> Icons
-        {
-            get { return m_objIconList; }
         }
 
         #endregion
@@ -1207,25 +1196,6 @@ namespace HSPI_IPPHONEXML
                 objPhone.Name + ")");
 
             return objPhone;
-        }
-
-        public clsIconDevice CreateIcon(string sDevName)
-        {
-            clsIconDevice objIcon;
-
-            objIcon = new clsIconDevice();
-            objIcon.Icon = sDevName;
-            objIcon.IconDeviceNum = NumberOfPhones;
-            objIcon.AttachHomeseerIconDevice();
-
-            //	Add the Phone from the list
-            m_objIconList.Add(objIcon);
-
-            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "CreateIcon(): Creating Icon (" +
-                sDevName + ":" +
-                objIcon.Name + ")");
-
-            return objIcon;
         }
         #endregion
 

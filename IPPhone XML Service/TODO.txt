@@ -16,6 +16,7 @@ Core
 - 1.0: If Plug-in not enabled, ensure ASPX page delivers proper error message to user (in either XML or HTML for browser)
 - 1.0: Plus signs in text displayed on screen when used from configuration file (eg: status message)
 - 1.0: Update GetDeviceList function to pull Description and Dev Type from Admin AXL instead of RisPort (so can display even if unregistered)
+- 1.1: If device accessing URL does not exist in HS, display a warning that functionality is limited
 
 Documentation
 - 0.9: CUCM Common Device Config setting should be set (or on each phone) to allow HTTP Connections
