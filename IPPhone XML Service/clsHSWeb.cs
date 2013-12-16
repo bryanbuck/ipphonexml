@@ -21,35 +21,80 @@ namespace HSPI_IPPHONEXML
 			linktext =		"IPPhoneXML Config";
 			page_title =	"IP Phone XML Interface Configuration";
 		}
-                
-		public string GenPage(ref string lnk)
-		{
-			StringBuilder	p = new StringBuilder();
+
+        public string GenPage(ref string lnk)
+        {
+            StringBuilder p = new StringBuilder();
 
             p.Append(GenLinksMenu());
 
-            if (lnk.Contains("page=1") == true)
-            {
-                p.Append(BuildStatusPage());
-            }
-            else if (lnk.Contains("page=2") == true)
-            {
-                p.Append(BuildSetupPage());
-            }
-            else if (lnk.Contains("page=3") == true)
-            {
-                p.Append(BuildDevicesPage());
-            }
-            else if (lnk.Contains("page=4") == true)
-            {
-                p.Append(BuildDisplayPage());
-            }
+            // Split URL into usable parameters
+            string param = "";
+            if (lnk.Contains("?"))
+                param = lnk.Split('?')[1];
             else
             {
                 p.Append(BuildStatusPage());
+                return p.ToString();
             }
-			return p.ToString();
-		}
+            string[] sList = param.Split('&');
+            string pg;
+            Dictionary<string, string> dctParams = new Dictionary<string, string>();
+
+            foreach (string sl in sList)
+            {
+                string[] sListParams = sl.Split('=');
+                if (!dctParams.ContainsKey(sListParams[0]))
+                {
+                    dctParams.Add(sListParams[0], sListParams[1]);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GenPage: adding key '" + sListParams[0] + "', value '" + sListParams[1] + "'");
+                }
+                else
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GenPage: duplicate key '" + sListParams[0] + "', value '" + sListParams[1] + "'");
+            }
+
+
+            if (dctParams.TryGetValue("page", out pg) == true)
+            {
+                switch (pg)
+                {
+                    case "1":
+                        p.Append(BuildStatusPage());
+                        break;
+
+                    case "2":
+                        p.Append(BuildSetupPage());
+                        break;
+
+                    case "3":
+                        p.Append(BuildDevicesPage());
+                        break;
+
+                    case "4":
+                        p.Append(BuildScreensPage());
+                        break;
+
+                    case "5":
+                        string screen;
+                        dctParams.TryGetValue("screen", out screen);
+                        p.Append(BuildScreenDetailPage(screen));
+                        break;
+
+                    default:
+                        p.Append(BuildStatusPage());
+                        break;
+                }
+                return p.ToString();
+            }
+            else
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GenPage: page parameter not found!");
+                p.Append("<b><font color\"red\">ERROR! Page parameter not provided</font></b>");
+                p.Append(BuildStatusPage());
+                return p.ToString();
+            }
+        }
+
         public string BuildStatusPage()
         {
             StringBuilder p = new StringBuilder();
@@ -322,7 +367,7 @@ namespace HSPI_IPPHONEXML
 
             // Build the table that show all registered 
             p.Append("<table border=\"1\" cellspacing = \"0\" cellpadding = \"5\">\n<tr>\n");
-            p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Phones found</td></tr>");
+            p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Device Management</td></tr>");
             p.Append("<td class=\"tablecolumn\" colspan=\"2\">HomeSeer</td><td class=\"tablecolumn\" colspan=\"6\">Phone System</td></tr>\n<tr>\n");
             p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Name</td>\n");
@@ -427,25 +472,304 @@ namespace HSPI_IPPHONEXML
 
             return p.ToString();
         }
-        public string BuildDisplayPage()
+        public string BuildScreensPage()
+        {
+            StringBuilder p = new StringBuilder();
+
+            p.Append("<form method=\"get\" s=\"form1\">");
+
+            // Build the table for configured screens 
+            p.Append("<table border=0 cellspacing=1 cellpadding=2>\n<tr>\n");
+            p.Append("<tr><td class=\"tableheader\" colspan=8>Configure Screens</td></tr>\n<tr>\n");
+            //p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Name</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Description</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Type</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>URL</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Action</td>\n");
+            p.Append("</tr>\n");
+
+            //// Let each stat object build its own row in the table
+            //foreach (clsPhoneDevice phone in m_objApp.Thermostats)
+            //{
+            //    p.Append(phone.BuildSchedulePage());
+            //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildSchedulePage calling clsPhoneDevice::BuildSchedulePage phone " + phone.Phone);
+            //}
+            try
+            {
+                // Initialize i for table formatting (odd /even)
+                int i = 0;
+
+                // Get INI section "screens"
+                string strScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME);
+                string[] arrScreens = strScreens.Split('\0');
+
+                // List Phones, one per row, and check to see if they are alreaday in HS
+                foreach (string screen in arrScreens)
+                {
+                    // Get details for this screen
+                    string type = m_objApp.ifHSApp.GetINISetting("screen-" + screen, "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                    string[] screenSplit = screen.Split('=');
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=5&screen=" + screenSplit[0] + "\">" + screenSplit[0] + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + screenSplit[1] + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + type + "</td>\n");
+                    //p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
+                    //p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Status + "</td>\n");
+                    p.Append("</tr>");
+                    i++;  // Increment i for formatting
+                }
+                p.Append("</table>");
+            }
+            catch
+            {
+                p.Append("<tr><td colspan=\"7\"><b><font color=\"red\">ERROR: Unable to retrieve device list from server. Check username and password, and that the user has sufficient privileges in the phone system</font></b></td></tr>\n");
+                p.Append("</table>");
+            }
+
+            // Configure the hidden data values
+            //p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
+            p.Append("<input type=\"hidden\" name=\"page\" value=\"5\">\n");
+            p.Append("<input type=\"hidden\" name=\"screen\" value=\"\"> \n");
+            p.Append("<input type=\"hidden\" s=\"special_info\" value=\"3\">\n");
+            p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Add New\" s=\"Submit\"></p>\n");
+            p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
+            p.Append("</form>\n");
+
+            // Functions used by the web page to add, delete and update thermostats
+            /*
+            p.Append("<script language=\"JavaScript\">\n");
+            p.Append("function Action(thermo, doaction) {\n");
+            p.Append("  if (doaction != \"SaveAs\") {\n");
+            p.Append("      document.form1.action.value = doaction;\n");
+            p.Append("      document.form1.Thermostat.value = thermo;\n");
+            p.Append("      document.form1.submit();\n");
+            p.Append("  } else {\n");
+            p.Append("	    d2 = \"SaveFName\" + thermo;\n");
+            p.Append("	    if (document.form1.elements(d2).value == \"\") {\n");
+            p.Append("	        alert(\"You must specify a file s to save the schedule to.\");\n");
+            p.Append("	    } else {\n");
+            p.Append("	        document.form1.action.value = doaction;\n");
+            p.Append("	        document.form1.Thermostat.value = thermo;\n");
+            p.Append("	        document.form1.submit();\n");
+            p.Append("	    }\n");
+            p.Append("  }\n");
+            p.Append("}\n");
+            p.Append("</script>\n");
+            */
+
+            return p.ToString();
+        }
+        public string BuildScreenDetailPage(String screen)
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildDisplayPage");
-            // Get configuration data from HS
-            string cfg_sMessageText = m_objApp.ifHSApp.GetINISetting("screen1", "MessageText", "", clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_sEventGroup = m_objApp.ifHSApp.GetINISetting("screen1", "EventGroup", "IPPhoneXML", clsIPPhoneXMLApp.CFG_FILENAME);
 
+            // Initialize config variables
+            string section = "screen-" + screen;  // Generate config section value
+            string cfg_sScreenTitle = "";
+            string cfg_sScreenType = "";
+            string cfg_sMessageText = "";
+            string cfg_sExpireTime = "";
+            string cfg_sExpireDest = "";
+            string cfg_sSoftkeys = "";
+
+            // Get configuration data from HS if screen exists, or populate default values if new
+            if (screen != "")
+            {
+                cfg_sScreenTitle = m_objApp.ifHSApp.GetINISetting("screens", screen, "", clsIPPhoneXMLApp.CFG_FILENAME);
+                cfg_sScreenType = m_objApp.ifHSApp.GetINISetting(section, "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                cfg_sMessageText = m_objApp.ifHSApp.GetINISetting(section, "MessageText", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                cfg_sExpireTime = m_objApp.ifHSApp.GetINISetting(section, "ExpireTime", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                cfg_sExpireDest = m_objApp.ifHSApp.GetINISetting(section, "ExpireDest", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                cfg_sSoftkeys = m_objApp.ifHSApp.GetINISetting(section, "Softkeys", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            }
+
+            // Get list of screens for expiration list (used code from GetScreensPage)
+            string strScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME);
+            string[] arrScreens = strScreens.Split('\0');
+                        
             // Initialze StringBuilder
             StringBuilder p = new StringBuilder();
 
+            // JavaScript
+            string js;
+            js = @"<SCRIPT language=""javascript"">
+            function addRow(tableID) {
+ 
+                var table = document.getElementById(tableID);
+ 
+                var rowCount = table.rows.length;
+                var row = table.insertRow(rowCount);
+                var index = rowCount - 2;
+ 
+                var cell1 = row.insertCell(0);
+                if ((index % 2) == 1)
+                    cell1.className = ""tableroweven"";
+                else
+                    cell1.className = ""tablerowodd"";
+                var element1 = document.createElement(""input"");
+                element1.type = ""checkbox"";
+                element1.name=""softkey_delete_"" + index;
+                cell1.appendChild(element1);
+ 
+                var cell2 = row.insertCell(1);
+                if ((index % 2) == 1)
+                    cell2.className = ""tableroweven"";
+                else
+                    cell2.className = ""tablerowodd"";
+                var element2 = document.createElement(""input"");
+                element2.type = ""text"";
+                element2.name = ""softkey_label_"" + index;
+                cell2.appendChild(element2);
+     
+                var cell3 = row.insertCell(2);
+                if ((index % 2) == 1)
+                    cell3.className = ""tableroweven"";
+                else
+                    cell3.className = ""tablerowodd"";
+                var element3 = document.createElement(""input"");
+                element3.type = ""text"";
+                element3.name = ""softkey_action_"" + index;
+                cell3.appendChild(element3);
+
+            }
+ 
+            function deleteRow(tableID) {
+                try {
+                var table = document.getElementById(tableID);
+                var rowCount = table.rows.length;
+ 
+                for(var i=0; i<rowCount; i++) {
+                    var row = table.rows[i];
+                    var chkbox = row.cells[0].childNodes[0];
+                    if(null != chkbox && true == chkbox.checked) {
+                        table.deleteRow(i);
+                        rowCount--;
+                            i--;
+                }
+ 
+ 
+                }
+                }catch(e) {
+                    alert(e);
+                }
+            }
+            </SCRIPT>";
+            p.Append(js);
+
+            // Start Build Settings Screen
             p.Append("<form method=\"post\" s=\"form1\">");
-            p.Append("<table border=\"0\" cellspacing = \"0\" cellpadding = \"4\">\n<tr>\n");
-            p.Append("<tr><td class=\"tableheader\" colspan=\"2\">System Setup</td></tr>");
+            p.Append("<table border=0 cellspacing=1 cellpadding=2>\n<tr>\n");
+            p.Append("<tr><td class=\"tableheader\" colspan=4>Screen Setup</td></tr>");
 
-            // Global Settings
-            p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Global Settings</td></tr>\n");
+            // Display Global Settings
+            p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>General</td></tr>\n");
 
-            p.Append("<tr><td class=\"tablerowodd\">Default Message:</td>\n");
+            p.Append("<tr><td class=\"tableroweven\">Screen Name:</td>\n");
+            if (screen == "")
+                p.Append("<td class=\"tableroweven\"><input name=\"NewScreenName\" type=\"text\" maxlength=\"30\"></td>\n");
+            else
+                p.Append("<td class=\"tableroweven\">" + screen + "</td>\n");
+
+            p.Append("<td class=\"tableroweven\">Screen Type:</td>\n");
+            if (screen == "")
+            {
+                p.Append("<td class=\"tableroweven\"><select name=\"ScreenType\">\n");
+                p.Append("<option value=\"Climate\" " + (cfg_sScreenType == "Climate" ? "selected" : "") + ">Climate</option>");
+                p.Append("<option value=\"Clock\" " + (cfg_sScreenType == "Clock" ? "selected" : "") + ">Clock</option>");
+                p.Append("<option value=\"Lighting\" " + (cfg_sScreenType == "Lighting" ? "selected" : "") + ">Lighting</option>");
+                p.Append("<option value=\"Events\" " + (cfg_sScreenType == "Events" ? "selected" : "") + ">Events</option>");
+                p.Append("<option value=\"Custom\" " + (cfg_sScreenType == "Custom" ? "selected" : "") + ">Custom</option>");
+                p.Append("</select></td></tr>\n");
+            }
+            else
+                p.Append("<td class=\"tableroweven\">" + cfg_sScreenType + "</td></tr>\n");
+
+            p.Append("<tr><td class=\"tablerowodd\">Screen Title:</td>\n");
+            if (screen == "")
+                p.Append("<td class=\"tableroweven\"><input name=\"NewScreenTitle\" type=\"text\" maxlength=\"30\"></td>\n");
+            else
+                p.Append("<td class=\"tablerowodd\"><input name=\"" + screen + "\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sScreenTitle + "\"></td>\n");
+            
+            p.Append("<td class=\"tablerowodd\">Default Message:</td>\n");
             p.Append("<td class=\"tablerowodd\"><input name=\"MessageText\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sMessageText + "\"></td></tr>\n");
+
+            // Display expiration settings
+            p.Append("<tr><td class=\"tableroweven\" colspan=4>Expire screen after \n");
+            p.Append("<select name=\"ExpireTime\">\n");
+            p.Append("<option value=\"0\" " + (cfg_sExpireTime == "0" ? "selected" : "") + ">Disable</option>");
+            p.Append("<option value=\"10\" " + (cfg_sExpireTime == "10" ? "selected" : "") + ">10 sec</option>");
+            p.Append("<option value=\"15\" " + (cfg_sExpireTime == "15" ? "selected" : "") + ">15 sec</option>");
+            p.Append("<option value=\"20\" " + (cfg_sExpireTime == "20" ? "selected" : "") + ">20 sec</option>");
+            p.Append("<option value=\"30\" " + (cfg_sExpireTime == "30" ? "selected" : "") + ">30 sec</option>");
+            p.Append("<option value=\"45\" " + (cfg_sExpireTime == "45" ? "selected" : "") + ">45 sec</option>");
+            p.Append("<option value=\"60\" " + (cfg_sExpireTime == "60" ? "selected" : "") + ">60 sec</option>");
+            p.Append("<option value=\"90\" " + (cfg_sExpireTime == "90" ? "selected" : "") + ">90 sec</option>");
+            p.Append("<option value=\"120\" " + (cfg_sExpireTime == "120" ? "selected" : "") + ">2 min</option>");
+            p.Append("<option value=\"180\" " + (cfg_sExpireTime == "180" ? "selected" : "") + ">3 min</option>");
+            p.Append("<option value=\"300\" " + (cfg_sExpireTime == "300" ? "selected" : "") + ">5 min</option>");
+            p.Append("<option value=\"600\" " + (cfg_sExpireTime == "600" ? "selected" : "") + ">10 min</option>");
+            p.Append("<option value=\"900\" " + (cfg_sExpireTime == "900" ? "selected" : "") + ">15 min</option>");
+            p.Append("<option value=\"1200\" " + (cfg_sExpireTime == "1200" ? "selected" : "") + ">20 min</option>");
+            p.Append("<option value=\"1800\" " + (cfg_sExpireTime == "1800" ? "selected" : "") + ">30 min</option>");
+            p.Append("<option value=\"2700\" " + (cfg_sExpireTime == "2700" ? "selected" : "") + ">45 min</option>");
+            p.Append("<option value=\"3600\" " + (cfg_sExpireTime == "3600" ? "selected" : "") + ">60 min</option>");
+            p.Append("</select>\n");
+            p.Append(" and go to \n");
+            p.Append("<select name=\"ExpireDest\">\n");
+            foreach (string listitem in arrScreens)
+            {
+                string[] arrlistitem = listitem.Split('=');
+                p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
+            }
+            p.Append("</select></td></tr>\n");
+
+            // Screen type specific options
+            switch (cfg_sScreenType)
+            {
+                case "Climate":
+                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>Climate Screen Settings</td></tr>\n");
+                    p.Append("<tr><td class=\"tablerowodd\">Thermostat ID</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"thermostat\" type=\"text\" disabled></td></tr>\n");
+                    break;
+
+                case "Events":
+                    // Load screentype specific configuration
+                    String cfg_sEventGroup = m_objApp.ifHSApp.GetINISetting(section, "EventGroup", "", clsIPPhoneXMLApp.CFG_FILENAME);
+
+                    // Display additional setting options
+                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>Events Menu Settings</td></tr>\n");
+                    p.Append("<tr><td class=\"tablerowodd\">Function Event Group</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"EventGroup\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sEventGroup + "\"></td></tr>\n");
+                    break;
+
+                case "Lighting":
+                    // Load screentype specific configuration
+                    String cfg_sLocation1 = m_objApp.ifHSApp.GetINISetting(section, "Location1", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                    String cfg_sLocation2 = m_objApp.ifHSApp.GetINISetting(section, "Location2", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                    String cfg_sGroupBy = m_objApp.ifHSApp.GetINISetting(section, "GroupBy", "", clsIPPhoneXMLApp.CFG_FILENAME);
+
+                    // Display additional setting options
+                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>Lighting Screen Settings</td></tr>\n");
+                    
+                    p.Append("<tr><td class=\"tablerowodd\">Limit to Location:</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"Location1\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sLocation1 + "\"></td>\n");
+                                        
+                    p.Append("<td class=\"tablerowodd\">Limit to Location 2:</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"Location2\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sLocation2 + "\"></td></tr>\n");
+                    
+                    p.Append("<td class=\"tableroweven\">Group items by:</td>\n");
+                    p.Append("<td class=\"tableroweven\"><select name=\"GroupBy\">\n");
+                    p.Append("<option value=\"None\" " + (cfg_sGroupBy == "None" ? "selected" : "") + ">None</option>");
+                    p.Append("<option value=\"Loc1\" " + (cfg_sGroupBy == "Loc1" ? "selected" : "") + ">Location</option>");
+                    p.Append("<option value=\"Loc2\" " + (cfg_sGroupBy == "Loc2" ? "selected" : "") + ">Location 2</option>");
+                    p.Append("<option value=\"Loc12\" " + (cfg_sGroupBy == "Loc12" ? "selected" : "") + ">Location => Location 2</option>");
+                    p.Append("<option value=\"Loc21\" " + (cfg_sGroupBy == "Loc21" ? "selected" : "") + ">Location 2 => Location</option>");
+                    p.Append("</select></td></tr>\n");
+                    break;
+                                
+            }
+
+            p.Append("</table><br><br>\n");
 
             /*
             p.Append("<tr><td class=\"tablerowodd\">Dummy Option 1</td>\n");
@@ -455,28 +779,39 @@ namespace HSPI_IPPHONEXML
             p.Append("<td class=\"tableroweven\"><input name=\"opt2\" type=\"checkbox\"></td></tr>\n");
             */
 
-            // Main Menu Options
-            p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Configured Softkeys</td></tr>\n");
+            // SoftKey Table
+            int i = 1;
+            p.Append("<table id=\"SoftkeyTable\" width=\"350px\" border=0 cellspacing=1 cellpadding=2>\n<tr>\n");
+            p.Append("<tr><td class=\"tableheader\" colspan=3>Custom Softkeys</td></tr>");
+            p.Append("<tr><td class=\"tablecolumn\" align=center></td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Label</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Action</td></tr>\n");
 
-            p.Append("<tr><td class=\"tablerowodd\">Climate</td>\n");
-            p.Append("<td class=\"tablerowodd\"><input name=\"ClimateEnable\" type=\"checkbox\" disabled></td></tr>\n");
 
-            p.Append("<tr><td class=\"tableroweven\">Lighting</td>\n");
-            p.Append("<td class=\"tableroweven\"><input name=\"LightingEnable\" type=\"checkbox\"></td></tr>\n");
+            string[] arrSoftkeys = cfg_sSoftkeys.Split('|');
+            try
+            {
+                foreach (string softkey in arrSoftkeys)
+                {
+                    string[] arrlistitem = softkey.Split('+');
+                    p.Append("<tr><td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_delete_" + i + "\" type=\"checkbox\"></td>" +
+                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_label_" + i + "\" type=\"text\" value=\"" + arrlistitem[0] + "\"></td>" +
+                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_action_" + i + "\" type=\"text\" value=\"" + arrlistitem[1] + "\"></td></tr>\n");
 
-            p.Append("<tr><td class=\"tablerowodd\">Security</td>\n");
-            p.Append("<td class=\"tablerowodd\"><input name=\"SecurityEnable\" type=\"checkbox\" disabled></td></tr>\n");
+                    i++;  // Increment i for formatting
+                }
+            }
+            catch { }
+            
+            //foreach (string listitem in arrScreens)
+            //{
+            //    string[] arrlistitem = listitem.Split('=');
+            //    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
+            //}
 
-            p.Append("<tr><td class=\"tableroweven\">Weather</td>\n");
-            p.Append("<td class=\"tableroweven\"><input name=\"WeatherEnable\" type=\"checkbox\" disabled></td></tr>\n");
-
-            p.Append("<tr><td class=\"tablerowodd\">VoiceMail</td>\n");
-            p.Append("<td class=\"tablerowodd\"><input name=\"VoicemailEnable\" type=\"checkbox\" disabled></td></tr>\n");
-
-            p.Append("<tr><td class=\"tableroweven\">Function Event Group</td>\n");
-            p.Append("<td class=\"tablerowodd\"><input name=\"EventGroup\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sEventGroup + "\"></td></tr>\n");
-
-            p.Append("</table>");
+           
+            p.Append("</table>\n");
+            p.Append("<a id=\"myLink\" title=\"New Softkey\" href=\"#\" onclick=\"addRow('SoftkeyTable');return false;\">New Softkey</a><br><br>\n");
 
             // Let each stat object build its own row in the table
             //foreach (clsPhoneDevice ctrlr in m_objApp.Units)
@@ -487,7 +822,7 @@ namespace HSPI_IPPHONEXML
             // Configure the hidden data values
 
             p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
-            p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Submit\" s=\"Submit\"></p>\n");
+            p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Save\" s=\"Submit\"></p>\n");
             p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
             p.Append("</form>\n");
 
@@ -551,10 +886,10 @@ namespace HSPI_IPPHONEXML
                 if (!dctParams.ContainsKey(sListParams[0]))
                 {
                     dctParams.Add(sListParams[0], sListParams[1]);
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut adding key: '" + sListParams[0] + "' value: '" + sListParams[1] + "'");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PagePut: adding key '" + sListParams[0] + "', value '" + sListParams[1] + "'");
                 }
                 else
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut duplicate key: '" + sListParams[0] + "' value: '" + sListParams[1] + "'");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PagePut: duplicate key '" + sListParams[0] + "', value '" + sListParams[1] + "'");
             }
 
 
@@ -572,16 +907,19 @@ namespace HSPI_IPPHONEXML
                         PutDevicesPage(dctParams);
                         break;
                     case "4":
-                        PutDisplayPage(dctParams);
+                        PutScreensPage(dctParams);
+                        break;
+                    case "5":
+                        PutScreenDetailPage(dctParams);
                         break;
                     default:
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut invalid page value: '" + pg + "'");
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PagePut: invalid page value: '" + pg + "'");
                         break;
                 }
             }
             else
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PagePut page parameter not found");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PagePut: page parameter not found!");
             }
         }
 
@@ -639,23 +977,67 @@ namespace HSPI_IPPHONEXML
             BuildDevicesPage();
             
         }
-        public void PutDisplayPage(Dictionary<string, string> dctParams)
+
+        public void PutScreensPage(Dictionary<string, string> dctParams)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDisplayPage: '" + dctParams.ToString() + "'");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PutScreensPage: NEW SCREEN PAGE");
 
-            // Save settings submitted in requesting page
-            SaveSettings(dctParams, "profile0", "Name");
-            SaveSettings(dctParams, "profile0", "MessageText");
-            SaveSettings(dctParams, "profile0", "DefaultScreen");
-            SaveSettings(dctParams, "profile0", "EventGroup");
-            SaveSettings(dctParams, "profile0", "Thermostat");
-
-            // Redraw requesting page
-            BuildDisplayPage();
-
+            BuildScreenDetailPage("");
         }
 
+        public void PutScreenDetailPage(Dictionary<string, string> dctParams)
+        {
+            string screen;
+            
+            // If screen value does not exist, create as new screen
+            dctParams.TryGetValue("screen", out screen);
+            if (screen == "")
+            {
+                try  // Construct and add new parameter for new screen
+                {
+                    string title;
+                    dctParams.TryGetValue("NewScreenName", out screen);
+                    dctParams.TryGetValue("NewScreenTitle", out title);
+                    dctParams.Add(screen, title);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutScreenDetailPage: Creating new screen '" + screen + "'");
+                }
+                catch
+                {
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PutScreenDetailPage: Failed to create new screen!");
+                }
+            }
 
+            // Format custom softkey string for settings
+            int i = 1;
+            string strSoftkeys = "";
+            string s;
+            while (dctParams.TryGetValue("softkey_label_" + i, out s))
+            {
+                strSoftkeys += s;
+                strSoftkeys += "+";
+                dctParams.TryGetValue("softkey_action_" + i, out s);
+                strSoftkeys += s;
+                strSoftkeys += "|";
+                i++;
+            }
+            dctParams.Add("Softkeys", strSoftkeys);
+
+            // Save settings submitted in requesting page
+            SaveSettings(dctParams, "screens", screen);
+            SaveSettings(dctParams, "screen-" + screen, "ScreenType");
+            SaveSettings(dctParams, "screen-" + screen, "MessageText");
+            SaveSettings(dctParams, "screen-" + screen, "EventGroup");
+            SaveSettings(dctParams, "screen-" + screen, "ExpireTime");
+            SaveSettings(dctParams, "screen-" + screen, "ExpireDest");
+            SaveSettings(dctParams, "screen-" + screen, "Softkeys");
+            SaveSettings(dctParams, "screen-" + screen, "Location1");
+            SaveSettings(dctParams, "screen-" + screen, "Location2");
+            SaveSettings(dctParams, "screen-" + screen, "GroupBy");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutScreenDetailPage: Configuration saved for screen '" + screen + "'");
+            
+            // Redraw requesting page
+            BuildScreenDetailPage(screen);
+        }
 
         // Create the in-line HTML menu that lets the user select which attirbute will be set-up
         private string GenLinksMenu()
@@ -666,7 +1048,7 @@ namespace HSPI_IPPHONEXML
             p.Append(@"<A href=""/" + link + @"?page=1"">Status</A>");
             p.Append(@"&nbsp;| <A href=""/" + link + @"?page=2"">System Setup</A>");
             p.Append(@"&nbsp;| <A href=""/" + link + @"?page=3"">Device Management</A>");
-            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=4"">Configure Displays</A>");
+            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=4"">Configure Screens</A>");
             p.Append(@"</p>");
 
             return p.ToString();

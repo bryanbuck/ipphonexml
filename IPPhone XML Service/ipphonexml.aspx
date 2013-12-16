@@ -23,7 +23,7 @@ End Try
 ' Get Variables
 Dim web_version = "0.9.6"
 Dim response_type = Request.QueryString("response_type")
-Dim display_page = Request.QueryString("display_page")
+Dim screen = Request.QueryString("screen")
 Dim param = Request.QueryString("param")
 Dim value = Request.QueryString("value")
 Dim source_addr = Request.ServerVariables("REMOTE_ADDR")
@@ -38,7 +38,7 @@ If response_type = "png" Then
 
     ' Define Stream and Image Object
     Dim MemStream As New System.IO.MemoryStream
-    Dim DisplayImage As System.Drawing.Bitmap = ippx.GetPNGOutput(display_page)
+    Dim DisplayImage As System.Drawing.Bitmap = ippx.GetPNGOutput(screen)
 
     ' Send the image to the memory stream then output 
     DisplayImage.Save(MemStream,System.Drawing.Imaging.ImageFormat.Png)
@@ -60,7 +60,7 @@ ElseIf response_type = "action" Then
 	ippx.SubmitXMLAction(param,value)
 
 	' Send XML output to browser    
-    Response.Write(ippx.GetXMLOutput(source_addr,display_page))
+    Response.Write(ippx.GetXMLOutput(source_addr,screen))
 
 ' ### DIRECT EXECUTE MODE ###
 ' HomeSeer has reqeusted a direct execute function, which calls for device action with the response
@@ -89,7 +89,7 @@ ElseIf response_type = "execute" Then
 	End If
 
 	' Submit execute parameters to plugin and display result
-	Response.Write(ippx.SubmitXMLExecute(display_page,param1,param2,param3))
+	Response.Write(ippx.SubmitXMLExecute(screen,param1,param2,param3))
 
 ' ### NOTIFY OUTPUT MODE ###
 ' A notify request has been sent to the server, no output is expected
@@ -109,7 +109,7 @@ Else
 	' Set pagre refresh parameters
 	' We are reloading on the minute until we can incorporate intelligence into the plugin
 	Dim refresh_in = (TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1
-	Dim refresh_url = "http://" + server_addr + "/ipphonexml.aspx?display_page=" + display_page
+	Dim refresh_url = "http://" + server_addr + "/ipphonexml.aspx?screen=" + screen
 	
     ' Set Headers
     Response.ContentType = "text/xml"
@@ -117,10 +117,10 @@ Else
     Response.AddHeader ("Refresh", Convert.ToString(refresh_in) + ";URL=" + refresh_url)
 
 	' Set default value
-	If display_page = "" Then display_page = "Index"
+	If screen = "" Then screen = "Index"
 
     ' Send XML output to browser
-    Response.Write(ippx.GetXMLOutput(source_addr,display_page))
+    Response.Write(ippx.GetXMLOutput(source_addr,screen))
 
 End If
 

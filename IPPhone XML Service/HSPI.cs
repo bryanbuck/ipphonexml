@@ -292,24 +292,24 @@ namespace HSPI_IPPHONEXML
                         sbAUI.Append("Alert text:\t");
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
-                        sbAUI.Append("Expiration:\t");
-                        sbAUI.Append("Disable\t");
-                        sbAUI.Append("10 sec\t");
-                        sbAUI.Append("15 sec\t");
-                        sbAUI.Append("20 sec\t");
-                        sbAUI.Append("30 sec\t");
-                        sbAUI.Append("45 sec\t");
-                        sbAUI.Append("60 sec\t");
-                        sbAUI.Append("90 sec\t");
-                        sbAUI.Append("2 min\t");
-                        sbAUI.Append("3 min\t");
-                        sbAUI.Append("5 min\t");
-                        sbAUI.Append("10 min\t");
-                        sbAUI.Append("15 min\t");
-                        sbAUI.Append("20 min\t");
-                        sbAUI.Append("30 min\t");
-                        sbAUI.Append("45 min\t");
-                        sbAUI.Append("60 min\t");
+                        sbAUI.Append("Expire In:\t");
+                        sbAUI.Append("Disable" + (Char)5 + "0\t");
+                        sbAUI.Append("10 sec" + (Char)5 + "10\t");
+                        sbAUI.Append("15 sec" + (Char)5 + "15\t");
+                        sbAUI.Append("20 sec" + (Char)5 + "20\t");
+                        sbAUI.Append("30 sec" + (Char)5 + "30\t");
+                        sbAUI.Append("45 sec" + (Char)5 + "45\t");
+                        sbAUI.Append("60 sec" + (Char)5 + "60\t");
+                        sbAUI.Append("90 sec" + (Char)5 + "90\t");
+                        sbAUI.Append("2 min" + (Char)5 + "120\t");
+                        sbAUI.Append("3 min" + (Char)5 + "180\t");
+                        sbAUI.Append("5 min" + (Char)5 + "300\t");
+                        sbAUI.Append("10 min" + (Char)5 + "600\t");
+                        sbAUI.Append("15 min" + (Char)5 + "900\t");
+                        sbAUI.Append("20 min" + (Char)5 + "1200\t");
+                        sbAUI.Append("30 min" + (Char)5 + "1800\t");
+                        sbAUI.Append("45 min" + (Char)5 + "2700\t");
+                        sbAUI.Append("60 min" + (Char)5 + "3600\t");
                         break;
 
                     case "Play Audio File":
@@ -507,62 +507,7 @@ namespace HSPI_IPPHONEXML
                 case "Send Alert Message":
                     //clsDrawScreen screen = new clsDrawScreen();
                     //screen.DrawScreenMain();
-                    int expiry;
-                    switch (param2)
-                    {
-                        case "10 sec":
-                            expiry = 10;
-                            break;
-                        case "15 sec":
-                            expiry = 15;
-                            break;
-                        case "20 sec":
-                            expiry = 20;
-                            break;
-                        case "30 sec":
-                            expiry = 30;
-                            break;
-                        case "45 sec":
-                            expiry = 45;
-                            break;
-                        case "60 sec":
-                            expiry = 60;
-                            break;
-                        case "90 sec":
-                            expiry = 90;
-                            break;
-                        case "2 min":
-                            expiry = 120;
-                            break;
-                        case "3 min":
-                            expiry = 180;
-                            break;
-                        case "5 min":
-                            expiry = 300;
-                            break;
-                        case "10 min":
-                            expiry = 600;
-                            break;
-                        case "15 min":
-                            expiry = 900;
-                            break;
-                        case "20 min":
-                            expiry = 1200;
-                            break;
-                        case "30 min":
-                            expiry = 1800;
-                            break;
-                        case "45 min":
-                            expiry = 2700;
-                            break;
-                        case "60 min":
-                            expiry = 3600;
-                            break;
-                        default:
-                            expiry = 0;
-                            break;
-                    }
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;display_page=CustomAlert&amp;param1=" + param1 + "&amp;refresh_cmd=close&amp;refresh_in=" + expiry, 0);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;screen=CustomAlert&amp;param1=" + param1 + "&amp;refresh_cmd=close&amp;refresh_in=" + param2, 0);
                     break;
 
                 case "Play Audio File":

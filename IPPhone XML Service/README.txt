@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5062.41522 (2013-11-10) ~~~
+ ~~~ Current Beta is SVN ~~~
 
 
 Requirements
@@ -17,19 +17,16 @@ Requirements
 	
 New in this release
 -------------------
-- Added expiration parameter to Display Message event action to control message automatic clearing
-- Resolved issues with certain devices not being looked up and processed by event actions
-- Events UI updated to use both name and IO misc, previously modifying device names broke event triggers and actions
-- Added ability to name devices as they are added in Device Management, or use phone system name if none provided
-- Updated AXL test on System Setup page to display number of devices found on AXL query
-- In Device Management, device name from phone system is now displayed even if phone is unregistered
+- Completely new and more flexibile screens management! Manage through "Configure Screens"
+- Re-worked WriteXML functions to work with new screen management model
+- Added custom softkey capability, configured individually in each screen
 
 
 Known Issues
 ------------
 - The Plugin Configuration - Status screen does not display devices, use "Device Management" screen instead
-- Plugin Configuration - Device Management screen only displays devices currently registered to phone system
 - The "Backlight Functions" option within HS event actions is currently non-functional
+- Automatic link handling assumes HTTP port 80, ipphonexml.aspx may not work properly if using HTTPS
 
 
 Installation Instructions
@@ -42,6 +39,14 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5062.41522 (2013-11-10)
+- Added expiration parameter to Display Message event action to control message automatic clearing
+- Resolved issues with certain devices not being looked up and processed by event actions
+- Events UI updated to use both name and IO misc, previously modifying device names broke event triggers and actions
+- Added ability to name devices as they are added in Device Management, or use phone system name if none provided
+- Updated AXL test on System Setup page to display number of devices found on AXL query
+- In Device Management, device name from phone system is now displayed even if phone is unregistered
+
 0.9.4544.39730 (2012-06-10)
 - Implemented HTTPS PushToPhone functions within XML API to enable support for phone firmware versions 9.0 and up
 - Significant improvements to logging messages, and error processing and recovery to simplify debugging and troubleshooting

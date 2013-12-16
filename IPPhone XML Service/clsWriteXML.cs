@@ -28,7 +28,6 @@ namespace HSPI_IPPHONEXML
         #endregion
 
         #region "  Public Methods  "
-        // 
 
         public string WriteScreen(String DisplayScreen)
         {
@@ -38,9 +37,10 @@ namespace HSPI_IPPHONEXML
             string ScreenTitle = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenTitle", "", CFG_FILENAME);
             if (ScreenTitle == "")
                 ScreenTitle = DisplayScreen;    
-            string StatusText = m_objApp.ifHSApp.GetINISetting(strINIsection, "StatusText", "", CFG_FILENAME);
-            if (StatusText == "")
-                StatusText = "HomeSeer Automation System";
+            string MessageText = m_objApp.ifHSApp.GetINISetting(strINIsection, "MessageText", "", CFG_FILENAME);
+            if (MessageText == "")
+                MessageText = "HomeSeer Automation System";
+            string Softkeys = m_objApp.ifHSApp.GetINISetting(strINIsection, "Softkeys", "", CFG_FILENAME);
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
             
@@ -49,78 +49,59 @@ namespace HSPI_IPPHONEXML
             {
                 case "Clock":
                     xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\" onAppFocusLost=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&amp;param=AppEvent&amp;value=Background\" onAppClosed=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&amp;param=AppEvent&amp;value=Closed\">\n" +
-                "<LocationX>-1</LocationX>\n" +
-                "<LocationY>-1</LocationY>\n" +
-                "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;display_page=main</URL>\n" +
-                "<Prompt>" + StatusText + "</Prompt>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 1</Name>\n" +
-                "	<URL>Key:KeyPad1</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 2</Name>\n" +
-                "	<URL>Key:KeyPad2</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 3</Name>\n" +
-                "	<URL>Key:KeyPad3</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 4</Name>\n" +
-                "	<URL>Key:KeyPad4</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 5</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&amp;display_page=phone&amp;param=keypad&amp;value=5</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 6</Name>\n" +
-                "	<URL>Key:KeyPad6</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 7</Name>\n" +
-                "	<URL>Key:KeyPad7</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 8</Name>\n" +
-                "	<URL>App:Minimize:0</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 9</Name>\n" +
-                "	<URL>Key:KeyPad9</URL>\n" +
-                "</MenuItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Functon</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=functions</URL>\n" +
-                "	<Position>1</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Climate</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=thermostat|0</URL>\n" +
-                "	<Position>2</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Phone</Name>\n" +
-                "	<URL>Init:Services</URL>\n" +
-                "	<Position>3</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Lighting</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=lighting</URL>\n" +
-                "	<Position>5</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Security</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=security</URL>\n" +
-                "	<Position>6</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "</CiscoIPPhoneGraphicFileMenu>";
+                    "<LocationX>-1</LocationX>\n" +
+                    "<LocationY>-1</LocationY>\n" +
+                    "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;screen=main</URL>\n" +
+                    "<Prompt>" + MessageText + "</Prompt>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 1</Name>\n" +
+                    "	<URL>Key:KeyPad1</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 2</Name>\n" +
+                    "	<URL>Key:KeyPad2</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 3</Name>\n" +
+                    "	<URL>Key:KeyPad3</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 4</Name>\n" +
+                    "	<URL>Key:KeyPad4</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 5</Name>\n" +
+                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&amp;screen=phone&amp;param=keypad&amp;value=5</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 6</Name>\n" +
+                    "	<URL>Key:KeyPad6</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 7</Name>\n" +
+                    "	<URL>Key:KeyPad7</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 8</Name>\n" +
+                    "	<URL>App:Minimize:0</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 9</Name>\n" +
+                    "	<URL>Key:KeyPad9</URL>\n" +
+                    "</MenuItem>\n";
+                    xml += CustomSoftKeys(Softkeys, 1);
+                    xml += "</CiscoIPPhoneGraphicFileMenu>";
                     break;
 
-                case "Events":
-                    // Get Event Object from HS and convert to proper class
-                    object eventObject = m_objApp.ifHSApp.GetEventEnumerator();
-                    clsEventEnumeration eventEnum = (clsEventEnumeration)eventObject;
+                case "Lighting":
+                    // Get devices from HS and convert to proper class
+                    object deviceObject = m_objApp.ifHSApp.GetDeviceEnumerator();
+                    clsDeviceEnumeration deviceEnum = (clsDeviceEnumeration)deviceObject;
+
+                    // Load elements specific to this screen type
+                    string Location1 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
+                    string Location2 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location2", "", CFG_FILENAME);
+                    string GroupBy = m_objApp.ifHSApp.GetINISetting(strINIsection, "GroupBy", "", CFG_FILENAME);
 
                     xml = "<CiscoIPPhoneMenu>\n" +
                         "<Title>HS Functions</Title>\n" +
@@ -132,7 +113,48 @@ namespace HSPI_IPPHONEXML
                         "</SoftKeyItem>\n" +
                         "<SoftKeyItem>\n" +
                         "	<Name>Cancel</Name>\n" +
-                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=main</URL>\n" +
+                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=main</URL>\n" +
+                        "	<Position>3</Position>\n" +
+                        "</SoftKeyItem>\n";
+
+                    while (!deviceEnum.Finished)
+                    {
+                        // Get Next DeviceClass item
+                        DeviceClass deviceItem = deviceEnum.GetNext();
+                        // Add Event Name to Array if matches configured EventGroup
+                        if (Location1 != "" && deviceItem.location != Location1) ;
+                        else if (Location2 != "" && deviceItem.location2 != Location2) ;
+                        else
+                        {
+                            xml += "<MenuItem>\n" +
+                                "	<Name>" + deviceItem.Name + "</Name>\n" +
+                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=main&amp;param=event&amp;value=" + deviceItem.@ref + "</URL>\n" +
+                                "</MenuItem>\n";
+                        }
+                    }
+
+                    xml += "</CiscoIPPhoneMenu>";
+                    break;
+                
+                case "Events":
+                    // Get Event Object from HS and convert to proper class
+                    object eventObject = m_objApp.ifHSApp.GetEventEnumerator();
+                    clsEventEnumeration eventEnum = (clsEventEnumeration)eventObject;
+                    
+                    // Load elements specific to this screen type
+                    string EventGroup = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
+
+                    xml = "<CiscoIPPhoneMenu>\n" +
+                        "<Title>HS Functions</Title>\n" +
+                        "<Prompt>Select Function...</Prompt>\n" +
+                        "<SoftKeyItem>\n" +
+                        "	<Name>Select</Name>\n" +
+                        "	<URL>SoftKey:Select</URL>\n" +
+                        "	<Position>1</Position>\n" +
+                        "</SoftKeyItem>\n" +
+                        "<SoftKeyItem>\n" +
+                        "	<Name>Cancel</Name>\n" +
+                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=main</URL>\n" +
                         "	<Position>3</Position>\n" +
                         "</SoftKeyItem>\n";
 
@@ -141,11 +163,14 @@ namespace HSPI_IPPHONEXML
                         // Get Next EventClass item
                         EventClass eventItem = eventEnum.GetNext();
                         // Add Event Name to Array if matches configured EventGroup
-                        if (eventItem.group == m_objApp.ifHSApp.GetINISetting("screen1", "EventGroup", "IPPhoneXML", clsIPPhoneXMLApp.CFG_FILENAME))
+                        if (EventGroup != "" && eventItem.group != EventGroup) ;
+                        else
+                        {
                             xml += "<MenuItem>\n" +
                                 "	<Name>" + eventItem.Name + "</Name>\n" +
-                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;display_page=main&amp;param=event&amp;value=" + eventItem.evref + "</URL>\n" +
+                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=main&amp;param=event&amp;value=" + eventItem.evref + "</URL>\n" +
                                 "</MenuItem>\n";
+                        }
                     }
 
                     xml += "</CiscoIPPhoneMenu>";
@@ -154,72 +179,63 @@ namespace HSPI_IPPHONEXML
                 case "Climate":
                     string therm_id = "1";
                     xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml-thermostat\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\">\n" +
-                "<LocationX>-1</LocationX>\n" +
-                "<LocationY>-1</LocationY>\n" +
-                "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;display_page=thermostat|" + therm_id + "</URL>\n" +
-                "<Prompt>" + StatusText + "</Prompt>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 1</Name>\n" +
-                "	<URL>Key:KeyPad1</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 2</Name>\n" +
-                "	<URL>Key:KeyPad2</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 3</Name>\n" +
-                "	<URL>Key:KeyPad3</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 4</Name>\n" +
-                "	<URL>Key:KeyPad4</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 5</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&amp;display_page=phone&amp;param=keypad&amp;value=5</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 6</Name>\n" +
-                "	<URL>Key:KeyPad6</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 7</Name>\n" +
-                "	<URL>Key:KeyPad7</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 8</Name>\n" +
-                "	<URL>App:Minimize:0</URL>\n" +
-                "</MenuItem>\n" +
-                "<MenuItem>\n" +
-                "	<Name>KeyPad 9</Name>\n" +
-                "	<URL>Key:KeyPad9</URL>\n" +
-                "</MenuItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Functon</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=functions</URL>\n" +
-                "	<Position>1</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Climate</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=thermostat|0</URL>\n" +
-                "	<Position>2</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Phone</Name>\n" +
-                "	<URL>Init:Services</URL>\n" +
-                "	<Position>3</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Lighting</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=lighting</URL>\n" +
-                "	<Position>5</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "<SoftKeyItem>\n" +
-                "	<Name>Security</Name>\n" +
-                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=security</URL>\n" +
-                "	<Position>6</Position>\n" +
-                "</SoftKeyItem>\n" +
-                "</CiscoIPPhoneGraphicFileMenu>";
+                    "<LocationX>-1</LocationX>\n" +
+                    "<LocationY>-1</LocationY>\n" +
+                    "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;screen=thermostat|" + therm_id + "</URL>\n" +
+                    "<Prompt>" + MessageText + "</Prompt>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 1</Name>\n" +
+                    "	<URL>Key:KeyPad1</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 2</Name>\n" +
+                    "	<URL>Key:KeyPad2</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 3</Name>\n" +
+                    "	<URL>Key:KeyPad3</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 4</Name>\n" +
+                    "	<URL>Key:KeyPad4</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 5</Name>\n" +
+                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&amp;screen=phone&amp;param=keypad&amp;value=5</URL>\n" +
+                    "</MenuItem>\n" +
+                        "<MenuItem>\n" +
+                    "	<Name>KeyPad 6</Name>\n" +
+                    "	<URL>Key:KeyPad6</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 7</Name>\n" +
+                    "	<URL>Key:KeyPad7</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 8</Name>\n" +
+                    "	<URL>App:Minimize:0</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<MenuItem>\n" +
+                    "	<Name>KeyPad 9</Name>\n" +
+                    "	<URL>Key:KeyPad9</URL>\n" +
+                    "</MenuItem>\n" +
+                    "<SoftKeyItem>\n" +
+                    "	<Name>Functon</Name>\n" +
+                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=functions</URL>\n" +
+                    "	<Position>1</Position>\n" +
+                    "</SoftKeyItem>\n" +
+                    "<SoftKeyItem>\n" +
+                    "	<Name>Climate</Name>\n" +
+                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=thermostat|0</URL>\n" +
+                    "	<Position>2</Position>\n" +
+                    "</SoftKeyItem>\n" +
+                    "<SoftKeyItem>\n" +
+                    "	<Name>Phone</Name>\n" +
+                    "	<URL>Init:Services</URL>\n" +
+                    "	<Position>3</Position>\n" +
+                    "</SoftKeyItem>\n";
+                    xml += CustomSoftKeys(Softkeys, 4);
+                    xml += "</CiscoIPPhoneGraphicFileMenu>";
                     break;
                     
                 case "Index":
@@ -236,7 +252,7 @@ namespace HSPI_IPPHONEXML
                         "</SoftKeyItem>\n" +
                         "<SoftKeyItem>\n" +
                         "	<Name>Cancel</Name>\n" +
-                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=main</URL>\n" +
+                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=main</URL>\n" +
                         "	<Position>3</Position>\n" +
                         "</SoftKeyItem>\n";
 
@@ -244,7 +260,7 @@ namespace HSPI_IPPHONEXML
                     {
                         xml += "<MenuItem>\n" +
                                 "	<Name>" + s + "</Name>\n" +
-                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;display_page=" + s + "</URL>\n" +
+                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=" + s + "</URL>\n" +
                                 "</MenuItem>\n";
                     }
 
@@ -300,6 +316,38 @@ namespace HSPI_IPPHONEXML
             return xml;
         }
 
+        #endregion
+
+        
+        #region "  Private Methods  "
+
+        private string CustomSoftKeys(string softkeys, int position)
+        {
+            string xml = "";
+            string[] arrSoftkeys = softkeys.Split('|');
+            try
+            {
+                foreach (string softkey in arrSoftkeys)
+                {
+                    string[] arrlistitem = softkey.Split('+');
+                    
+                    // If URL starts with '?' prepend path to self
+                    if (arrlistitem[1].StartsWith("?"))
+                        arrlistitem[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx" + arrlistitem[1];
+
+                    // Construct softkey xml
+                    xml += "<SoftKeyItem>\n" +
+                    "	<Name>" + arrlistitem[0] + "</Name>\n" +
+                    "	<URL>" + arrlistitem[1] + "</URL>\n" +
+                    "	<Position>" + position + "</Position>\n" +
+                    "</SoftKeyItem>\n";
+                    position++;
+                }
+            }
+            catch { }
+            return xml;
+        }
+        
         #endregion
 
     }
