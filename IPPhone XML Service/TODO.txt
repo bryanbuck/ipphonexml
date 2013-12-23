@@ -1,8 +1,7 @@
 ﻿*******************
 * BUGS and ISSUES *
 *******************
-
-Core
+- 0.9: If [screens] and at least one screen definition is not included in the config ini file, user cannot add new screens
 - 0.9: Add phone function in Device Management - set friendly name does not work, unique house+device codes are not created
 - 0.9: When data is not available (ie: unable to get weather data), screen shows blank as graphic generation halts before outputting PNG - show error or ?? instead
 - 0.9: Currently screen is pushed with urgent priority, enable only pushing when phone is idle to prevent in use application disruption

@@ -67,9 +67,6 @@
     <Content Include="README.txt" />
     <Content Include="TODO.txt" />
   </ItemGroup>
-  <ItemGroup>
-    <None Include="hspi_ipphonexml.ini" />
-  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <PropertyGroup>
     <PostBuildEvent>

@@ -21,13 +21,13 @@ Catch ex As Exception
 End Try
 
 ' Get Variables
-Dim web_version = "0.9.6"
-Dim response_type = Request.QueryString("response_type")
-Dim screen = Request.QueryString("screen")
-Dim param = Request.QueryString("param")
-Dim value = Request.QueryString("value")
-Dim source_addr = Request.ServerVariables("REMOTE_ADDR")
-Dim server_addr = hs.GetIPAddress
+Dim web_version As String = "0.9.7"
+Dim response_type As String = Request.QueryString("response_type")
+Dim screen As String = Request.QueryString("screen")
+Dim param As String = Request.QueryString("param")
+Dim value As String = Request.QueryString("value")
+Dim source_addr As String = Request.ServerVariables("REMOTE_ADDR")
+Dim server_addr As String = hs.GetIPAddress
 
 ' ### PNG OUTPUT MODE ###
 ' Requester is expecting a PNG graphic as a response, usually for screen display
@@ -60,19 +60,19 @@ ElseIf response_type = "action" Then
 	ippx.SubmitXMLAction(param,value)
 
 	' Send XML output to browser    
-    Response.Write(ippx.GetXMLOutput(source_addr,screen))
+    Response.Write(ippx.GetXMLOutput(source_addr,screen,param))
 
 ' ### DIRECT EXECUTE MODE ###
 ' HomeSeer has reqeusted a direct execute function, which calls for device action with the response
 ' being in XML format. This function supports custom refresh, and the default is to close in 60s
 ElseIf response_type = "execute" Then
 	' Declare variables specific to "execute" type
-	Dim refresh_cmd = Request.QueryString("refresh_cmd")
-	Dim refresh_in = Request.QueryString("refresh_in")
-	Dim refresh_url = ""
-	Dim param1 = Request.QueryString("param1")
-	Dim param2 = Request.QueryString("param2")
-	Dim param3 = Request.QueryString("param3")
+	Dim refresh_cmd As String = Request.QueryString("refresh_cmd")
+	Dim refresh_in As String = Request.QueryString("refresh_in")
+	Dim refresh_url As String = ""
+	Dim param1 As String = Request.QueryString("param1")
+	Dim param2 As String = Request.QueryString("param2")
+	Dim param3 As String = Request.QueryString("param3")
 	
 	' Process refresh instructions
 	If refresh_cmd = "close" Then
@@ -106,21 +106,22 @@ ElseIf response_type = "selftest" Then
 ' ### DEFAULT: XML BROWSER ###
 ' No request has been made, an xml response is expected
 Else
-	' Set pagre refresh parameters
+	' Set page refresh parameters
 	' We are reloading on the minute until we can incorporate intelligence into the plugin
-	Dim refresh_in = (TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1
-	Dim refresh_url = "http://" + server_addr + "/ipphonexml.aspx?screen=" + screen
+	Dim refresh_in As Integer = (TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1
+	Dim refresh_url As String = "http://" + server_addr + "/ipphonexml.aspx?screen=" + screen
 	
     ' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
     Response.AddHeader ("Refresh", Convert.ToString(refresh_in) + ";URL=" + refresh_url)
 
-	' Set default value
+	' Set default values
 	If screen = "" Then screen = "Index"
+	If param Is Nothing Then param = ""
 
     ' Send XML output to browser
-    Response.Write(ippx.GetXMLOutput(source_addr,screen))
+    Response.Write(ippx.GetXMLOutput(source_addr,screen,param))
 
 End If
 

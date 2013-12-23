@@ -600,7 +600,7 @@ namespace HSPI_IPPHONEXML
         //    m_objApp.SendTestMessageToAllPhones();
         //}
 
-        public string GetXMLOutput(string device_ip, string displayScreen)
+        public string GetXMLOutput(string device_ip, string displayScreen, string parameters)
         {
             // Get phone details based on connecting client IP address
             clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails("devByIP", device_ip);
@@ -609,7 +609,7 @@ namespace HSPI_IPPHONEXML
             m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, displayScreen);
 
             // Execute XML WriteScreen and return XML to requester
-            return m_objXMLWriter.WriteScreen(displayScreen);
+            return m_objXMLWriter.WriteScreen(displayScreen, parameters);
         }
 
         public Bitmap GetPNGOutput(string displayPage)

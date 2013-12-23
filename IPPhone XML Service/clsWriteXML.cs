@@ -29,14 +29,14 @@ namespace HSPI_IPPHONEXML
 
         #region "  Public Methods  "
 
-        public string WriteScreen(String DisplayScreen)
+        public string WriteScreen(String strDisplayScreen, String strParameters)
         {
             // Look up screen parameters from INI
-            string strINIsection = "screen-" + DisplayScreen;
+            string strINIsection = "screen-" + strDisplayScreen;
             string ScreenType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenType", "", CFG_FILENAME);
             string ScreenTitle = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenTitle", "", CFG_FILENAME);
             if (ScreenTitle == "")
-                ScreenTitle = DisplayScreen;    
+                ScreenTitle = strDisplayScreen;    
             string MessageText = m_objApp.ifHSApp.GetINISetting(strINIsection, "MessageText", "", CFG_FILENAME);
             if (MessageText == "")
                 MessageText = "HomeSeer Automation System";
@@ -102,6 +102,69 @@ namespace HSPI_IPPHONEXML
                     string Location1 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
                     string Location2 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location2", "", CFG_FILENAME);
                     string GroupBy = m_objApp.ifHSApp.GetINISetting(strINIsection, "GroupBy", "", CFG_FILENAME);
+                    string[] arrParameters = strParameters.Split('|');
+                    
+                    // Initialize and load items for display into list
+                    List<DeviceClass> deviceList = new List<DeviceClass>();
+                    List<String> groupList = new List <String>();
+
+                    // Make the list for display
+                    while (!deviceEnum.Finished)
+                    {
+                        // Get Next DeviceClass item
+                        DeviceClass deviceItem = deviceEnum.GetNext();
+
+                        // Only process if Location field filters match
+                        if (Location1 != "" && deviceItem.location != Location1) ;
+                        else if (Location2 != "" && deviceItem.location2 != Location2) ;
+                        else
+                        {
+                            // Switch based on screen parameters
+                            switch (GroupBy){
+                                case "Loc1":
+                                    if (arrParameters[0] == "")
+                                        if (!groupList.Contains(deviceItem.location))
+                                            groupList.Add(deviceItem.location);
+                                    else if (deviceItem.location.Contains(arrParameters[0]))
+                                        deviceList.Add(deviceItem);
+                                    break;
+
+                                case "Loc2":
+                                    if (arrParameters[0] == "")
+                                        if (!groupList.Contains(deviceItem.location2))
+                                            groupList.Add(deviceItem.location2);
+                                    else if (deviceItem.location2.Contains(arrParameters[0]))
+                                        deviceList.Add(deviceItem);
+                                    break;
+                                
+                                case "Loc12":
+                                    if (arrParameters[0] == "")
+                                        if (!groupList.Contains(deviceItem.location))
+                                            groupList.Add(deviceItem.location);
+                                    else if (arrParameters[1] == "")
+                                        if (!groupList.Contains(deviceItem.location2))
+                                            groupList.Add(deviceItem.location2);
+                                    else if (deviceItem.location.Contains(arrParameters[0]) && deviceItem.location2.Contains(arrParameters[1]))
+                                        deviceList.Add(deviceItem);
+                                    break;
+
+                                case "Loc21":
+                                    if (arrParameters[0] == "")
+                                        if (!groupList.Contains(deviceItem.location2))
+                                            groupList.Add(deviceItem.location2);
+                                    else if (arrParameters[1] == "")
+                                        if (!groupList.Contains(deviceItem.location))
+                                            groupList.Add(deviceItem.location);
+                                    else if (deviceItem.location2.Contains(arrParameters[0]) && deviceItem.location.Contains(arrParameters[1]))
+                                        deviceList.Add(deviceItem);
+                                    break;
+
+                                default:
+                                    deviceList.Add(deviceItem);
+                                    break;
+                            }                            
+                        }
+                    }
 
                     xml = "<CiscoIPPhoneMenu>\n" +
                         "<Title>HS Functions</Title>\n" +
@@ -117,18 +180,23 @@ namespace HSPI_IPPHONEXML
                         "	<Position>3</Position>\n" +
                         "</SoftKeyItem>\n";
 
-                    while (!deviceEnum.Finished)
+                    if (groupList.Count > 0)
                     {
-                        // Get Next DeviceClass item
-                        DeviceClass deviceItem = deviceEnum.GetNext();
-                        // Add Event Name to Array if matches configured EventGroup
-                        if (Location1 != "" && deviceItem.location != Location1) ;
-                        else if (Location2 != "" && deviceItem.location2 != Location2) ;
-                        else
+                        foreach (string s in groupList)
                         {
                             xml += "<MenuItem>\n" +
-                                "	<Name>" + deviceItem.Name + "</Name>\n" +
-                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=main&amp;param=event&amp;value=" + deviceItem.@ref + "</URL>\n" +
+                            "	<Name>" + s + "</Name>\n" +
+                            "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=" + strDisplayScreen + "&amp;param=" + s + "</URL>\n" +
+                            "</MenuItem>\n";
+                        }
+                    }
+                    else
+                    {
+                        foreach (DeviceClass dev in deviceList)
+                        {
+                            xml += "<MenuItem>\n" +
+                                "	<Name>" + dev.Name + "</Name>\n" +
+                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=main&amp;param=event&amp;value=" + dev.@ref + "</URL>\n" +
                                 "</MenuItem>\n";
                         }
                     }
@@ -141,9 +209,9 @@ namespace HSPI_IPPHONEXML
                     object eventObject = m_objApp.ifHSApp.GetEventEnumerator();
                     clsEventEnumeration eventEnum = (clsEventEnumeration)eventObject;
                     
-                    // Load elements specific to this screen type
+                    // Define and load elements andspecific to this screen type
                     string EventGroup = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
-
+                    
                     xml = "<CiscoIPPhoneMenu>\n" +
                         "<Title>HS Functions</Title>\n" +
                         "<Prompt>Select Function...</Prompt>\n" +
@@ -160,11 +228,12 @@ namespace HSPI_IPPHONEXML
 
                     while (!eventEnum.Finished)
                     {
+
                         // Get Next EventClass item
                         EventClass eventItem = eventEnum.GetNext();
                         // Add Event Name to Array if matches configured EventGroup
                         if (EventGroup != "" && eventItem.group != EventGroup) ;
-                        else
+                        else 
                         {
                             xml += "<MenuItem>\n" +
                                 "	<Name>" + eventItem.Name + "</Name>\n" +
