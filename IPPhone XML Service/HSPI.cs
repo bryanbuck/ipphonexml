@@ -8,6 +8,7 @@ using System.Threading;
 using System.Drawing;
 using Scheduler;
 using Scheduler.Classes;
+using Microsoft.VisualBasic;
 
 namespace HSPI_IPPHONEXML
 {
@@ -25,6 +26,9 @@ namespace HSPI_IPPHONEXML
          * object.
          */
         #region "  ENUMS and constants  "
+
+        //	Define configuration filename
+        public const string CFG_FILENAME = "hspi_ipphonexml.ini";
 
         #endregion
 
@@ -264,10 +268,10 @@ namespace HSPI_IPPHONEXML
             sbAUI.Append("\t\t");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
             sbAUI.Append("Select Action:\t");
-            sbAUI.Append("Refresh Home Screen\t");
-            sbAUI.Append("Send Alert Message\t");
-            sbAUI.Append("Play Audio File\t");
-            sbAUI.Append("Backlight Functions\t");
+            sbAUI.Append("Push Screen\t");
+            sbAUI.Append("Push Custom Alert\t");
+            //sbAUI.Append("Speak Message\t");
+            //sbAUI.Append("Backlight Functions\t");
 
             // Based on action selected, display optional parameters
             try
@@ -286,7 +290,7 @@ namespace HSPI_IPPHONEXML
                 //string param1 = values[4];
                 switch (action)
                 {
-                    case "Send Alert Message":
+                    case "Push Custom Alert":
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
                         sbAUI.Append("Alert text:\t");
@@ -312,7 +316,7 @@ namespace HSPI_IPPHONEXML
                         sbAUI.Append("60 min" + (Char)5 + "3600\t");
                         break;
 
-                    case "Play Audio File":
+                    case "Push Screen":
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
                         sbAUI.Append("File Name:\t");
@@ -381,15 +385,15 @@ namespace HSPI_IPPHONEXML
 
             switch (values[3])
             {
-                case "Play Audio File":
-                    sbAUIFmt.Append("Play " + values[4] + " on " + devname);
+                case "Push Screen":
+                    sbAUIFmt.Append("Push screen " + values[4] + " to " + devname);
                     break;
 
-                case "Send Alert Message":
+                case "Push Custom Alert":
                     if (values[5] != "Disable")
-                        sbAUIFmt.Append("Display message on " + devname + " for " + values[5]);
+                        sbAUIFmt.Append("Push alert to " + devname + " for " + values[5]);
                     else
-                        sbAUIFmt.Append("Display message on " + devname);
+                        sbAUIFmt.Append("Push alert to " + devname);
                     break;
 
                 default:
@@ -473,6 +477,17 @@ namespace HSPI_IPPHONEXML
                 m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param2=NULL");
             }
 
+            string param3 = "";
+            try
+            {
+                param3 = values[6];
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param3=" + param3);
+            }
+            catch
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param3=NULL");
+            }
+
             // Process the results
             switch (device)
             {
@@ -499,19 +514,19 @@ namespace HSPI_IPPHONEXML
             // Process the action
             switch (action)
             {
-                case "Refresh Home Screen":
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx", 1);
+                case "Push Screen":
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + param1, "", 0);
                     //phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml-main", 0);  this function does not work as documented - cisco bug?
                     break;
 
-                case "Send Alert Message":
+                case "Push Custom Alert":
                     //clsDrawScreen screen = new clsDrawScreen();
                     //screen.DrawScreenMain();
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;screen=CustomAlert&amp;param1=" + param1 + "&amp;refresh_cmd=close&amp;refresh_in=" + param2, 0);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;screen=CustomAlert&amp;param1=" + param1 + "&amp;refresh_cmd=close&amp;refresh_in=" + param2, param3, 0);
                     break;
 
-                case "Play Audio File":
-                    phonerequest.PushToCiscoPhone(device, "Play:" + param1, 0);
+                case "Speak Message":
+                    phonerequest.PushToCiscoPhone(device, "Play:" + param1, "", 0);
                     //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Action->2");
                     break;
 
@@ -612,6 +627,51 @@ namespace HSPI_IPPHONEXML
             return m_objXMLWriter.WriteScreen(displayScreen, parameters);
         }
 
+        public string[] GetRefresh(string displayScreen, string referer)
+        {
+            string[] refresh = new string[2];
+
+            // Get screen parameters from INI
+            string strINIsection = "screen-" + displayScreen;
+            string ScreenType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenType", "", CFG_FILENAME);
+            string ExpireTime = m_objApp.ifHSApp.GetINISetting(strINIsection, "ExpireTime", "", CFG_FILENAME);
+            string ExpireDest = m_objApp.ifHSApp.GetINISetting(strINIsection, "ExpireDest", "", CFG_FILENAME);
+
+            // Set screen type specific refreshes
+            switch (ScreenType)
+            {
+                case "Clock":
+                    // Set screen to refresh on the next minute tick
+                    int intRefresh = Convert.ToInt32((TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1);
+                    refresh[0] = intRefresh.ToString();
+                    break;
+
+                default:
+                    // Get screen expire time and validate
+                    try
+                    {
+                        if (Convert.ToInt32(ExpireTime) > 9999)
+                            refresh[0] = "9999";
+                        else
+                            refresh[0] = ExpireTime;
+                    }
+                    catch
+                    {
+                        refresh[0] = "0";
+                    }
+                    // Unlike a web browser, the Cisco XML browser requires a full URL
+                    if (ExpireDest.StartsWith("?"))
+                        refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx" + ExpireDest;
+                    else if (ExpireDest == "^referer")
+                        refresh[1] = referer;
+                    else if (ExpireDest == "^close")
+                        refresh[1] = "Init:Services";
+                    break;
+            }
+
+            return refresh;
+        }
+
         public Bitmap GetPNGOutput(string displayPage)
         {
             string[] ui_params = displayPage.Split('|');
@@ -625,32 +685,36 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        public void SubmitXMLAction(string param, int value)
+        public void SubmitXMLAction(string strAction)
         {
-            switch (param)
+            // Split action request into parameters
+            string[] arrAction = strAction.Split('|');
+            string strActionType = arrAction[0];
+            int intActionItemRef = Convert.ToInt32(arrAction[1]);
+
+            // What action type are we executing?
+            switch (strActionType)
             {
                 case "event":
-                    EventClass eventItem = m_objApp.ifHSApp.GetEventByRef(value);
+                    EventClass eventItem = m_objApp.ifHSApp.GetEventByRef(intActionItemRef);
                     m_objApp.ifHSApp.TriggerEvent(eventItem.Name);
+                    break;
+
+                case "device":
+                    DeviceClass deviceItem = m_objApp.ifHSApp.GetDeviceByRef(intActionItemRef);
+                    m_objApp.ifHSApp.CAPIHandleStatus(intActionItemRef, arrAction[2], Convert.ToInt32(arrAction[3]));
                     break;
             }
         }
 
-        public string SubmitXMLExecute(string displayPage, string param1, string param2, string param3)
+        public string PushXMLExecute(string displayPage, string param)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + displayPage + ", " + param1 + ", " + param2 + ", " + param3 + ")");
-
-            // If we can capture an action here, do it and process the rest, otherwise send to legacy WriteScreenExecute function
-            switch (displayPage)
-            {
-                case "CustomAlert":
-                    return m_objXMLWriter.CustomAlert(param1,param2);
-
-                default:
-                    // Send Execute Request and return Execute XML - REMOVE/REPLACE?
-                    return m_objXMLWriter.WriteScreenExecute(param1, param2, displayPage);
-            }
+            // This function was created to allow input from phone to submit an "Execute" request from the plugin to itself
+            // example: user presses keypad number while in application and we want to send that digit to the phone for dialing
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + displayPage + ", " + param + ")");
+            return m_objXMLWriter.PushExecute(param, displayPage);
         }
+
         public void SubmitNotify(string device_ip, string param, string value)
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Starting with parameters (" + device_ip + ", " + param + ", " + value + ")");

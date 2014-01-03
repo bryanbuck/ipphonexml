@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is SVN ~~~
+ ~~~ Current Beta is 0.9.5115.38582 (SVN) ~~~
 
 
 Requirements
@@ -17,16 +17,22 @@ Requirements
 	
 New in this release
 -------------------
-- Completely new and more flexibile screens management! Manage through "Configure Screens"
-- Re-worked WriteXML functions to work with new screen management model
-- Added custom softkey capability, configured individually in each screen
+- IMPORTANT: Event action definitions were updated, and any IPPX event actions will need to be re-configured
+- Enabled Devices screen type to load all devices, and include grouping and filtering capabilities
+- Devices screen can now control any device using standard lighting capabilities through HS CAPI
+- Updated PushToCiscoPhone functions to allow multiple simultaneous execute items
+- Re-worked how paramters are sent through ipphonexml.aspx to be the same for all functions
+- Resolved numerous issues form the TODO file, plus numerous cosmetic improvements
+- Under the hood: re-named many functions for better code clarity
+- Under the hood: converted XML-building functions to use XmlDocument objects
 
 
 Known Issues
 ------------
 - The Plugin Configuration - Status screen does not display devices, use "Device Management" screen instead
-- The "Backlight Functions" option within HS event actions is currently non-functional
+- The "Backlight Functions" options within plugin are currently non-functional
 - Automatic link handling assumes HTTP port 80, ipphonexml.aspx may not work properly if using HTTPS
+- Climate screen type is currently non-functional
 
 
 Installation Instructions
@@ -39,6 +45,11 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5097.38489 (2013-12-16)
+- Completely new and more flexibile screens management! Manage through "Configure Screens"
+- Re-worked WriteXML functions to work with new screen management model
+- Added custom softkey capability, configured individually in each screen
+
 0.9.5062.41522 (2013-11-10)
 - Added expiration parameter to Display Message event action to control message automatic clearing
 - Resolved issues with certain devices not being looked up and processed by event actions

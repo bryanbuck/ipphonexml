@@ -1,19 +1,18 @@
 ﻿*******************
 * BUGS and ISSUES *
 *******************
-- 0.9: If [screens] and at least one screen definition is not included in the config ini file, user cannot add new screens
+- 0.9: Event actions are broken as of last SVN version, use Beta from downloads page if using Event Actions!
 - 0.9: Add phone function in Device Management - set friendly name does not work, unique house+device codes are not created
+- 0.9: Delete option to remove screens does not exist, screens must be removed from the ini file directly if no longer needed
 - 0.9: When data is not available (ie: unable to get weather data), screen shows blank as graphic generation halts before outputting PNG - show error or ?? instead
 - 0.9: Currently screen is pushed with urgent priority, enable only pushing when phone is idle to prevent in use application disruption
 	* Attempted to use the lower priority setting, but having the app open is considered busy and it does not refresh properly
 	* Suggesting use of application api to enable more granular commands to display
-- 1.0: Add error message for authentication during AXL retrieval if authentication (or other) failure occurs
-	(Receive "Error - Calling GenPage for plugin, link: /ipphonexml_config?page=3 Error: The remote server returned an error: (401) Unauthorized."  In HS today)
+- 1.0: Still randomly getting "Error Processing ASP.NET page: Index was outside the bounds of the array." on random pages during auto-refresh
 - 1.0: Add function to refresh logging mechanism on configuration update (otherwise does not occur until HS restart when the plugin is re-initialized)
 - 1.0: Add error handling for devices pulling XML page that do not exist in HS (currently the "update status" notifier causes an exception)
 - 1.0: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
 - 1.0: If Plug-in not enabled, ensure ASPX page delivers proper error message to user (in either XML or HTML for browser)
-- 1.0: Plus signs in text displayed on screen when used from configuration file (eg: status message)
 - 1.0: Update GetDeviceList function to pull Description and Dev Type from Admin AXL instead of RisPort (so can display even if unregistered)
 - 1.1: If device accessing URL does not exist in HS, display a warning that functionality is limited
 
@@ -36,16 +35,17 @@ Core
 - 1.1: On AXL configuration page, perform automatic test of creds and lock fields if validates OK (present unlock button)
 
 AXL API 
+- 1.1: Load list of audio files (Ringtone list) from server to present dropdown instead of free entry
 - 2.0: Provide support for basic administrative functions via hs.DeviceButtonAdd (MAC, reset phone)
 
 Phone XML API
 - 1.0: Read phone model from phone response and tailor output for the display
 - 1.1: Provide authentication backend for when does not exist in environment (CME)
 
-Themes / Display config
-- 1.0: Rollover for display elements shows what it is
-- 1.0: Allow configuration of default service page (when run manually) - eg: Home Screen vs. Main Menu
-- 1.1: Displays page allows separate configuration per device - restrict pages to certain devices, or dedicate to a device
+Screens / Display config
+- 1.0: Rollover for display elements shows what it is - contextual help
+- 1.1: Creating a new screen with the same name as existing will over-write existing screen. Check for existing when submitting new
+- 1.1: Screens page allows separate configuration per device - restrict pages to certain devices, or dedicate to a device
 - 1.1: Add ability to restrict access to only devices that exist in homeseer (call it guest access?)
 - 1.2: Provide theme settings to allow differing views based on user preference (screen layout)
 
@@ -55,7 +55,6 @@ HSWeb
 - 1.2: Provide capability to manually send alerts or messages to phones (all or one)
 - 1.2: Create functions to use MISC_SETSTATUS_NOTIFY and MISC_SETVALUE_NOTIFY MISC bit settings to update phone
 - 1.5: Provide ability to remote control phone (screen grab and execute button presses) from status screen
-- 
 
 HVAC
 - 1.0: Ensure configuration page only lists installed plugins in dropdown
@@ -90,10 +89,6 @@ Functions:
 
 Thermostat:
 - Add min and max temp settings to be configured (should note to set same as thermostat)
-
-Lighting:
-- Implement page to see lighting status of entire house (should allow off and on status)
-- 
 
 Climate / Weather
 - Fix night time displays in weather icon - shows sunny at 10pm currently

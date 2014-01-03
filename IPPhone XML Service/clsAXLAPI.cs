@@ -364,7 +364,7 @@ namespace HSPI_IPPHONEXML
         }
         */
 
-        public void PushToCiscoPhone(string Device, string DestUrl, int Priority)
+        public void PushToCiscoPhone(string Device, string DestUrl, string DestUri1, int Priority)
         {
             try
             {
@@ -380,6 +380,8 @@ namespace HSPI_IPPHONEXML
                 string ciscoxmlrequest = "";
                 ciscoxmlrequest += "<CiscoIPPhoneExecute>\n";
                 ciscoxmlrequest += "<ExecuteItem Priority=\"" + Priority + "\" URL=\"" + DestUrl + "\"/>\n";
+                if (DestUri1 != "")
+                    ciscoxmlrequest += "<ExecuteItem Priority=\"" + Priority + "\" URL=\"" + DestUri1 + "\"/>\n";
                 ciscoxmlrequest += "</CiscoIPPhoneExecute>\n";
                 ciscoxmlrequest = "XML=" + System.Web.HttpUtility.UrlEncode(ciscoxmlrequest);
 

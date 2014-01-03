@@ -41,313 +41,452 @@ namespace HSPI_IPPHONEXML
             if (MessageText == "")
                 MessageText = "HomeSeer Automation System";
             string Softkeys = m_objApp.ifHSApp.GetINISetting(strINIsection, "Softkeys", "", CFG_FILENAME);
-            string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
-            
+            XmlDocument xmlDoc = new XmlDocument();
+
+            // If screen name is index (which is auto-populated if no screen specified) then force screen type Index
+            if (strDisplayScreen == "index")
+                ScreenType = "Index";
+
             // Compile XML based on screen type
             switch (ScreenType)
             {
                 case "Clock":
-                    xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\" onAppFocusLost=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&amp;param=AppEvent&amp;value=Background\" onAppClosed=\"Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&amp;param=AppEvent&amp;value=Closed\">\n" +
-                    "<LocationX>-1</LocationX>\n" +
-                    "<LocationY>-1</LocationY>\n" +
-                    "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;screen=main</URL>\n" +
-                    "<Prompt>" + MessageText + "</Prompt>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 1</Name>\n" +
-                    "	<URL>Key:KeyPad1</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 2</Name>\n" +
-                    "	<URL>Key:KeyPad2</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 3</Name>\n" +
-                    "	<URL>Key:KeyPad3</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 4</Name>\n" +
-                    "	<URL>Key:KeyPad4</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 5</Name>\n" +
-                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&amp;screen=phone&amp;param=keypad&amp;value=5</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 6</Name>\n" +
-                    "	<URL>Key:KeyPad6</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 7</Name>\n" +
-                    "	<URL>Key:KeyPad7</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 8</Name>\n" +
-                    "	<URL>App:Minimize:0</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 9</Name>\n" +
-                    "	<URL>Key:KeyPad9</URL>\n" +
-                    "</MenuItem>\n";
-                    xml += CustomSoftKeys(Softkeys, 1);
-                    xml += "</CiscoIPPhoneGraphicFileMenu>";
-                    break;
-
-                case "Lighting":
-                    // Get devices from HS and convert to proper class
-                    object deviceObject = m_objApp.ifHSApp.GetDeviceEnumerator();
-                    clsDeviceEnumeration deviceEnum = (clsDeviceEnumeration)deviceObject;
-
-                    // Load elements specific to this screen type
-                    string Location1 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
-                    string Location2 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location2", "", CFG_FILENAME);
-                    string GroupBy = m_objApp.ifHSApp.GetINISetting(strINIsection, "GroupBy", "", CFG_FILENAME);
-                    string[] arrParameters = strParameters.Split('|');
-                    
-                    // Initialize and load items for display into list
-                    List<DeviceClass> deviceList = new List<DeviceClass>();
-                    List<String> groupList = new List <String>();
-
-                    // Make the list for display
-                    while (!deviceEnum.Finished)
                     {
-                        // Get Next DeviceClass item
-                        DeviceClass deviceItem = deviceEnum.GetNext();
+                        // Create XML root object
+                        XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneGraphicFileMenu");
+                        xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
+                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
+                        //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
-                        // Only process if Location field filters match
-                        if (Location1 != "" && deviceItem.location != Location1) ;
-                        else if (Location2 != "" && deviceItem.location2 != Location2) ;
+                        // Add object properties
+                        XmlElement LocationX = xmlDoc.CreateElement("LocationX");
+                        LocationX.InnerText = "-1";
+                        xmlObject.AppendChild(LocationX);
+
+                        XmlElement LocationY = xmlDoc.CreateElement("LocationY");
+                        LocationY.InnerText = "-1";
+                        xmlObject.AppendChild(LocationY);
+
+                        XmlElement PNGurl = xmlDoc.CreateElement("URL");
+                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?response_type=png&screen=main";
+                        xmlObject.AppendChild(PNGurl);
+
+                        XmlElement Prompt = xmlDoc.CreateElement("Prompt");
+                        Prompt.InnerText = MessageText;
+                        xmlObject.AppendChild(Prompt);
+                        
+                        // Add KeyPad input handler
+                        int i = 0;
+                        while (i < 10)
+                        {
+                            XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
+
+                            XmlElement Name = xmlDoc.CreateElement("Name");
+                            Name.InnerText = "KeyPad " + i;
+                            x_MenuItem.AppendChild(Name);
+
+                            XmlElement URL = xmlDoc.CreateElement("URL");
+                            URL.InnerText = "Key:KeyPad" + i;
+                            x_MenuItem.AppendChild(URL);
+
+                            xmlObject.AppendChild(x_MenuItem);
+                            i++;
+                        }
+
+                        // Add Custom SoftKeys
+                        int p = 1;
+                        string[] arrSoftkeys = Softkeys.Split('|');
+                        try
+                        {
+                            foreach (string softkey in arrSoftkeys)
+                            {
+                                string[] arrlistitem = softkey.Split('_');
+
+                                // If URL starts with '?' prepend path to self
+                                if (arrlistitem[1].StartsWith("?"))
+                                    arrlistitem[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx" + arrlistitem[1];
+
+                                // Construct softkey xml
+                                XmlElement x_SoftKeyItem = xmlDoc.CreateElement("SoftKeyItem");
+
+                                XmlElement Name = xmlDoc.CreateElement("Name");
+                                Name.InnerText = arrlistitem[0];
+                                x_SoftKeyItem.AppendChild(Name);
+
+                                XmlElement URL = xmlDoc.CreateElement("URL");
+                                URL.InnerText = arrlistitem[1];
+                                x_SoftKeyItem.AppendChild(URL);
+
+                                XmlElement Position = xmlDoc.CreateElement("Position");
+                                Position.InnerText = p.ToString();
+                                x_SoftKeyItem.AppendChild(Position);
+
+                                xmlObject.AppendChild(x_SoftKeyItem);
+                                p++;
+                            }
+                        }
+                        catch { }
+
+                        return xmlObject.OuterXml;
+                    }
+
+                case "Devices":
+                    {
+                        // Get devices from HS and convert to proper class
+                        object deviceObject = m_objApp.ifHSApp.GetDeviceEnumerator();
+                        clsDeviceEnumeration deviceEnum = (clsDeviceEnumeration)deviceObject;
+
+                        // Load elements specific to this screen type
+                        string Location1 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
+                        string Location2 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location2", "", CFG_FILENAME);
+                        string GroupBy = m_objApp.ifHSApp.GetINISetting(strINIsection, "GroupBy", "", CFG_FILENAME);
+                        string[] arrParameters = strParameters.Split('|');
+
+                        // Create XML root object
+                        XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneMenu");
+                        xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
+                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
+                        //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
+
+                        // If we have a device specified in parameters, display device screen
+                        if (arrParameters.Length > 2)
+                        {
+                            // Get CAPI Controls VB Collection (this requires a Microsoft.VisualBasic.dll reference!)
+                            int devref = Convert.ToInt32(arrParameters[2]);
+                            Microsoft.VisualBasic.Collection col = m_objApp.ifHSApp.CAPIGetControl(devref);
+                            DeviceClass deviceItem = m_objApp.ifHSApp.GetDeviceByRef(devref);
+
+                            // Add object properties
+                            XmlElement Title = xmlDoc.CreateElement("Title");
+                            Title.InnerText = "Control Device " + deviceItem.Name;
+                            xmlObject.AppendChild(Title);
+
+                            XmlElement Prompt = xmlDoc.CreateElement("Prompt");
+                            Prompt.InnerText = "Choose control for device...";
+                            xmlObject.AppendChild(Prompt);
+
+                            // Print each CAPI control as menu item
+                            foreach (CAPIControl cc in col)
+                            {
+                                string t = cc.ControlType.ToString();
+                                string l = cc.Label;
+                                string v, d;
+                                if (cc.ControlValue == null)
+                                    v = "*";
+                                else
+                                    v = cc.ControlValue.ToString();
+                                if (cc.ControlData == null)
+                                    d = "0";
+                                else
+                                    d = cc.ControlData.ToString();
+
+                                if (t == "Status") // Only display item if control type is "Status"
+                                {
+                                    XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
+
+                                    XmlElement Name = xmlDoc.CreateElement("Name");
+                                    Name.InnerText = l;
+                                    x_MenuItem.AppendChild(Name);
+
+                                    XmlElement URL = xmlDoc.CreateElement("URL");
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + t + "&screen=" + strDisplayScreen;
+                                    x_MenuItem.AppendChild(URL);
+
+                                    xmlObject.AppendChild(x_MenuItem);
+                                }
+                            }
+                        }
+
+                        // Otherwise, Make a list of devices or groups to display
                         else
                         {
-                            // Switch based on screen parameters
-                            switch (GroupBy){
-                                case "Loc1":
-                                    if (arrParameters[0] == "")
-                                        if (!groupList.Contains(deviceItem.location))
-                                            groupList.Add(deviceItem.location);
-                                    else if (deviceItem.location.Contains(arrParameters[0]))
-                                        deviceList.Add(deviceItem);
-                                    break;
+                            List<DeviceClass> deviceList = new List<DeviceClass>();
+                            List<String> groupList = new List<String>();
+                            while (!deviceEnum.Finished)
+                            {
+                                // Get Next DeviceClass item
+                                DeviceClass deviceItem = deviceEnum.GetNext();
 
-                                case "Loc2":
-                                    if (arrParameters[0] == "")
-                                        if (!groupList.Contains(deviceItem.location2))
-                                            groupList.Add(deviceItem.location2);
-                                    else if (deviceItem.location2.Contains(arrParameters[0]))
-                                        deviceList.Add(deviceItem);
-                                    break;
-                                
-                                case "Loc12":
-                                    if (arrParameters[0] == "")
-                                        if (!groupList.Contains(deviceItem.location))
-                                            groupList.Add(deviceItem.location);
-                                    else if (arrParameters[1] == "")
-                                        if (!groupList.Contains(deviceItem.location2))
-                                            groupList.Add(deviceItem.location2);
-                                    else if (deviceItem.location.Contains(arrParameters[0]) && deviceItem.location2.Contains(arrParameters[1]))
-                                        deviceList.Add(deviceItem);
-                                    break;
+                                // Only process if Location field filters match
+                                if (Location1 != "" && deviceItem.location != Location1) ;
+                                else if (Location2 != "" && deviceItem.location2 != Location2) ;
+                                else
+                                {
+                                    // Switch based on screen parameters
+                                    switch (GroupBy)
+                                    {
+                                        case "Loc1":
+                                            if (arrParameters[0] == "")
+                                                if (!groupList.Contains(deviceItem.location))
+                                                    groupList.Add(deviceItem.location);
+                                                else if (deviceItem.location.Contains(arrParameters[0]))
+                                                    deviceList.Add(deviceItem);
+                                            break;
 
-                                case "Loc21":
-                                    if (arrParameters[0] == "")
-                                        if (!groupList.Contains(deviceItem.location2))
-                                            groupList.Add(deviceItem.location2);
-                                    else if (arrParameters[1] == "")
-                                        if (!groupList.Contains(deviceItem.location))
-                                            groupList.Add(deviceItem.location);
-                                    else if (deviceItem.location2.Contains(arrParameters[0]) && deviceItem.location.Contains(arrParameters[1]))
-                                        deviceList.Add(deviceItem);
-                                    break;
+                                        case "Loc2":
+                                            if (arrParameters[0] == "")
+                                                if (!groupList.Contains(deviceItem.location2))
+                                                    groupList.Add(deviceItem.location2);
+                                                else if (deviceItem.location2.Contains(arrParameters[0]))
+                                                    deviceList.Add(deviceItem);
+                                            break;
 
-                                default:
-                                    deviceList.Add(deviceItem);
-                                    break;
-                            }                            
+                                        case "Loc12":
+                                            if (arrParameters[0] == "")
+                                                if (!groupList.Contains(deviceItem.location))
+                                                    groupList.Add(deviceItem.location);
+                                                else if (arrParameters[1] == "")
+                                                    if (!groupList.Contains(deviceItem.location2))
+                                                        groupList.Add(deviceItem.location2);
+                                                    else if (deviceItem.location.Contains(arrParameters[0]) && deviceItem.location2.Contains(arrParameters[1]))
+                                                        deviceList.Add(deviceItem);
+                                            break;
+
+                                        case "Loc21":
+                                            if (arrParameters[0] == "")
+                                                if (!groupList.Contains(deviceItem.location2))
+                                                    groupList.Add(deviceItem.location2);
+                                                else if (arrParameters[1] == "")
+                                                    if (!groupList.Contains(deviceItem.location))
+                                                        groupList.Add(deviceItem.location);
+                                                    else if (deviceItem.location2.Contains(arrParameters[0]) && deviceItem.location.Contains(arrParameters[1]))
+                                                        deviceList.Add(deviceItem);
+                                            break;
+
+                                        default:
+                                            deviceList.Add(deviceItem);
+                                            break;
+                                    }
+                                }
+                            }
+
+                            // Add object properties
+                            XmlElement Title = xmlDoc.CreateElement("Title");
+                            Title.InnerText = ScreenTitle;
+                            xmlObject.AppendChild(Title);
+                            
+                            XmlElement x_Prompt = xmlDoc.CreateElement("Prompt");
+                            if (groupList.Count > 0)
+                            {
+                                x_Prompt.InnerText = "Select Group...";
+                                xmlObject.AppendChild(x_Prompt);
+                                foreach (string s in groupList)
+                                {
+                                    XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
+
+                                    XmlElement Name = xmlDoc.CreateElement("Name");
+                                    Name.InnerText = s;
+                                    x_MenuItem.AppendChild(Name);
+
+                                    XmlElement URL = xmlDoc.CreateElement("URL");
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strDisplayScreen + "&param=" + s;
+                                    x_MenuItem.AppendChild(URL);
+
+                                    xmlObject.AppendChild(x_MenuItem);
+                                }
+                            }
+                            else
+                            {
+                                x_Prompt.InnerText = "Select Device to Control...";
+                                //"<SoftKeyItem>\n" +
+                                //"	<Name>Adjust</Name>\n" +
+                                //"	<URL>QueryStringParam:message=1</URL>\n" +
+                                //"	<Position>2</Position>\n" +
+                                //"</SoftKeyItem>\n";
+                                xmlObject.AppendChild(x_Prompt);
+                                foreach (DeviceClass dev in deviceList)
+                                {
+                                    CAPIStatus devStatus = m_objApp.ifHSApp.CAPIGetStatus(dev.@ref);
+                                    XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
+
+                                    XmlElement Name = xmlDoc.CreateElement("Name");
+                                    Name.InnerText = dev.Name + " (" + HttpUtility.HtmlDecode(devStatus.Status) + ")";
+                                    x_MenuItem.AppendChild(Name);
+
+                                    XmlElement URL = xmlDoc.CreateElement("URL");
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strDisplayScreen + "&param=||" + dev.@ref;
+                                    x_MenuItem.AppendChild(URL);
+
+                                    xmlObject.AppendChild(x_MenuItem);
+                                }
+                            }
                         }
+
+                        return xmlObject.OuterXml;
                     }
 
-                    xml = "<CiscoIPPhoneMenu>\n" +
-                        "<Title>HS Functions</Title>\n" +
-                        "<Prompt>Select Function...</Prompt>\n" +
-                        "<SoftKeyItem>\n" +
-                        "	<Name>Select</Name>\n" +
-                        "	<URL>SoftKey:Select</URL>\n" +
-                        "	<Position>1</Position>\n" +
-                        "</SoftKeyItem>\n" +
-                        "<SoftKeyItem>\n" +
-                        "	<Name>Cancel</Name>\n" +
-                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=main</URL>\n" +
-                        "	<Position>3</Position>\n" +
-                        "</SoftKeyItem>\n";
-
-                    if (groupList.Count > 0)
-                    {
-                        foreach (string s in groupList)
-                        {
-                            xml += "<MenuItem>\n" +
-                            "	<Name>" + s + "</Name>\n" +
-                            "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=" + strDisplayScreen + "&amp;param=" + s + "</URL>\n" +
-                            "</MenuItem>\n";
-                        }
-                    }
-                    else
-                    {
-                        foreach (DeviceClass dev in deviceList)
-                        {
-                            xml += "<MenuItem>\n" +
-                                "	<Name>" + dev.Name + "</Name>\n" +
-                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=main&amp;param=event&amp;value=" + dev.@ref + "</URL>\n" +
-                                "</MenuItem>\n";
-                        }
-                    }
-
-                    xml += "</CiscoIPPhoneMenu>";
-                    break;
-                
                 case "Events":
-                    // Get Event Object from HS and convert to proper class
-                    object eventObject = m_objApp.ifHSApp.GetEventEnumerator();
-                    clsEventEnumeration eventEnum = (clsEventEnumeration)eventObject;
-                    
-                    // Define and load elements andspecific to this screen type
-                    string EventGroup = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
-                    
-                    xml = "<CiscoIPPhoneMenu>\n" +
-                        "<Title>HS Functions</Title>\n" +
-                        "<Prompt>Select Function...</Prompt>\n" +
-                        "<SoftKeyItem>\n" +
-                        "	<Name>Select</Name>\n" +
-                        "	<URL>SoftKey:Select</URL>\n" +
-                        "	<Position>1</Position>\n" +
-                        "</SoftKeyItem>\n" +
-                        "<SoftKeyItem>\n" +
-                        "	<Name>Cancel</Name>\n" +
-                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=main</URL>\n" +
-                        "	<Position>3</Position>\n" +
-                        "</SoftKeyItem>\n";
-
-                    while (!eventEnum.Finished)
                     {
+                        // Get Event Object from HS and convert to proper class
+                        object eventObject = m_objApp.ifHSApp.GetEventEnumerator();
+                        clsEventEnumeration eventEnum = (clsEventEnumeration)eventObject;
 
-                        // Get Next EventClass item
-                        EventClass eventItem = eventEnum.GetNext();
-                        // Add Event Name to Array if matches configured EventGroup
-                        if (EventGroup != "" && eventItem.group != EventGroup) ;
-                        else 
+                        // Define and load elements andspecific to this screen type
+                        string EventGroup = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
+
+                        // Create XML root object
+                        XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneMenu");
+                        xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
+                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
+                        //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
+
+                        // Add object properties
+                        XmlElement Title = xmlDoc.CreateElement("Title");
+                        Title.InnerText = ScreenTitle;
+                        xmlObject.AppendChild(Title);
+
+                        XmlElement Prompt = xmlDoc.CreateElement("Prompt");
+                        Prompt.InnerText = MessageText;
+                        xmlObject.AppendChild(Prompt);
+
+                        while (!eventEnum.Finished)
                         {
-                            xml += "<MenuItem>\n" +
-                                "	<Name>" + eventItem.Name + "</Name>\n" +
-                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=action&amp;screen=main&amp;param=event&amp;value=" + eventItem.evref + "</URL>\n" +
-                                "</MenuItem>\n";
+
+                            // Get Next EventClass item
+                            EventClass eventItem = eventEnum.GetNext();
+                            // Add Event Name to Array if matches configured EventGroup
+                            if (EventGroup != "" && eventItem.group != EventGroup) ;
+                            else
+                            {
+                                XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
+
+                                XmlElement Name = xmlDoc.CreateElement("Name");
+                                Name.InnerText = eventItem.Name;
+                                x_MenuItem.AppendChild(Name);
+
+                                XmlElement URL = xmlDoc.CreateElement("URL");
+                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=event|" + eventItem.evref + "&screen=" + strDisplayScreen + "&param=" + strParameters;
+                                x_MenuItem.AppendChild(URL);
+
+                                xmlObject.AppendChild(x_MenuItem);
+                            }
                         }
+
+                        return xmlObject.OuterXml;
                     }
 
-                    xml += "</CiscoIPPhoneMenu>";
-                    break;
+                        /*case "Climate":
+                            string therm_id = "1";
+                            xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml-thermostat\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\">\n" +
+                            "<LocationX>-1</LocationX>\n" +
+                            "<LocationY>-1</LocationY>\n" +
+                            "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&screen=thermostat|" + therm_id + "</URL>\n" +
+                            "<Prompt>" + MessageText + "</Prompt>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 1</Name>\n" +
+                            "	<URL>Key:KeyPad1</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 2</Name>\n" +
+                            "	<URL>Key:KeyPad2</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 3</Name>\n" +
+                            "	<URL>Key:KeyPad3</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 4</Name>\n" +
+                            "	<URL>Key:KeyPad4</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 5</Name>\n" +
+                            "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&screen=phone&param=keypad&value=5</URL>\n" +
+                            "</MenuItem>\n" +
+                                "<MenuItem>\n" +
+                            "	<Name>KeyPad 6</Name>\n" +
+                            "	<URL>Key:KeyPad6</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 7</Name>\n" +
+                            "	<URL>Key:KeyPad7</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 8</Name>\n" +
+                            "	<URL>App:Minimize:0</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<MenuItem>\n" +
+                            "	<Name>KeyPad 9</Name>\n" +
+                            "	<URL>Key:KeyPad9</URL>\n" +
+                            "</MenuItem>\n" +
+                            "<SoftKeyItem>\n" +
+                            "	<Name>Functon</Name>\n" +
+                            "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&screen=functions</URL>\n" +
+                            "	<Position>1</Position>\n" +
+                            "</SoftKeyItem>\n" +
+                            "<SoftKeyItem>\n" +
+                            "	<Name>Climate</Name>\n" +
+                            "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&screen=thermostat|0</URL>\n" +
+                            "	<Position>2</Position>\n" +
+                            "</SoftKeyItem>\n" +
+                            "<SoftKeyItem>\n" +
+                            "	<Name>Phone</Name>\n" +
+                            "	<URL>Init:Services</URL>\n" +
+                            "	<Position>3</Position>\n" +
+                            "</SoftKeyItem>\n";
+                            xml += CustomSoftKeys(Softkeys, 4);
+                            xml += "</CiscoIPPhoneGraphicFileMenu>";
+                            break;
+                         */
 
-                case "Climate":
-                    string therm_id = "1";
-                    xml = "<CiscoIPPhoneGraphicFileMenu appId=\"BCSTech/ipphonexml-thermostat\" onAppFocusGained=\"http://" + ipaddr + "/ipphonexml.aspx\">\n" +
-                    "<LocationX>-1</LocationX>\n" +
-                    "<LocationY>-1</LocationY>\n" +
-                    "<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=png&amp;screen=thermostat|" + therm_id + "</URL>\n" +
-                    "<Prompt>" + MessageText + "</Prompt>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 1</Name>\n" +
-                    "	<URL>Key:KeyPad1</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 2</Name>\n" +
-                    "	<URL>Key:KeyPad2</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 3</Name>\n" +
-                    "	<URL>Key:KeyPad3</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 4</Name>\n" +
-                    "	<URL>Key:KeyPad4</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 5</Name>\n" +
-                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=execute&amp;screen=phone&amp;param=keypad&amp;value=5</URL>\n" +
-                    "</MenuItem>\n" +
-                        "<MenuItem>\n" +
-                    "	<Name>KeyPad 6</Name>\n" +
-                    "	<URL>Key:KeyPad6</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 7</Name>\n" +
-                    "	<URL>Key:KeyPad7</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 8</Name>\n" +
-                    "	<URL>App:Minimize:0</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<MenuItem>\n" +
-                    "	<Name>KeyPad 9</Name>\n" +
-                    "	<URL>Key:KeyPad9</URL>\n" +
-                    "</MenuItem>\n" +
-                    "<SoftKeyItem>\n" +
-                    "	<Name>Functon</Name>\n" +
-                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=functions</URL>\n" +
-                    "	<Position>1</Position>\n" +
-                    "</SoftKeyItem>\n" +
-                    "<SoftKeyItem>\n" +
-                    "	<Name>Climate</Name>\n" +
-                    "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=thermostat|0</URL>\n" +
-                    "	<Position>2</Position>\n" +
-                    "</SoftKeyItem>\n" +
-                    "<SoftKeyItem>\n" +
-                    "	<Name>Phone</Name>\n" +
-                    "	<URL>Init:Services</URL>\n" +
-                    "	<Position>3</Position>\n" +
-                    "</SoftKeyItem>\n";
-                    xml += CustomSoftKeys(Softkeys, 4);
-                    xml += "</CiscoIPPhoneGraphicFileMenu>";
-                    break;
-                    
                 case "Index":
-                    // Get list of screens 
-                    string strScreens = m_objApp.ifHSApp.GetINISection("screen-Index", CFG_FILENAME);
-                    string[] arrScreens = strScreens.Split('\0');
-                    xml = "<CiscoIPPhoneMenu>\n" +
-                        "<Title>Main Menu</Title>\n" +
-                        "<Prompt>HomeSeer Automation System</Prompt>\n" +
-                        "<SoftKeyItem>\n" +
-                        "	<Name>Select</Name>\n" +
-                        "	<URL>SoftKey:Select</URL>\n" +
-                        "	<Position>1</Position>\n" +
-                        "</SoftKeyItem>\n" +
-                        "<SoftKeyItem>\n" +
-                        "	<Name>Cancel</Name>\n" +
-                        "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=main</URL>\n" +
-                        "	<Position>3</Position>\n" +
-                        "</SoftKeyItem>\n";
-
-                    foreach (string s in arrScreens)
                     {
-                        xml += "<MenuItem>\n" +
-                                "	<Name>" + s + "</Name>\n" +
-                                "	<URL>http://" + ipaddr + "/ipphonexml.aspx?response_type=xml&amp;screen=" + s + "</URL>\n" +
-                                "</MenuItem>\n";
-                    }
+                        // Get list of screens 
+                        string strScreens = m_objApp.ifHSApp.GetINISection("screens", CFG_FILENAME);
+                        string[] arrScreens = strScreens.Split('\0');
 
-                    xml += "</CiscoIPPhoneMenu>";
-                    break;
+                        // Create XML root object
+                        XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneMenu");
+                        xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
+                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
+                        //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
+
+                        // Add object properties
+                        XmlElement Title = xmlDoc.CreateElement("Title");
+                        Title.InnerText = "HomeSeer Automation System";
+                        xmlObject.AppendChild(Title);
+
+                        XmlElement Prompt = xmlDoc.CreateElement("Prompt");
+                        Prompt.InnerText = "Select Screen...";
+                        xmlObject.AppendChild(Prompt);
+
+                        // Add a menu item for each screen
+                        foreach (string strScreen in arrScreens)
+                        {
+                            string[] arrScreenItem = strScreen.Split('=');
+                            XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
+
+                            XmlElement Name = xmlDoc.CreateElement("Name");
+                            Name.InnerText = arrScreenItem[1];
+                            x_MenuItem.AppendChild(Name);
+
+                            XmlElement URL = xmlDoc.CreateElement("URL");
+                            URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + arrScreenItem[0];
+                            x_MenuItem.AppendChild(URL);
+
+                            xmlObject.AppendChild(x_MenuItem);
+                        }
+
+                        return xmlObject.OuterXml;
+                    }
 
                 default:
-                    xml = "<CiscoIPPhoneText>\n" +
-                    "<Title>ERROR!</Title>\n" +
-                    "<Prompt>Press Exit to continue...</Prompt>\n" +
-                    "<Text>Unable to locate screen! Please check configuration</Text>\n" +
-                    "</CiscoIPPhoneText>";
-                    break;
+                    {
+                        // Return raw XML string
+                        return "<CiscoIPPhoneText appId=\"BCSTech/ipphonexml\">\n" +
+                            "<Title>ERROR!</Title>\n" +
+                            "<Prompt>Press Exit to continue...</Prompt>\n" +
+                            "<Text>Unable to locate screen! Please check configuration</Text>\n" +
+                            "</CiscoIPPhoneText>";
+                    }
             }
-            return xml;
         }
 
-        public string WriteScreenExecute(string param, string value, string displayPage)
+        public string PushExecute(string param, string displayPage)
         {
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
@@ -366,7 +505,7 @@ namespace HSPI_IPPHONEXML
             return xml;
         }
 
-        public string CustomAlert(string alert_text, string alert_expire)
+        public string CustomAlert(string alert_text)
         {
             /* CustomAlert() receives a parameter alert_text to be used to display a standard text
              * message on the IP Phone screen with only a close button.  In the future, implement
@@ -390,31 +529,42 @@ namespace HSPI_IPPHONEXML
         
         #region "  Private Methods  "
 
-        private string CustomSoftKeys(string softkeys, int position)
+        private XmlDocument CustomSoftKeys(string strSoftKeys, int position)
         {
-            string xml = "";
-            string[] arrSoftkeys = softkeys.Split('|');
+            XmlDocument SoftKeys = new XmlDocument();
+            XmlElement sk_root = SoftKeys.CreateElement("root");
+            string[] arrSoftkeys = strSoftKeys.Split('|');
             try
             {
                 foreach (string softkey in arrSoftkeys)
                 {
-                    string[] arrlistitem = softkey.Split('+');
+                    string[] arrlistitem = softkey.Split('_');
                     
                     // If URL starts with '?' prepend path to self
                     if (arrlistitem[1].StartsWith("?"))
                         arrlistitem[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx" + arrlistitem[1];
 
                     // Construct softkey xml
-                    xml += "<SoftKeyItem>\n" +
-                    "	<Name>" + arrlistitem[0] + "</Name>\n" +
-                    "	<URL>" + arrlistitem[1] + "</URL>\n" +
-                    "	<Position>" + position + "</Position>\n" +
-                    "</SoftKeyItem>\n";
+                    XmlElement x_SoftKeyItem = SoftKeys.CreateElement("SoftKeyItem");
+
+                    XmlElement Name = SoftKeys.CreateElement("Name");
+                    Name.InnerText = arrlistitem[0];
+                    x_SoftKeyItem.AppendChild(Name);
+
+                    XmlElement URL = SoftKeys.CreateElement("URL");
+                    URL.InnerText = arrlistitem[1];
+                    x_SoftKeyItem.AppendChild(URL);
+
+                    XmlElement Position = SoftKeys.CreateElement("Position");
+                    URL.InnerText = position.ToString();
+                    x_SoftKeyItem.AppendChild(URL);
+
+                    sk_root.AppendChild(x_SoftKeyItem);
                     position++;
                 }
             }
             catch { }
-            return xml;
+            return SoftKeys;
         }
         
         #endregion
