@@ -44,9 +44,11 @@ namespace HSPI_IPPHONEXML
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
             XmlDocument xmlDoc = new XmlDocument();
 
-            // If screen name is index (which is auto-populated if no screen specified) then force screen type Index
+            // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
             if (strDisplayScreen == "index")
                 ScreenType = "Index";
+            if (strDisplayScreen == "^customalert")
+                ScreenType = "CustomAlert";
 
             // Compile XML based on screen type
             switch (ScreenType)
@@ -474,6 +476,18 @@ namespace HSPI_IPPHONEXML
                         return xmlObject.OuterXml;
                     }
 
+                case "CustomAlert":
+                    {
+                        /* CustomAlert() receives a parameter alert_text to be used to display a standard text
+                         * message on the IP Phone screen with only a close button.  In the future, implement
+                         * parameters to set the timeout before automatic closure, and possibly priority*/
+                        return "<CiscoIPPhoneText appId=\"BCSTech/ipphonexml\">\n" +
+                            "<Title>HomeSeer Alert!</Title>\n" +
+                            "<Prompt>HomeSeer Event Triggered Alert</Prompt>\n" +
+                            "<Text>" + strParameters + "</Text>\n" +
+                            "</CiscoIPPhoneText>";
+                    }
+
                 default:
                     {
                         // Return raw XML string
@@ -500,25 +514,6 @@ namespace HSPI_IPPHONEXML
                     break;
             }
             xml += "</CiscoIPPhoneExecute>\n";
-
-            // Return XML string
-            return xml;
-        }
-
-        public string CustomAlert(string alert_text)
-        {
-            /* CustomAlert() receives a parameter alert_text to be used to display a standard text
-             * message on the IP Phone screen with only a close button.  In the future, implement
-             * parameters to set the timeout before automatic closure, and possibly priority*/
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsWriteXML.WriteScreenMain: Writing XML Data for Home Screen");
-            string xml = "";
-            string ipaddr = m_objApp.ifHSApp.GetIPAddress();
-
-            xml = "<CiscoIPPhoneText appId=\"BCSTech/ipphonexml\">\n" +
-                "<Title>HomeSeer Alert!</Title>\n" +
-                "<Prompt>HomeSeer Event Triggered Alert</Prompt>\n" +
-                "<Text>" + alert_text + "</Text>\n" +
-                "</CiscoIPPhoneText>";
 
             // Return XML string
             return xml;

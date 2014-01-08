@@ -1178,22 +1178,22 @@ namespace HSPI_IPPHONEXML
         }
         */
 
-        public clsPhoneDevice CreatePhone(string sDevName)
+        public clsPhoneDevice CreatePhone(string sDevName, string sIOMisc)
         {
             /* This function is called when adding device from the IPPX HS web configuration page */
+            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp.CreatePhone: Creating Phone (" +
+                sDevName + ":" +
+                sIOMisc + ")");
+
             clsPhoneDevice objPhone;
 
             objPhone = new clsPhoneDevice();
             objPhone.Phone = sDevName;
             objPhone.PhoneDeviceNum = NumberOfPhones;
-            objPhone.AttachHomeseerPhoneDevice();
+            objPhone.CreateHomeseerPhoneDevice(sIOMisc);
 
-            //	Add the Phone from the list
+            // Add the Phone from the list
             m_objPhoneList.Add(objPhone);
-
-            TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsIPPhoneXMLApp.CreatePhone: Creating Phone (" +
-                sDevName + ":" +
-                objPhone.Name + ")");
 
             return objPhone;
         }

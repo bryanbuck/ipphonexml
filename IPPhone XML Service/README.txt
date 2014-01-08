@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5115.38582 (SVN) ~~~
+ ~~~ Current Beta is 0.9.51xx.xxxxx (xx) ~~~
 
 
 Requirements
@@ -17,19 +17,18 @@ Requirements
 	
 New in this release
 -------------------
-- IMPORTANT: Event action definitions were updated, and any IPPX event actions will need to be re-configured
-- Enabled Devices screen type to load all devices, and include grouping and filtering capabilities
-- Devices screen can now control any device using standard lighting capabilities through HS CAPI
-- Updated PushToCiscoPhone functions to allow multiple simultaneous execute items
-- Re-worked how paramters are sent through ipphonexml.aspx to be the same for all functions
-- Resolved numerous issues form the TODO file, plus numerous cosmetic improvements
-- Under the hood: re-named many functions for better code clarity
-- Under the hood: converted XML-building functions to use XmlDocument objects
+- IMPORTANT: As of version 0.9.5115, event actions using IPPX that exsited prior to this release may need to be re-configured
+- Resolved bug when adding phones from a CME phone system where the ephone ID was used instead of the SEP device name
+- Resolved issue with Custom Alert event action not working properly due to invalid URL formatting
+- Fixed problem with defined screen refresh / expirations, re-added URL-based refresh parameters for push functions in ipphonexml.aspx
+- Added ability to play an audio alert within event action type "Custom Alert", tone filename must be manually specified
+- Added a drop list of screens that can be pushed from event action type "Push Screen" instead of free text input
+- Reworked device creation functions: fixed name on create issue, added control buttons to new devices, removed unnecessary functions
+- Removed redundant and non-functional "Status" page in IPPhoneXML Config HS screens, use Device Management
 
 
 Known Issues
 ------------
-- The Plugin Configuration - Status screen does not display devices, use "Device Management" screen instead
 - The "Backlight Functions" options within plugin are currently non-functional
 - Automatic link handling assumes HTTP port 80, ipphonexml.aspx may not work properly if using HTTPS
 - Climate screen type is currently non-functional
@@ -45,6 +44,16 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5115.38582 (2014-01-02)
+- IMPORTANT: Event action definitions were updated, and any IPPX event actions will need to be re-configured
+- Enabled Devices screen type to load all devices, and include grouping and filtering capabilities
+- Devices screen can now control any device using standard lighting capabilities through HS CAPI
+- Updated PushToCiscoPhone functions to allow multiple simultaneous execute items
+- Re-worked how paramters are sent through ipphonexml.aspx to be the same for all functions
+- Resolved numerous issues form the TODO file, plus numerous cosmetic improvements
+- Under the hood: re-named many functions for better code clarity
+- Under the hood: converted XML-building functions to use XmlDocument objects
+
 0.9.5097.38489 (2013-12-16)
 - Completely new and more flexibile screens management! Manage through "Configure Screens"
 - Re-worked WriteXML functions to work with new screen management model

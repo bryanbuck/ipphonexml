@@ -34,7 +34,7 @@ namespace HSPI_IPPHONEXML
                 param = lnk.Split('?')[1];
             else
             {
-                p.Append(BuildStatusPage());
+                p.Append(BuildSetupPage());
                 return p.ToString();
             }
             string[] sList = param.Split('&');
@@ -59,29 +59,25 @@ namespace HSPI_IPPHONEXML
                 switch (pg)
                 {
                     case "1":
-                        p.Append(BuildStatusPage());
-                        break;
-
-                    case "2":
                         p.Append(BuildSetupPage());
                         break;
 
-                    case "3":
+                    case "2":
                         p.Append(BuildDevicesPage());
                         break;
 
-                    case "4":
+                    case "3":
                         p.Append(BuildScreensPage());
                         break;
 
-                    case "5":
+                    case "4":
                         string screen;
                         dctParams.TryGetValue("screen", out screen);
                         p.Append(BuildScreenDetailPage(screen));
                         break;
 
                     default:
-                        p.Append(BuildStatusPage());
+                        p.Append(BuildSetupPage());
                         break;
                 }
                 return p.ToString();
@@ -90,68 +86,18 @@ namespace HSPI_IPPHONEXML
             {
                 m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GenPage: page parameter not found!");
                 p.Append("<b><font color\"red\">ERROR! Page parameter not provided</font></b>");
-                p.Append(BuildStatusPage());
+                p.Append(BuildSetupPage());
                 return p.ToString();
             }
         }
 
-        public string BuildStatusPage()
-        {
-            StringBuilder p = new StringBuilder();
-            
-            p.Append("<form method=\"post\" s=\"form1\">");
-
-            // Build the table that shows the configuration of each thermostat and provides controls to operate the stat
-            // The items and controls displayed are determined by what options are set in the status device object
-
-            p.Append("<table border=\"1\" cellspacing = \"0\" cellpadding = \"5\">\n<tr>\n");
-            p.Append("<tr><td class=\"tableheader\" colspan=\"18\">IP&nbsp;Phone&nbsp;Status</td></tr>");
-            p.Append("<td class=\"tablecolumn\">Device</td>\n");
-            p.Append("<td class=\"tablecolumn\">Homeseer<br>Device</td>\n");
-            p.Append("<td class=\"tablecolumn\">Description</td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>Model</td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>Extensions</td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>IP&nbsp;Address</td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>Status</td>\n");
-            p.Append("</tr>");
-
-            // Let each phone object build its own row in the table
-            foreach (clsPhoneDevice phone in m_objApp.Phones)
-            {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.BuildStatusPage: calling clsPhoneDevice.BuildPhoneString for phone " + phone.Phone);
-                p.Append(phone.BuildPhoneString());
-            }
-
-            p.Append("</table>");
-
-            // Configure the hidden data values
-
-            p.Append("<input type=\"hidden\" s=\"ref_page\" value=\"" + link + "\">\n");
-            p.Append("<input type=\"hidden\" s=\"special_info\" value=\"3\">\n");
-            p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
-            p.Append("<input type=\"hidden\" s=\"Thermostat\" value=\"\">\n");
-            p.Append("</form>\n");
-
-            // Functions used by the web page to add, delete and update thermostats
-
-            // Script
-            p.Append("<script language=\"JavaScript\">\n");
-            p.Append("function Action(thermo, doaction) {\n");
-            p.Append("document.form1.action.value = doaction;\n");
-            p.Append("document.form1.Thermostat.value = thermo;\n");
-            p.Append("document.form1.submit();\n");
-            p.Append("}\n");
-            p.Append("</script>\n");
-
-            return p.ToString();
-        }
         public string BuildSetupPage()
         {
             StringBuilder p = new StringBuilder();
             p.Append("<form method=\"post\" s=\"form1\">");
 
             // Get configuration data from HS
-            string cfg_loglevel = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_VERBOSE, clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_loglevel = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_WARNING, clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting("global", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_sDateFormat = m_objApp.ifHSApp.GetINISetting("global", "DateFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("phonesystem0", "hosttype", "", "hspi_ipphonexml.ini");
@@ -180,11 +126,11 @@ namespace HSPI_IPPHONEXML
                 if (axltest > 0)
                     strPhoneSystemTest = "<font color=\"green\"><b>Connected to phone system! " + axltest.ToString() + " devices found</b></font>";
                 else
-                    strPhoneSystemTest = "<font color=\"orange\"><b>Connection succeeded, but no devices found. Have phones been provisioned in phone system?</b></font>";
+                    strPhoneSystemTest = "<font color=\"orange\"><b>Connection succeeded, but no devices found.<br>Have phones been provisioned in phone system?</b></font>";
             }
             catch
             {
-                strPhoneSystemTest = "<font color=\"red\"><b>Connection failed! Check username and password, and that the user has sufficient privileges in the phone system</b></font>";
+                strPhoneSystemTest = "<font color=\"red\"><b>Connection failed! Check username and password, and<br>that the user has sufficient privileges in the phone system</b></font>";
             }
 
             // If no units exist, provide a button to add a unit and then return
@@ -419,7 +365,10 @@ namespace HSPI_IPPHONEXML
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Description + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.DevType + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.IPAddress + "</td>\n");
-                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Status + "</td>\n");
+                    if (phoneDetail.Status != "" && phoneDetail.Status != null)
+                        p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + phoneDetail.Status + "</td>\n");
+                    else
+                        p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">Unknown</td>\n");
                     p.Append("</tr>");
                     i++;  // Increment i for formatting
                 }
@@ -501,7 +450,7 @@ namespace HSPI_IPPHONEXML
                     string[] screenSplit = screen.Split('=');
                     string type = m_objApp.ifHSApp.GetINISetting("screen-" + screenSplit[0], "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
                     p.Append("<tr>");
-                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=5&screen=" + screenSplit[0] + "\">" + screenSplit[0] + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=4&screen=" + screenSplit[0] + "\">" + screenSplit[0] + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + screenSplit[1] + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + type + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + screenSplit[0] + "</td>\n");
@@ -519,7 +468,7 @@ namespace HSPI_IPPHONEXML
 
             // Configure the hidden data values
             //p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
-            p.Append("<input type=\"hidden\" name=\"page\" value=\"5\">\n");
+            p.Append("<input type=\"hidden\" name=\"page\" value=\"4\">\n");
             p.Append("<input type=\"hidden\" name=\"screen\" value=\"\"> \n");
             p.Append("<input type=\"hidden\" s=\"special_info\" value=\"3\">\n");
             p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Add New\" s=\"Submit\"></p>\n");
@@ -564,7 +513,7 @@ namespace HSPI_IPPHONEXML
             string cfg_sSoftkeys = "";
 
             // Get configuration data from HS if screen exists, or populate default values if new
-            if (screen != "")
+            if (screen != "" && screen != null)
             {
                 cfg_sScreenTitle = m_objApp.ifHSApp.GetINISetting("screens", screen, "", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sScreenType = m_objApp.ifHSApp.GetINISetting(section, "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
@@ -651,13 +600,13 @@ namespace HSPI_IPPHONEXML
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>General</td></tr>\n");
 
             p.Append("<tr><td class=\"tableroweven\">Screen Name:</td>\n");
-            if (screen == "")
+            if (screen == "" && screen != null)
                 p.Append("<td class=\"tableroweven\"><input name=\"NewScreenName\" type=\"text\" maxlength=\"30\"></td>\n");
             else
                 p.Append("<td class=\"tableroweven\">" + screen + "</td>\n");
 
             p.Append("<td class=\"tableroweven\">Screen Type:</td>\n");
-            if (screen == "")
+            if (screen == "" && screen != null)
             {
                 p.Append("<td class=\"tableroweven\"><select name=\"ScreenType\">\n");
                 p.Append("<option value=\"Climate\" " + (cfg_sScreenType == "Climate" ? "selected" : "") + ">Climate</option>");
@@ -711,7 +660,7 @@ namespace HSPI_IPPHONEXML
                 foreach (string listitem in arrScreens)
                 {
                     string[] arrlistitem = listitem.Split('=');
-                    p.Append("<option value=\"?=screen" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
+                    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
                 }
             
             }
@@ -899,18 +848,15 @@ namespace HSPI_IPPHONEXML
                 switch (pg)
                 {
                     case "1":
-                        PutStatusPage(dctParams);
-                        break;
-                    case "2":
                         PutSetupPage(dctParams);
                         break;
-                    case "3":
+                    case "2":
                         PutDevicesPage(dctParams);
                         break;
-                    case "4":
+                    case "3":
                         PutScreensPage(dctParams);
                         break;
-                    case "5":
+                    case "4":
                         PutScreenDetailPage(dctParams);
                         break;
                     default:
@@ -920,15 +866,10 @@ namespace HSPI_IPPHONEXML
             }
             else
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PagePut: page parameter not found!");
+                PutSetupPage(dctParams);
             }
         }
 
-        public void PutStatusPage(Dictionary<string, string> dctParams)
-        {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::PutStatusPage (" + dctParams.ToString() + ")");
-
-        }
         public void PutSetupPage(Dictionary<string, string> dctParams)
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutSetupPage(" + dctParams.ToString() + ")");
@@ -956,22 +897,26 @@ namespace HSPI_IPPHONEXML
             // Create devices in HS that were checked by user
             foreach (KeyValuePair<string, string> kvp in dctParams)
             {
+                // Only process this kvp if it is a device identifier
                 if (kvp.Key.StartsWith("device"))
                 {
-                    string newname;
+                    string devName = kvp.Value;
                     foreach (KeyValuePair<string, string> kvp2 in dctParams)
                     {
                         if (kvp2.Key.StartsWith("name") && kvp2.Key.EndsWith(kvp.Value))
-                            newname = kvp2.Value;
+                            devName = kvp2.Value;
                     }
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: Executing CreatePhone(" + kvp.Value + ")");
+
+                    // If device friendly name is empty (not provided), set to IOMisc value
+                    if (devName == "")
+                        devName = kvp.Value;
+
+                    // Cleanup spaces being converted to + char
+                    devName = devName.Replace("+", " ");
+
                     // Do add phone
-                    m_objApp.CreatePhone(kvp.Value);
-                }
-                else
-                {
-                    // KKey in kvp does not contain "device"
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: KeyValuePair \"" + kvp.Key + "=>" + kvp.Value + "\" ignored.");
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: Executing CreatePhone(" + kvp.Value + ")");
+                    m_objApp.CreatePhone(devName, kvp.Value);
                 }
             }
             // Redraw requesting page
@@ -1047,10 +992,9 @@ namespace HSPI_IPPHONEXML
             StringBuilder p = new StringBuilder();
 
             p.Append(@"<p>");
-            p.Append(@"<A href=""/" + link + @"?page=1"">Status</A>");
-            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=2"">System Setup</A>");
-            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=3"">Device Management</A>");
-            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=4"">Configure Screens</A>");
+            p.Append(@"<A href=""/" + link + @"?page=1"">System Setup</A>");
+            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=2"">Device Management</A>");
+            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=3"">Configure Screens</A>");
             p.Append(@"</p>");
 
             return p.ToString();

@@ -1,7 +1,6 @@
 ﻿*******************
 * BUGS and ISSUES *
 *******************
-- 0.9: Event actions are broken as of last SVN version, use Beta from downloads page if using Event Actions!
 - 0.9: Add phone function in Device Management - set friendly name does not work, unique house+device codes are not created
 - 0.9: Delete option to remove screens does not exist, screens must be removed from the ini file directly if no longer needed
 - 0.9: When data is not available (ie: unable to get weather data), screen shows blank as graphic generation halts before outputting PNG - show error or ?? instead
@@ -46,6 +45,7 @@ Screens / Display config
 - 1.0: Rollover for display elements shows what it is - contextual help
 - 1.1: Creating a new screen with the same name as existing will over-write existing screen. Check for existing when submitting new
 - 1.1: Screens page allows separate configuration per device - restrict pages to certain devices, or dedicate to a device
+- 1.1: Possibly related to above: checkbox on screen definition for devices screen - "Only show devices with same location as the requesting device"
 - 1.1: Add ability to restrict access to only devices that exist in homeseer (call it guest access?)
 - 1.2: Provide theme settings to allow differing views based on user preference (screen layout)
 

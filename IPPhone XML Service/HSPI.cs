@@ -314,12 +314,23 @@ namespace HSPI_IPPHONEXML
                         sbAUI.Append("30 min" + (Char)5 + "1800\t");
                         sbAUI.Append("45 min" + (Char)5 + "2700\t");
                         sbAUI.Append("60 min" + (Char)5 + "3600\t");
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Alert tone:\t");
                         break;
 
                     case "Push Screen":
                         sbAUI.Append("\r\t\t");
-                        sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
-                        sbAUI.Append("File Name:\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Screen:\t");
+
+                        // Get INI section "screens" and list for event action drop list
+                        string[] arrScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME).Split('\0');
+                        foreach (string screen in arrScreens)
+                        {
+                            string[] screenSplit = screen.Split('=');
+                            sbAUI.Append(screenSplit[1] + " (" + screenSplit[0] + ")" + (Char)5 + screenSplit[0] + "\t");
+                        }
                         break;
 
                     default:
@@ -522,7 +533,7 @@ namespace HSPI_IPPHONEXML
                 case "Push Custom Alert":
                     //clsDrawScreen screen = new clsDrawScreen();
                     //screen.DrawScreenMain();
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?response_type=execute&amp;screen=CustomAlert&amp;param1=" + param1 + "&amp;refresh_cmd=close&amp;refresh_in=" + param2, param3, 0);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=^customalert&amp;param=" + param1 + "&amp;refresh=" + param2 + ",Key:Exit", "Play:" + param3, 0);
                     break;
 
                 case "Speak Message":
@@ -641,7 +652,7 @@ namespace HSPI_IPPHONEXML
             switch (ScreenType)
             {
                 case "Clock":
-                    // Set screen to refresh on the next minute tick
+                    // Set screen to refresh on the next minute tick, does not support user defined refresh
                     int intRefresh = Convert.ToInt32((TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1);
                     refresh[0] = intRefresh.ToString();
                     break;
@@ -659,13 +670,14 @@ namespace HSPI_IPPHONEXML
                     {
                         refresh[0] = "0";
                     }
-                    // Unlike a web browser, the Cisco XML browser requires a full URL
-                    if (ExpireDest.StartsWith("?"))
-                        refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx" + ExpireDest;
-                    else if (ExpireDest == "^referer")
+                    // Check for internal refresh actions first
+                    if (ExpireDest == "^referer")
                         refresh[1] = referer;
                     else if (ExpireDest == "^close")
                         refresh[1] = "Init:Services";
+                    else
+                        // Not internal URI, send screen to load
+                        refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + ExpireDest;
                     break;
             }
 

@@ -144,7 +144,7 @@ namespace HSPI_IPPHONEXML
             // Get XML Document for processing
             try
             {
-                string xmldata = CME_AXLgetDeviceRequest("allTag");
+                string xmldata = CME_AXLgetDeviceRequest("all");
                 xmldoc.LoadXml(xmldata);
             }
             catch (Exception e)
@@ -219,10 +219,10 @@ namespace HSPI_IPPHONEXML
                         m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Configured host type is CME");
 
                         // Get XML Document for processing
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Calling CME_AXLgetDeviceRequest(\"allTag\")...");
-                        string xmldata = CME_AXLgetDeviceRequest("allTag");
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Calling CME_AXLgetDeviceRequest(\"all\")...");
+                        string xmldata = CME_AXLgetDeviceRequest("all");
                         xmlDoc.LoadXml(xmldata);
-                        axltagname = "ISDevID";
+                        axltagname = "ISDevName";
                                                 
                     }
                     break;
@@ -331,7 +331,7 @@ namespace HSPI_IPPHONEXML
             {
                 case "CME":
                     // Get XML Document for processing
-                    xmldata = CME_AXLgetDeviceRequest("allTag");
+                    xmldata = CME_AXLgetDeviceRequest("all");
                     xmlDoc.LoadXml(xmldata);
                     break;
 
@@ -541,10 +541,10 @@ namespace HSPI_IPPHONEXML
             //soaprequest += "<axl >\n";
             soaprequest += "<request xsi:type=\"ISgetDevice\">\n";
             soaprequest += "<ISgetDevice>\n";
-            if (query == "allTag")
-                soaprequest += "<ISDevName>allTag</ISDevName>\n";
+            if (query == "all")
+                soaprequest += "<ISDevName>all</ISDevName>\n";
             else
-                soaprequest += "<ISDevID>" + query + "</ISDevID>\n";
+                soaprequest += "<ISDevName>" + query + "</ISDevName>\n";
             soaprequest += "</ISgetDevice>\n";
             soaprequest += "</request>\n";
             //soaprequest += "</axl>\n";

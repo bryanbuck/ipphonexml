@@ -67,8 +67,9 @@ namespace HSPI_IPPHONEXML
         // (default is 0 or not to notify)
         public const int MISC_SETVALUE_NOTIFY = 0x8000; // if set, SetDeviceValue calls plugin SetIO 
         // (default is 0 or to not notify)
-        public const int MISC_NO_STATUS_TRIG = 0x20000;// if set, the device will not appear in the device status
+        public const int MISC_NO_STATUS_TRIG = 0x20000; // if set, the device will not appear in the device status
         // change trigger list or the device conditions list.
+        public const int MISC_CONTROL_POPUP = 0x100000; // The controls for this device should appear in a popup window on the device utility page.
 
         // Device IOTYPE property bit settings
         public const int IOTYPE_INPUT = 0;

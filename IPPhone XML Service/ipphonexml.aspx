@@ -23,7 +23,7 @@ End Try
 
 
 ' ### DECLARATIONS ###
-Dim web_version As String = "0.9.7.2"
+Dim web_version As String = "0.9.7.3"
 Dim server_addr As String = hs.GetIPAddress
 Dim source_addr As String = Request.ServerVariables("REMOTE_ADDR")
 Dim referer As String = Request.ServerVariables("HTTP_REFERER")
@@ -32,6 +32,7 @@ Dim action As String = Request.QueryString("action")
 Dim screen As String = Request.QueryString("screen")
 Dim param As String = Request.QueryString("param")
 Dim value As String = Request.QueryString("value")
+Dim refresh As String = Request.QueryString("refresh")
 
 
 ' ### SUBMIT ACTION ###
@@ -42,11 +43,16 @@ End IF
 
 
 ' ### REFRESH PARAMETERS ###
-' Get refresh parameters from plugin, and add to HTTP headers
-If screen IsNot Nothing And screen IsNot "" Then
-	Dim refresh() As String = ippx.GetRefresh(screen,referer)
-	If refresh(0) > "0" And refresh(0) <= "9999" Then
-		Response.AddHeader ("Refresh", refresh(0) + ";URL=" + refresh(1))
+' Get refresh parameters either from URL or from plugin, and add to HTTP headers
+If refresh IsNot Nothing Then
+	Dim refresh_arr() As String = Split(refresh, ",")
+	If refresh_arr(0) > "0" And refresh_arr(0) <= "9999" Then
+		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
+	End If
+ElseIf screen IsNot Nothing And screen IsNot "" Then
+	Dim refresh_arr() As String = ippx.GetRefresh(screen,referer)
+	If refresh_arr(0) > "0" And refresh_arr(0) <= "9999" Then
+		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
 	End If
 End If
 

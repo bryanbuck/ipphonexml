@@ -188,34 +188,12 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        //public float OutdoorTemp
-        //{
-        //    get
-        //    {
-        //        return m_fOutdoorTemperature;
-        //    }
-        //    set
-        //    {
-        //        m_fOutdoorTemperature = value;
-        //    }
-        //}
-        //public float CurrentTemp
-        //{
-        //    get
-        //    {
-        //        return m_fCurrentTemperature;
-        //    }
-        //    set
-        //    {
-        //        m_fCurrentTemperature = value;
-        //        SetPhoneDeviceStatus(value.ToString("00"));
-        //    }
-        //}
-
         #endregion
 
         #region "  Public Methods  "
-        public bool AttachHomeseerPhoneDevice()
+
+        /* OBSOLETE: This was only being used during creation of new devices, directly acccessing CreateHomeseerPhoneDevice now instead
+        public bool AttachHomeseerPhoneDevice(string sFriendlyName)
         {
             DeviceClass dev = FindHomeseerPhoneDevice();
             if (dev != null)
@@ -230,7 +208,8 @@ namespace HSPI_IPPHONEXML
                 return false;
             }
         }
-
+        */
+        
         public void AttachDevice(DeviceClass dev)
         {
             m_objAttachedDevice = dev;
@@ -249,6 +228,33 @@ namespace HSPI_IPPHONEXML
             m_bDeviceAttached = false;
             m_objApp.FreeDevCode(Convert.ToInt32(m_objAttachedDevice.dc));
             m_objAttachedDevice = null;
+        }
+
+        public bool CreateHomeseerPhoneDevice(string sIOMisc)
+        {
+            DeviceClass dev;
+
+            //  Create the device
+            dev = m_objApp.ifHSApp.NewDeviceEx(m_sPhoneName);
+
+            //  set all the relevant information
+            dev.hc = m_objApp.HouseCode;
+            dev.dc = Convert.ToString(m_objApp.GetNextFreeDevCode());
+            dev.@interface = clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT;
+            dev.misc = HomeSeer.MISC_STATUS_ONLY;
+            // dev.misc = HomeSeer.MISC_CONTROL_POPUP; <- For HS3, let's try the popup control to direct control the phone
+            dev.dev_type_string = DT_IPPHONE;
+            dev.iotype = HomeSeer.IOTYPE_CONTROL;
+            dev.iomisc = sIOMisc;
+            dev.values =
+                "~Unregistered" + Convert.ToChar(2) + Convert.ToString((int)Status.UNREGISTERED) + Convert.ToChar(1) +
+                "~Registered" + Convert.ToChar(2) + Convert.ToString((int)Status.REGISTERED);
+            dev.buttons = clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT + (Char)2 + "Control" + (Char)1 + clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT + (Char)2 + "Reset";
+
+            //	Finally, tell the phone what it's dev code is
+            AttachDevice(dev);
+
+            return true;
         }
 
         public bool HomeseerPhoneDeviceExist(string devName)
@@ -402,55 +408,7 @@ namespace HSPI_IPPHONEXML
             //p.Append(GetDeviceStatusHTML());
 
             p.Append("</tr>\n");
-#if false	
-	str += GetDeviceNameHTML((admin?2:1));
-	if (opts[0]) str += GetModeHTML();
-	if (opts[1]) str += GetFanStatHTML();
-	if (opts[2]) str += GetCurrentStatHTML();
-	if (opts[3]) str += GetCurrentWeekHTML();
-	if (opts[4]) str += GetLastWeekHTML();
-	if (opts[5]) str += GetHoldHTML();
-	if (opts[6]) str += GetCurrentTempHTML();
-	if (opts[7]) str += GetCSPHTML();
-	if (opts[8]) str += GetHSPHTML();
-	if (opts[9]) str += GetFilterDaysHTML();
-	if (!admin) {
-	  str += _T("</tr>\n");
-	  return str;
-	}
-	str += _T("</tr>\n<tr>\n");
 
-	if (opts[0]) str += GetModeControlHTML();
-	if (opts[1]) str += GetFanControlHTML();
-	if (opts[2])  {
-	  str += _T("<td align=\"center\" class=\"");str+=_T("tablerowodd");str+= _T("\">&nbsp;</td>\n");
-	}
-	if (opts[3]) {
-	    str += _T("<td align=\"center\" class=\"");str+=_T("tablerowodd");str+= _T("\">&nbsp;</td>\n");
-	}
-	if (opts[4]) {
-	  str += _T("<td align=\"center\" class=\"");str+=_T("tablerowodd");str+= _T("\">&nbsp;</td>\n");
-	}
-	if (opts[5]) str += GetHoldControlHTML();
-	if (opts[6]) {
-	    str += _T("<td align=\"center\" class=\"");str+=_T("tablerowodd");str+= _T("\">&nbsp;</td>\n");
-	}
-	if (opts[7]) {
-	  if (m_IsF) str += GetCSPControlHTML(tempStrF);
-	  else str += GetCSPControlHTML(tempStrC);
-	}
-	if (opts[8]) {
-	  if (m_IsF) str += GetHSPControlHTML(tempStrF);
-	  else str += GetHSPControlHTML(tempStrC);
-	}
-	if (opts[9]) {
-	  str += GetFilterDaysControlHTML();
-//	  str += _T("<td align=\"center\" class=\"");str+=_T("tablerowodd");str+= _T("\">&nbsp;</td>\n");
-	}
-
-	str += _T("</tr>\n");
-
-#endif
 	        return p.ToString();
         }
 
@@ -534,40 +492,6 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        private bool CreateHomeseerPhoneDevice()
-        {
-            DeviceClass dev;
-
-            //  Create the device
-            dev = m_objApp.ifHSApp.NewDeviceEx(m_sPhoneName);
-            
-            //  set all the relevant information
-            dev.hc = m_objApp.HouseCode;
-            dev.dc = Convert.ToString(m_objApp.GetNextFreeDevCode());
-            dev.@interface = clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT;
-            dev.misc = HomeSeer.MISC_SHOW_VALUES;
-            dev.dev_type_string = DT_IPPHONE;
-            dev.iotype = HomeSeer.IOTYPE_CONTROL;
-            dev.iomisc = m_sPhoneName;
-            dev.values =
-                "~Unregistered" + Convert.ToChar(2) + Convert.ToString((int)Status.UNREGISTERED) + Convert.ToChar(1) +
-                "~Registered" + Convert.ToChar(2) + Convert.ToString((int)Status.REGISTERED) + Convert.ToChar(1) +
-                "Home Screen" + Convert.ToChar(2) + Convert.ToString((int)Status.HomeScreen) + Convert.ToChar(1) +
-                "Thermostat" + Convert.ToChar(2) + Convert.ToString((int)Status.Thermostat);
-            
-            //	Finally, tell the phone what it's dev code is
-            AttachDevice(dev);
-
-            m_objApp.LogInformation(
-                "clsPhoneManager::GetPhone: Created phone (" +
-                m_sPhoneName + ":" +
-                Name +
-                ") at device code " +
-                dev.dc);
-
-            return true;
-        }
-
         /* OBSOLETE FUNCTION: Device deletion is handled through native HS device management
         private void DeleteHomeseerPhoneDevice()
         {
@@ -585,6 +509,7 @@ namespace HSPI_IPPHONEXML
         }
         */
 
+        /* OBSOLETE: Can't figure out what value this has, other than preventing duplicate device creation
         private DeviceClass FindHomeseerPhoneDevice()
         {
             clsDeviceEnumeration de;
@@ -603,6 +528,8 @@ namespace HSPI_IPPHONEXML
             }
             return null;
         }
+        */
+         
         #region " Private Web UI Methods "
         // The routines below are used in constructing the thermostat's web page setup interface
         private string GetStringHTML(string s)
