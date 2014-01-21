@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.51xx.xxxxx (xx) ~~~
+ ~~~ Current Beta is ~~~
 
 
 Requirements
@@ -17,14 +17,9 @@ Requirements
 	
 New in this release
 -------------------
-- IMPORTANT: As of version 0.9.5115, event actions using IPPX that exsited prior to this release may need to be re-configured
-- Resolved bug when adding phones from a CME phone system where the ephone ID was used instead of the SEP device name
-- Resolved issue with Custom Alert event action not working properly due to invalid URL formatting
-- Fixed problem with defined screen refresh / expirations, re-added URL-based refresh parameters for push functions in ipphonexml.aspx
-- Added ability to play an audio alert within event action type "Custom Alert", tone filename must be manually specified
-- Added a drop list of screens that can be pushed from event action type "Push Screen" instead of free text input
-- Reworked device creation functions: fixed name on create issue, added control buttons to new devices, removed unnecessary functions
-- Removed redundant and non-functional "Status" page in IPPhoneXML Config HS screens, use Device Management
+- Resolved issue in Events screen type where filter set was not actually filtering the list
+- Updated ipphonexml.aspx (ver 0.9.7.4) to replace "response_type" param with new "png" and "notify" query types
+- Date and Time parameters as well as Thermostat parameters are now screen-specific configurations
 
 
 Known Issues
@@ -44,6 +39,16 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5120.40169 (2014-01-07)
+- IMPORTANT: As of version 0.9.5115, event actions using IPPX that exsited prior to this release may need to be re-configured
+- Resolved bug when adding phones from a CME phone system where the ephone ID was used instead of the SEP device name
+- Resolved issue with Custom Alert event action not working properly due to invalid URL formatting
+- Fixed problem with defined screen refresh / expirations, re-added URL-based refresh parameters for push functions in ipphonexml.aspx
+- Added ability to play an audio alert within event action type "Custom Alert", tone filename must be manually specified
+- Added a drop list of screens that can be pushed from event action type "Push Screen" instead of free text input
+- Reworked device creation functions: fixed name on create issue, added control buttons to new devices, removed unnecessary functions
+- Removed redundant and non-functional "Status" page in IPPhoneXML Config HS screens, use Device Management
+
 0.9.5115.38582 (2014-01-02)
 - IMPORTANT: Event action definitions were updated, and any IPPX event actions will need to be re-configured
 - Enabled Devices screen type to load all devices, and include grouping and filtering capabilities

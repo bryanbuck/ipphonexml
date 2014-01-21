@@ -29,14 +29,14 @@ namespace HSPI_IPPHONEXML
 
         #region "  Public Methods  "
 
-        public string WriteScreen(String strDisplayScreen, String strParameters)
+        public string WriteScreen(String strScreen, String strParameters)
         {
             // Look up screen parameters from INI
-            string strINIsection = "screen-" + strDisplayScreen;
+            string strINIsection = "screen-" + strScreen;
             string ScreenType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenType", "", CFG_FILENAME);
             string ScreenTitle = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenTitle", "", CFG_FILENAME);
             if (ScreenTitle == "")
-                ScreenTitle = strDisplayScreen;    
+                ScreenTitle = strScreen;    
             string MessageText = m_objApp.ifHSApp.GetINISetting(strINIsection, "MessageText", "", CFG_FILENAME);
             if (MessageText == "")
                 MessageText = "HomeSeer Automation System";
@@ -45,9 +45,9 @@ namespace HSPI_IPPHONEXML
             XmlDocument xmlDoc = new XmlDocument();
 
             // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
-            if (strDisplayScreen == "index")
+            if (strScreen == "index")
                 ScreenType = "Index";
-            if (strDisplayScreen == "^customalert")
+            if (strScreen == "^customalert")
                 ScreenType = "CustomAlert";
 
             // Compile XML based on screen type
@@ -72,7 +72,7 @@ namespace HSPI_IPPHONEXML
                         xmlObject.AppendChild(LocationY);
 
                         XmlElement PNGurl = xmlDoc.CreateElement("URL");
-                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?response_type=png&screen=main";
+                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=" + strScreen;
                         xmlObject.AppendChild(PNGurl);
 
                         XmlElement Prompt = xmlDoc.CreateElement("Prompt");
@@ -96,6 +96,69 @@ namespace HSPI_IPPHONEXML
                             xmlObject.AppendChild(x_MenuItem);
                             i++;
                         }
+
+                        // Add Custom SoftKeys
+                        int p = 1;
+                        string[] arrSoftkeys = Softkeys.Split('|');
+                        try
+                        {
+                            foreach (string softkey in arrSoftkeys)
+                            {
+                                string[] arrlistitem = softkey.Split('_');
+
+                                // If URL starts with '?' prepend path to self
+                                if (arrlistitem[1].StartsWith("?"))
+                                    arrlistitem[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx" + arrlistitem[1];
+
+                                // Construct softkey xml
+                                XmlElement x_SoftKeyItem = xmlDoc.CreateElement("SoftKeyItem");
+
+                                XmlElement Name = xmlDoc.CreateElement("Name");
+                                Name.InnerText = arrlistitem[0];
+                                x_SoftKeyItem.AppendChild(Name);
+
+                                XmlElement URL = xmlDoc.CreateElement("URL");
+                                URL.InnerText = arrlistitem[1];
+                                x_SoftKeyItem.AppendChild(URL);
+
+                                XmlElement Position = xmlDoc.CreateElement("Position");
+                                Position.InnerText = p.ToString();
+                                x_SoftKeyItem.AppendChild(Position);
+
+                                xmlObject.AppendChild(x_SoftKeyItem);
+                                p++;
+                            }
+                        }
+                        catch { }
+
+                        return xmlObject.OuterXml;
+                    }
+
+                case "Climate":
+                    {
+                        // Create XML root object
+                        XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneGraphicFileMenu");
+                        xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
+                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
+                        //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
+
+                        // Add object properties
+                        XmlElement LocationX = xmlDoc.CreateElement("LocationX");
+                        LocationX.InnerText = "-1";
+                        xmlObject.AppendChild(LocationX);
+
+                        XmlElement LocationY = xmlDoc.CreateElement("LocationY");
+                        LocationY.InnerText = "-1";
+                        xmlObject.AppendChild(LocationY);
+
+                        XmlElement PNGurl = xmlDoc.CreateElement("URL");
+                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=" + strScreen;
+                        xmlObject.AppendChild(PNGurl);
+
+                        XmlElement Prompt = xmlDoc.CreateElement("Prompt");
+                        Prompt.InnerText = MessageText;
+                        xmlObject.AppendChild(Prompt);
 
                         // Add Custom SoftKeys
                         int p = 1;
@@ -194,7 +257,7 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + t + "&screen=" + strDisplayScreen;
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + t + "&screen=" + strScreen;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
@@ -284,7 +347,7 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strDisplayScreen + "&param=" + s;
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=" + s;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
@@ -309,7 +372,7 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strDisplayScreen + "&param=||" + dev.@ref;
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=||" + dev.@ref;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
@@ -327,7 +390,7 @@ namespace HSPI_IPPHONEXML
                         clsEventEnumeration eventEnum = (clsEventEnumeration)eventObject;
 
                         // Define and load elements andspecific to this screen type
-                        string EventGroup = m_objApp.ifHSApp.GetINISetting(strINIsection, "Location1", "", CFG_FILENAME);
+                        string EventGroup = m_objApp.ifHSApp.GetINISetting(strINIsection, "EventGroup", "", CFG_FILENAME);
 
                         // Create XML root object
                         XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneMenu");
@@ -351,8 +414,7 @@ namespace HSPI_IPPHONEXML
                             // Get Next EventClass item
                             EventClass eventItem = eventEnum.GetNext();
                             // Add Event Name to Array if matches configured EventGroup
-                            if (EventGroup != "" && eventItem.group != EventGroup) ;
-                            else
+                            if (EventGroup == "" || eventItem.group == EventGroup)
                             {
                                 XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
 
@@ -361,7 +423,7 @@ namespace HSPI_IPPHONEXML
                                 x_MenuItem.AppendChild(Name);
 
                                 XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=event|" + eventItem.evref + "&screen=" + strDisplayScreen + "&param=" + strParameters;
+                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=event|" + eventItem.evref + "&screen=" + strScreen + "&param=" + strParameters;
                                 x_MenuItem.AppendChild(URL);
 
                                 xmlObject.AppendChild(x_MenuItem);
@@ -457,9 +519,9 @@ namespace HSPI_IPPHONEXML
                         xmlObject.AppendChild(Prompt);
 
                         // Add a menu item for each screen
-                        foreach (string strScreen in arrScreens)
+                        foreach (string screen in arrScreens)
                         {
-                            string[] arrScreenItem = strScreen.Split('=');
+                            string[] arrScreenItem = screen.Split('=');
                             XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
 
                             XmlElement Name = xmlDoc.CreateElement("Name");
@@ -500,7 +562,8 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        public string PushExecute(string param, string displayPage)
+        // TODO: Can't figure out what this was going to do, so let's remove it in a few months (1-20-14)
+        /*public string PushExecute(string param, string displayPage)
         {
             string xml = "";
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
@@ -517,7 +580,7 @@ namespace HSPI_IPPHONEXML
 
             // Return XML string
             return xml;
-        }
+        }*/
 
         #endregion
 

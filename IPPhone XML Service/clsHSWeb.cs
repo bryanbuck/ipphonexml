@@ -98,8 +98,6 @@ namespace HSPI_IPPHONEXML
 
             // Get configuration data from HS
             string cfg_loglevel = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_WARNING, clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting("global", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_sDateFormat = m_objApp.ifHSApp.GetINISetting("global", "DateFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
             string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("phonesystem0", "hosttype", "", "hspi_ipphonexml.ini");
             string cfg_ipaddr = m_objApp.ifHSApp.GetINISetting("phonesystem0", "ipaddr", "", "hspi_ipphonexml.ini");
             string cfg_username = m_objApp.ifHSApp.GetINISetting("phonesystem0", "username", "", "hspi_ipphonexml.ini");
@@ -112,9 +110,6 @@ namespace HSPI_IPPHONEXML
 
             // Retrieve list of plugins
             Object plugins = m_objApp.ifHSApp.GetPlugins();
-
-            // Retrieve DateTime value for Now
-            DateTime dt = DateTime.Now;
 
             // Test phone system configuration and format result for display
             string strPhoneSystemTest;
@@ -177,17 +172,6 @@ namespace HSPI_IPPHONEXML
             p.Append("<option value=\"5\""+ (cfg_loglevel == "5" ? "selected" : "") +">VERBOSE</option>");
             p.Append("</select></td></tr>\n");
 
-            p.Append("<tr><td class=\"tableroweven\">Time Format</td>\n");
-            p.Append("<td class=\"tableroweven\"><select name=\"TimeFormat\">\n");
-            p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">12 Hour</option>");
-            p.Append("<option value=\"1\"" + (cfg_sTimeFormat == "1" ? "selected" : "") + ">24 Hour</option>");
-            p.Append("</select></td></tr>\n");
-
-            p.Append("<tr><td class=\"tablerowodd\">Date Format:</td>\n");
-            p.Append("<td class=\"tablerowodd\"><select name=\"DateFormat\">\n");
-            p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">" + dt.ToString("dddd") + ", " + dt.ToString("MMMM") + " " + dt.ToString("%d") + "</option>");
-            p.Append("</select></td></tr>\n");
-
             /*
             p.Append("<tr><td class=\"tablerowodd\">Dummy Option 2</td>\n");
             p.Append("<td class=\"tablerowodd\"><input type=\"checkbox\"></td></tr>\n");
@@ -214,21 +198,6 @@ namespace HSPI_IPPHONEXML
             p.Append("<tr><td class=\"tableroweven\" colspan=2>" + strPhoneSystemTest + "</td></tr>\n");
 
             // Plugin Integration Sections
-            p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Thermostat Plug-in</td></tr>\n");
-
-            p.Append("<td class=\"tableroweven\">Thermostat Plugin</td>\n");
-            p.Append("<td class=\"tableroweven\"><select name=\"thermostat-1_\">\n");
-            p.Append("<option value=\"0\">HomeSeer Native</option>");
-            p.Append("<option value=\"1\">Aprilaire Thermostat</option>");
-            /*
-            p.Append("<option value=\"3\">HAI Thermostat</option>");
-            p.Append("<option value=\"4\">Proliphix</option>");
-            p.Append("<option value=\"5\">RCS Serial Thermostat</option>");
-            p.Append("<option value=\"6\">RCS X-10 Thermostat</option>");
-            p.Append("<option value=\"7\">Z-Wave Thermostat</option>");
-            */
-            p.Append("</select></td></tr>\n");
-
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Weather Plug-in</td></tr>\n");
 
             p.Append("<tr><td class=\"tableroweven\">Outside Temperature Device Code</td>\n");
@@ -673,12 +642,52 @@ namespace HSPI_IPPHONEXML
             p.Append("</select></td></tr>\n");
 
             // Screen type specific options
+            p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>" + cfg_sScreenType + " Screen Settings</td></tr>\n");
             switch (cfg_sScreenType)
             {
+                case "Clock":
+                    // Load screentype specific configuration
+                    String cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting(section, "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
+                    String cfg_sDateFormat = m_objApp.ifHSApp.GetINISetting(section, "DateFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
+
+                    // Retrieve DateTime value for Now
+                    DateTime dt = DateTime.Now;
+
+                    // Display additional setting options
+                    p.Append("<tr><td class=\"tablerowodd\">Time Format</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><select name=\"TimeFormat\">\n");
+                    p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">12 Hour</option>");
+                    p.Append("<option value=\"1\"" + (cfg_sTimeFormat == "1" ? "selected" : "") + ">24 Hour</option>");
+                    p.Append("</select></td>\n");
+
+                    p.Append("<td class=\"tablerowodd\">Date Format:</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><select name=\"DateFormat\">\n");
+                    p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">" + dt.ToString("dddd") + ", " + dt.ToString("MMMM") + " " + dt.ToString("%d") + "</option>");
+                    p.Append("</select></td></tr>\n");
+                    break;
+
+
                 case "Climate":
-                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>Climate Screen Settings</td></tr>\n");
-                    p.Append("<tr><td class=\"tablerowodd\">Thermostat ID</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><input name=\"thermostat\" type=\"text\" disabled></td></tr>\n");
+                    // Load screentype specific configuration
+                    String cfg_sThermType = m_objApp.ifHSApp.GetINISetting(section, "ThermType", "0", clsIPPhoneXMLApp.CFG_FILENAME);
+                    String cfg_sThermDevice = m_objApp.ifHSApp.GetINISetting(section, "ThermDevice", "", clsIPPhoneXMLApp.CFG_FILENAME);
+
+                    // Display additional setting options
+                    p.Append("<td class=\"tablerowodd\">Thermostat Plugin</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><select name=\"ThermType\">\n");
+                    p.Append("<option value=\"0\"" + (cfg_sThermType == "0" ? "selected" : "") + ">HomeSeer Native</option>");
+                    p.Append("<option value=\"1\"" + (cfg_sThermType == "1" ? "selected" : "") + ">Aprilaire Thermostat</option>");
+                    /*
+                    p.Append("<option value=\"3\"" + (cfg_sTimeFormat == "3" ? "selected" : "") + ">HAI Thermostat</option>");
+                    p.Append("<option value=\"4\"" + (cfg_sTimeFormat == "4" ? "selected" : "") + ">Proliphix</option>");
+                    p.Append("<option value=\"5\"" + (cfg_sTimeFormat == "5" ? "selected" : "") + ">RCS Serial Thermostat</option>");
+                    p.Append("<option value=\"6\"" + (cfg_sTimeFormat == "6" ? "selected" : "") + ">RCS X-10 Thermostat</option>");
+                    p.Append("<option value=\"7\"" + (cfg_sTimeFormat == "7" ? "selected" : "") + ">Z-Wave Thermostat</option>");
+                    */
+                    p.Append("</select></td>\n");
+
+                    p.Append("<td class=\"tablerowodd\">Thermostat Device</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"ThermDevice\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sThermDevice + "\"></td></tr>\n");
                     break;
 
                 case "Events":
@@ -686,9 +695,8 @@ namespace HSPI_IPPHONEXML
                     String cfg_sEventGroup = m_objApp.ifHSApp.GetINISetting(section, "EventGroup", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>Events Menu Settings</td></tr>\n");
                     p.Append("<tr><td class=\"tablerowodd\">Function Event Group</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><input name=\"EventGroup\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sEventGroup + "\"></td></tr>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"EventGroup\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sEventGroup + "\"></td></tr>\n");
                     break;
 
                 case "Devices":
@@ -698,13 +706,11 @@ namespace HSPI_IPPHONEXML
                     String cfg_sGroupBy = m_objApp.ifHSApp.GetINISetting(section, "GroupBy", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>Devices Screen Settings</td></tr>\n");
-                    
                     p.Append("<tr><td class=\"tablerowodd\">Limit to Location:</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><input name=\"Location1\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sLocation1 + "\"></td>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"Location1\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sLocation1 + "\"></td>\n");
                                         
                     p.Append("<td class=\"tablerowodd\">Limit to Location 2:</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><input name=\"Location2\" type=\"text\" maxlength=\"30\"value=\"" + cfg_sLocation2 + "\"></td></tr>\n");
+                    p.Append("<td class=\"tablerowodd\"><input name=\"Location2\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sLocation2 + "\"></td></tr>\n");
                     
                     p.Append("<td class=\"tableroweven\">Group items by:</td>\n");
                     p.Append("<td class=\"tableroweven\"><select name=\"GroupBy\">\n");
@@ -876,8 +882,6 @@ namespace HSPI_IPPHONEXML
 
             // Save settings submitted in requesting page
             SaveSettings(dctParams, "global", "loglevel");
-            SaveSettings(dctParams, "global", "TimeFormat");
-            SaveSettings(dctParams, "global", "DateFormat");
             SaveSettings(dctParams, "phonesystem0", "hosttype");
             SaveSettings(dctParams, "phonesystem0", "ipaddr");
             SaveSettings(dctParams, "phonesystem0", "username");
@@ -973,13 +977,17 @@ namespace HSPI_IPPHONEXML
             SaveSettings(dctParams, "screens", screen);
             SaveSettings(dctParams, "screen-" + screen, "ScreenType");
             SaveSettings(dctParams, "screen-" + screen, "MessageText");
-            SaveSettings(dctParams, "screen-" + screen, "EventGroup");
             SaveSettings(dctParams, "screen-" + screen, "ExpireTime");
             SaveSettings(dctParams, "screen-" + screen, "ExpireDest");
             SaveSettings(dctParams, "screen-" + screen, "Softkeys");
+            SaveSettings(dctParams, "screen-" + screen, "TimeFormat");
+            SaveSettings(dctParams, "screen-" + screen, "DateFormat");
             SaveSettings(dctParams, "screen-" + screen, "Location1");
             SaveSettings(dctParams, "screen-" + screen, "Location2");
             SaveSettings(dctParams, "screen-" + screen, "GroupBy");
+            SaveSettings(dctParams, "screen-" + screen, "EventGroup");
+            SaveSettings(dctParams, "screen-" + screen, "ThermType");
+            SaveSettings(dctParams, "screen-" + screen, "ThermDevice");
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutScreenDetailPage: Configuration saved for screen '" + screen + "'");
             
             // Redraw requesting page

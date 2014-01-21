@@ -28,20 +28,56 @@ namespace HSPI_IPPHONEXML
         #endregion
 
         #region "  Public Methods  "
-        public Bitmap DrawScreenMain()
+        public Bitmap DrawScreen(string strScreen)
         {
-            Bitmap b = DrawNewFrame();
-            DrawClock(b);
+            // Look up screen parameters from INI
+            string strINIsection = "screen-" + strScreen;
+            string strScreenType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenType", "", CFG_FILENAME);
+            string ScreenTitle = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenTitle", strScreen, CFG_FILENAME);
+            string NoticeArea = m_objApp.ifHSApp.GetINISetting(strINIsection, "NoticeArea", "true", CFG_FILENAME);
+            string SideBar = m_objApp.ifHSApp.GetINISetting(strINIsection, "SideBar", "default", CFG_FILENAME);
 
-            // Return Bitmap
-            return b;
-        }
+            // Split display parameters
+            /*string[] arrDisplay = strDisplay.Split(',');
+            int x = Convert.ToInt32(arrDisplay[0]) - 4;   // subtract 4 from x and y values
+            int y = Convert.ToInt32(arrDisplay[1]) - 4;
+            bool color = false;
+            if (arrDisplay[3] == "C")
+                color = true;*/
+            int x = 294;
+            int y = 140;
 
-        public Bitmap DrawScreenThermostat(string therm_id)
-        {
-            Bitmap b = DrawNewFrame();
-            DrawSidebar(b);
-            DrawThermostat(b, therm_id);
+            // Create new image objects
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "DEBUG: Creating screen (x=" + x.ToString() + ", y=" + y.ToString());
+            Bitmap b = new Bitmap(x, y);
+            Graphics g = Graphics.FromImage(b);
+
+            // Screen items dependent on type
+            switch (strScreenType) {
+                case "Clock":
+                    {
+                        // Screen Specific INI parameters
+                        string strTimeFormat = m_objApp.ifHSApp.GetINISetting(strINIsection, "TimeFormat", "0", CFG_FILENAME);
+
+                        DrawNewFrame(b, x, y);
+                        DrawClock(b, strTimeFormat);
+
+                        break;
+                    }
+
+                case "Climate":
+                    {
+                        // Screen Specific INI parameters
+                        string strThermType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermType", "0", CFG_FILENAME);
+                        string strThermDevice = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermDevice", "", CFG_FILENAME);
+
+                        DrawNewFrame(b, x ,y);
+                        DrawSidebar(b);
+                        DrawThermostat(b, strThermType, strThermDevice);
+
+                        break;
+                    }
+            }
 
             // Return Bitmap
             return b;
@@ -51,10 +87,9 @@ namespace HSPI_IPPHONEXML
 
 
         #region "  Private Methods  "
-        private Bitmap DrawNewFrame()
+        private Bitmap DrawNewFrame(Bitmap b, int x, int y)
         {
-            // Create new image objects
-            Bitmap b = new Bitmap(294, 140);
+            // Initialize Graphics
             Graphics g = Graphics.FromImage(b);
 
             //string text = String.Format("Slate Blue has these ARGB values: Alpha:{0}, " + "red:{1}, green: {2}, blue {3}", new object[] { a, r, g, b });
@@ -74,8 +109,8 @@ namespace HSPI_IPPHONEXML
             //g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
             
             // Draw screen lines
-            g.DrawLine (blackMediumPen, 55, 0, 55, 140);
-            g.DrawLine (blackMediumPen, 55, 32, 294, 32);
+            g.DrawLine (blackMediumPen, 55, 0, 55, y);
+            g.DrawLine (blackMediumPen, 55, 32, x, 32);
 
            
             // Draw left side pane
@@ -103,7 +138,7 @@ namespace HSPI_IPPHONEXML
             return b;
         }
 
-        private Bitmap DrawClock(Bitmap b)
+        private Bitmap DrawClock(Bitmap b, String strTimeFormat)
         {
             // Initialize Graphics
             Graphics g = Graphics.FromImage(b);
@@ -127,10 +162,16 @@ namespace HSPI_IPPHONEXML
             datestr = day + ", " + month + " " + dt.ToString("%d");
 
             // Format Full Time String
-            if (m_objApp.ifHSApp.GetINISetting("screen1", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME) == "1")
-                timestr = dt.ToString("HH:mm");
-            else
-                timestr = dt.ToString("h:mm");
+            switch (strTimeFormat)
+            {
+                case "1":
+                    timestr = dt.ToString("HH:mm");
+                    break;
+
+                default:
+                    timestr = dt.ToString("h:mm");
+                    break;
+            }
 
             // Set String Formatting
             StringFormat drawFormat = new StringFormat();
@@ -152,26 +193,21 @@ namespace HSPI_IPPHONEXML
 
         }
 
-        private Bitmap DrawThermostat(Bitmap b, String therm_id)
+        private Bitmap DrawThermostat(Bitmap b, string thermType, string thermDevice)
         {
-            // Get Configuration for Thermostat "therm_id"
-            String therm_Name = m_objApp.ifHSApp.GetINISetting("thermostat" + therm_id, "Name", "", clsIPPhoneXMLApp.CFG_FILENAME);
-            String therm_Type = m_objApp.ifHSApp.GetINISetting("thermostat" + therm_id, "Type", "", clsIPPhoneXMLApp.CFG_FILENAME);
-            String therm_Device = m_objApp.ifHSApp.GetINISetting("thermostat" + therm_id, "Device", "", clsIPPhoneXMLApp.CFG_FILENAME);
-
             // Initialize variables for thermostat data
             string CurOper, CurTemp, HeatSet, CoolSet, ModeSet, FanSet, HoldSet;
 
             // Retreive data and validate for Thermostat
-            switch (therm_Type)
+            switch (thermType)
             {
                 case "0":   // HomeSeer
                     // Satisfy crazy HS requirement to use ref for command to send
                     string GetCurrentMode = "GetCurrentMode";
                     string GetTemp = "GetTemp";
 
-                    CurOper = m_objApp.ifHSApp.ControlThermostat(therm_Device, ref GetCurrentMode, 0);
-                    CurTemp = m_objApp.ifHSApp.ControlThermostat(therm_Device, ref GetTemp, 0);
+                    CurOper = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetCurrentMode, 0);
+                    CurTemp = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetTemp, 0);
                     break;
 
                 /*case "1":   // AprilAire
@@ -246,7 +282,7 @@ namespace HSPI_IPPHONEXML
             RectangleF outsideTitleRect = new RectangleF(0, 86, 55, 8);
             RectangleF insideTempRect = new RectangleF(0, 94, 55, 38);
             RectangleF insideTitleRect = new RectangleF(0, 132, 55, 8);
-            g.DrawString("Clouds\nShit", new Font("Arial", 12), Brushes.Black, conditionsRect, drawFormat);
+            g.DrawString("Sunny", new Font("Arial", 12), Brushes.Black, conditionsRect, drawFormat);
             g.DrawString("46", new Font("Arial", 24), Brushes.Black, outsideTempRect, drawFormat);
             g.DrawString("Outside", new Font("Arial", 10), Brushes.Black, outsideTitleRect, drawFormat);
             g.DrawString("72", new Font("Arial", 24), Brushes.Black, insideTempRect, drawFormat);

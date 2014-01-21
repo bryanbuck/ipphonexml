@@ -23,16 +23,17 @@ End Try
 
 
 ' ### DECLARATIONS ###
-Dim web_version As String = "0.9.7.3"
+Dim web_version As String = "0.9.7.4"
 Dim server_addr As String = hs.GetIPAddress
 Dim source_addr As String = Request.ServerVariables("REMOTE_ADDR")
 Dim referer As String = Request.ServerVariables("HTTP_REFERER")
-Dim response_type As String = Request.QueryString("response_type")
 Dim action As String = Request.QueryString("action")
 Dim screen As String = Request.QueryString("screen")
+Dim png As String = Request.QueryString("png")
 Dim param As String = Request.QueryString("param")
 Dim value As String = Request.QueryString("value")
 Dim refresh As String = Request.QueryString("refresh")
+Dim notify As String = Request.QueryString("notify")
 
 
 ' ### SUBMIT ACTION ###
@@ -57,33 +58,37 @@ ElseIf screen IsNot Nothing And screen IsNot "" Then
 End If
 
 
-' ### RESPONSE TO REQUESTER ###
-' -- NOTIFY OUTPUT MODE --
-' A notify request has been sent to the server, no output is expected
-If response_type = "notify" Then
+' ### NOTIFY REQUEST MODE ###
+' A request to submit notify to the server was received, submit to plugin
+If notify IsNot Nothing Then
     ' Submit action to Plugin
 	ippx.SubmitNotify(source_addr,param,value)
+End If
 
+
+'// TODO: Can't figure out what this was going to do, so let's remove it in a few months (1-20-14)
 ' -- PUSH TO PHONE MODE --
 ' HomeSeer has sent/pushed a request to a phone to load the XML formatted response
-ElseIf response_type = "push" Then
-    ' Set headers
-    Response.ContentType = "text/xml"
-    Response.Expires = -1
+'ElseIf response_type = "push" Then
+'    ' Set headers
+'    Response.ContentType = "text/xml"
+'    Response.Expires = -1
+'
+'	' Submit execute parameters to plugin and display result
+'	Response.Write(ippx.PushXMLExecute(screen,param))
 
-	' Submit execute parameters to plugin and display result
-	Response.Write(ippx.PushXMLExecute(screen,param))
 
+' ### RESPONSE TO REQUESTER ###
 ' -- PNG OUTPUT MODE --
-' Requester is expecting a PNG graphic as a response, usually for screen display
-ElseIf response_type = "png" Then
+' Requester specified a PNG parameter and expects a graphic response
+If png IsNot Nothing Then
 	' Set Headers
     Response.ContentType = "image/png"
     Response.Expires = -1
 
     ' Define Stream and Image Object
     Dim MemStream As New System.IO.MemoryStream
-    Dim DisplayImage As System.Drawing.Bitmap = ippx.GetPNGOutput(screen)
+    Dim DisplayImage As System.Drawing.Bitmap = ippx.GetPNGOutput(png)
 
     ' Send the image to the memory stream then output 
     DisplayImage.Save(MemStream,System.Drawing.Imaging.ImageFormat.Png)
@@ -93,10 +98,10 @@ ElseIf response_type = "png" Then
     DisplayImage.Dispose
     MemStream.Dispose
 
-' -- DEFAULT: XML BROWSER --
-' No specific output type has been made, an xml response is expected
+' -- XML BROWSER --
+' Respond to IP Phone with XML!
 Else
-    ' Set Headers
+	' Set Headers
     Response.ContentType = "text/xml"
     Response.Expires = -1
 

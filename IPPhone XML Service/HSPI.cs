@@ -626,24 +626,24 @@ namespace HSPI_IPPHONEXML
         //    m_objApp.SendTestMessageToAllPhones();
         //}
 
-        public string GetXMLOutput(string device_ip, string displayScreen, string parameters)
+        public string GetXMLOutput(string device_ip, string strScreen, string strParameters)
         {
             // Get phone details based on connecting client IP address
             clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails("devByIP", device_ip);
             
             // Use name of phone to tell HS what screen is open on device
-            m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, displayScreen);
+            m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, strScreen);
 
             // Execute XML WriteScreen and return XML to requester
-            return m_objXMLWriter.WriteScreen(displayScreen, parameters);
+            return m_objXMLWriter.WriteScreen(strScreen, strParameters);
         }
 
-        public string[] GetRefresh(string displayScreen, string referer)
+        public string[] GetRefresh(string strScreen, string referer)
         {
             string[] refresh = new string[2];
 
             // Get screen parameters from INI
-            string strINIsection = "screen-" + displayScreen;
+            string strINIsection = "screen-" + strScreen;
             string ScreenType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenType", "", CFG_FILENAME);
             string ExpireTime = m_objApp.ifHSApp.GetINISetting(strINIsection, "ExpireTime", "", CFG_FILENAME);
             string ExpireDest = m_objApp.ifHSApp.GetINISetting(strINIsection, "ExpireDest", "", CFG_FILENAME);
@@ -684,17 +684,10 @@ namespace HSPI_IPPHONEXML
             return refresh;
         }
 
-        public Bitmap GetPNGOutput(string displayPage)
+        public Bitmap GetPNGOutput(string strScreen)
         {
-            string[] ui_params = displayPage.Split('|');
-            switch (ui_params[0])
-            {
-                case "thermostat":
-                    return m_objScreen.DrawScreenThermostat(ui_params[1]);
-                case "main":
-                default:
-                    return m_objScreen.DrawScreenMain();
-            }
+            // Execute GetPNGOutput DrawScreen and return bitmap to requester
+            return m_objScreen.DrawScreen(strScreen);
         }
 
         public void SubmitXMLAction(string strAction)
@@ -719,13 +712,14 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        public string PushXMLExecute(string displayPage, string param)
+        // TODO: Can't figure out what this was going to do, so let's remove it in a few months (1-20-14)
+        /*public string PushXMLExecute(string displayPage, string param)
         {
             // This function was created to allow input from phone to submit an "Execute" request from the plugin to itself
             // example: user presses keypad number while in application and we want to send that digit to the phone for dialing
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + displayPage + ", " + param + ")");
             return m_objXMLWriter.PushExecute(param, displayPage);
-        }
+        }*/
 
         public void SubmitNotify(string device_ip, string param, string value)
         {
