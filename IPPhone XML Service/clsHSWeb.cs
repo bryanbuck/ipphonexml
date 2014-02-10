@@ -675,11 +675,11 @@ namespace HSPI_IPPHONEXML
                     // Display additional setting options
                     p.Append("<td class=\"tablerowodd\">Thermostat Plugin</td>\n");
                     p.Append("<td class=\"tablerowodd\"><select name=\"ThermType\">\n");
-                    p.Append("<option value=\"0\"" + (cfg_sThermType == "0" ? "selected" : "") + ">HomeSeer Native</option>");
-                    p.Append("<option value=\"1\"" + (cfg_sThermType == "1" ? "selected" : "") + ">Aprilaire Thermostat</option>");
+                    p.Append("<option value=\"Homeseer\"" + (cfg_sThermType == "Homeseer" ? "selected" : "") + ">HomeSeer Native</option>");
+                    p.Append("<option value=\"Aprilaire\"" + (cfg_sThermType == "Aprilaire" ? "selected" : "") + ">Aprilaire Thermostats</option>");
+                    p.Append("<option value=\"Proliphix\"" + (cfg_sThermType == "Proliphix" ? "selected" : "") + ">Proliphix Thermostats</option>");
+                    p.Append("<option value=\"HAI\"" + (cfg_sThermType == "HAI" ? "selected" : "") + ">HAI RC Thermostat</option>");
                     /*
-                    p.Append("<option value=\"3\"" + (cfg_sTimeFormat == "3" ? "selected" : "") + ">HAI Thermostat</option>");
-                    p.Append("<option value=\"4\"" + (cfg_sTimeFormat == "4" ? "selected" : "") + ">Proliphix</option>");
                     p.Append("<option value=\"5\"" + (cfg_sTimeFormat == "5" ? "selected" : "") + ">RCS Serial Thermostat</option>");
                     p.Append("<option value=\"6\"" + (cfg_sTimeFormat == "6" ? "selected" : "") + ">RCS X-10 Thermostat</option>");
                     p.Append("<option value=\"7\"" + (cfg_sTimeFormat == "7" ? "selected" : "") + ">Z-Wave Thermostat</option>");

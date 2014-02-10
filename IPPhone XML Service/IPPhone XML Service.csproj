@@ -10,7 +10,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>HSPI_IPPHONEXML</RootNamespace>
     <AssemblyName>HSPI_IPPhoneXML</AssemblyName>
-    <TargetFrameworkVersion>v2.0</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v3.0</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <TargetFrameworkProfile />
   </PropertyGroup>
@@ -34,9 +34,6 @@
     <RegisterForComInterop>false</RegisterForComInterop>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="HSPI_APRILAIRE">
-      <HintPath>\\192.168.0.3\c$\Program Files\HomeSeer 2\HSPI_APRILAIRE.dll</HintPath>
-    </Reference>
     <Reference Include="Microsoft.VisualBasic" />
     <Reference Include="Scheduler">
       <HintPath>X:\Development\IPPhoneServices\resources\hs_dll\Scheduler.dll</HintPath>

@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is ~~~
+ ~~~ Current Beta is 0.9.5153.35928 (2014-02-09) ~~~
 
 
 Requirements
@@ -17,16 +17,19 @@ Requirements
 	
 New in this release
 -------------------
+- Resolved issue with Climate screen type not loading properly
 - Resolved issue in Events screen type where filter set was not actually filtering the list
+- Resolved bug that was preventing devices from displaying if "Group items by" was set
+- Added support for Proliphix and HAI thermostat plugins in Climate screen
 - Updated ipphonexml.aspx (ver 0.9.7.4) to replace "response_type" param with new "png" and "notify" query types
 - Date and Time parameters as well as Thermostat parameters are now screen-specific configurations
+- Added support for wildcard (*) in Limit to Location and Location 2 fields for Devices screen type
 
 
 Known Issues
 ------------
 - The "Backlight Functions" options within plugin are currently non-functional
 - Automatic link handling assumes HTTP port 80, ipphonexml.aspx may not work properly if using HTTPS
-- Climate screen type is currently non-functional
 
 
 Installation Instructions

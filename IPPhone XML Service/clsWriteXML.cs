@@ -275,50 +275,113 @@ namespace HSPI_IPPHONEXML
                                 // Get Next DeviceClass item
                                 DeviceClass deviceItem = deviceEnum.GetNext();
 
-                                // Only process if Location field filters match
-                                if (Location1 != "" && deviceItem.location != Location1) ;
-                                else if (Location2 != "" && deviceItem.location2 != Location2) ;
+                                // Process filters to determine if item should be included in list
+                                bool includeItem = false;
+
+                                if (Location1 != "" && deviceItem.location != Location1)
+                                {
+                                    if (Location1.StartsWith("*"))
+                                    {
+                                        string sLocation1 = Location1.TrimStart('*');
+                                        if (deviceItem.location.EndsWith(sLocation1))
+                                            includeItem = true;
+                                    }
+                                    if (Location1.EndsWith("*"))
+                                    {
+                                        string sLocation1 = Location1.TrimEnd('*');
+                                        if (deviceItem.location.StartsWith(sLocation1))
+                                            includeItem = true;
+                                    }
+                                }
+                                else if (Location2 != "" && deviceItem.location2 != Location2)
+                                {
+                                    if (Location2.StartsWith("*"))
+                                    {
+                                        string sLocation2 = Location2.TrimStart('*');
+                                        if (deviceItem.location2.EndsWith(sLocation2))
+                                            includeItem = true;
+                                    }
+                                    if (Location2.EndsWith("*"))
+                                    {
+                                        string sLocation2 = Location2.TrimEnd('*');
+                                        if (deviceItem.location2.StartsWith(sLocation2))
+                                            includeItem = true;
+                                    }
+                                }
                                 else
                                 {
-                                    // Switch based on screen parameters
+                                    includeItem = true;
+                                }
+
+                                // Add item if passed filters, Switch based on screen parameters
+                                if (includeItem)
+                                {
                                     switch (GroupBy)
                                     {
                                         case "Loc1":
                                             if (arrParameters[0] == "")
+                                            {
                                                 if (!groupList.Contains(deviceItem.location))
                                                     groupList.Add(deviceItem.location);
-                                                else if (deviceItem.location.Contains(arrParameters[0]))
-                                                    deviceList.Add(deviceItem);
+                                            }
+                                            else if (deviceItem.location.Contains(arrParameters[0]))
+                                                deviceList.Add(deviceItem);
                                             break;
 
                                         case "Loc2":
                                             if (arrParameters[0] == "")
+                                            {
                                                 if (!groupList.Contains(deviceItem.location2))
                                                     groupList.Add(deviceItem.location2);
-                                                else if (deviceItem.location2.Contains(arrParameters[0]))
-                                                    deviceList.Add(deviceItem);
+                                            }
+                                            else if (deviceItem.location2.Contains(arrParameters[0]))
+                                                deviceList.Add(deviceItem);
                                             break;
 
                                         case "Loc12":
-                                            if (arrParameters[0] == "")
-                                                if (!groupList.Contains(deviceItem.location))
-                                                    groupList.Add(deviceItem.location);
-                                                else if (arrParameters[1] == "")
+                                            if (arrParameters.Length == 2)
+                                            {
+                                                if (arrParameters[1] == "")
+                                                {
                                                     if (!groupList.Contains(deviceItem.location2))
                                                         groupList.Add(deviceItem.location2);
-                                                    else if (deviceItem.location.Contains(arrParameters[0]) && deviceItem.location2.Contains(arrParameters[1]))
-                                                        deviceList.Add(deviceItem);
+                                                }
+                                                else if (deviceItem.location.Contains(arrParameters[0]) && deviceItem.location2.Contains(arrParameters[1]))
+                                                    deviceList.Add(deviceItem);
+                                            }
+                                            else if (arrParameters[0] == "")
+                                            {
+                                                if (!groupList.Contains(deviceItem.location))
+                                                    groupList.Add(deviceItem.location);
+                                            }
+                                            else
+                                            {
+                                                if (!groupList.Contains(deviceItem.location2))
+                                                    groupList.Add(deviceItem.location2);
+                                            }
                                             break;
 
                                         case "Loc21":
-                                            if (arrParameters[0] == "")
-                                                if (!groupList.Contains(deviceItem.location2))
-                                                    groupList.Add(deviceItem.location2);
-                                                else if (arrParameters[1] == "")
+                                            if (arrParameters.Length == 2)
+                                            {
+                                                if (arrParameters[1] == "")
+                                                {
                                                     if (!groupList.Contains(deviceItem.location))
                                                         groupList.Add(deviceItem.location);
-                                                    else if (deviceItem.location2.Contains(arrParameters[0]) && deviceItem.location.Contains(arrParameters[1]))
-                                                        deviceList.Add(deviceItem);
+                                                }
+                                                else if (deviceItem.location2.Contains(arrParameters[0]) && deviceItem.location.Contains(arrParameters[1]))
+                                                    deviceList.Add(deviceItem);
+                                            }
+                                            else if (arrParameters[0] == "")
+                                            {
+                                                if (!groupList.Contains(deviceItem.location2))
+                                                    groupList.Add(deviceItem.location2);
+                                            }
+                                            else
+                                            {
+                                                if (!groupList.Contains(deviceItem.location))
+                                                    groupList.Add(deviceItem.location);
+                                            }
                                             break;
 
                                         default:
@@ -347,7 +410,10 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=" + s;
+                                    if (arrParameters[0] == "")
+                                        URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=" + s;
+                                    else
+                                        URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=" + arrParameters[0] + "|" + s;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
