@@ -629,16 +629,17 @@ namespace HSPI_IPPHONEXML
         public string GetXMLOutput(string device_ip, string strScreen, string strParameters)
         {
             // Get phone details based on connecting client IP address
-            clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails("devByIP", device_ip);
+            clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip);
             
             // Use name of phone to tell HS what screen is open on device
             m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, strScreen);
 
             // Execute XML WriteScreen and return XML to requester
-            return m_objXMLWriter.WriteScreen(strScreen, strParameters);
+            string strDevInfo = phoneDetail.Model;
+            return m_objXMLWriter.WriteScreen(strScreen, strParameters, strDevInfo);
         }
 
-        public string[] GetRefresh(string strScreen, string referer)
+        public string[] GetRefresh(string strScreen)
         {
             string[] refresh = new string[2];
 
@@ -672,7 +673,7 @@ namespace HSPI_IPPHONEXML
                     }
                     // Check for internal refresh actions first
                     if (ExpireDest == "^referer")
-                        refresh[1] = referer;
+                        refresh[1] = "SoftKey:Exit";
                     else if (ExpireDest == "^close")
                         refresh[1] = "Init:Services";
                     else
@@ -684,31 +685,118 @@ namespace HSPI_IPPHONEXML
             return refresh;
         }
 
-        public Bitmap GetPNGOutput(string strScreen)
+        public Bitmap GetPNGOutput(string strScreen, string strDisplayParam)
         {
             // Execute GetPNGOutput DrawScreen and return bitmap to requester
-            return m_objScreen.DrawScreen(strScreen);
+            return m_objScreen.DrawScreen(strScreen, strDisplayParam);
         }
 
-        public void SubmitXMLAction(string strAction)
+        public void SubmitXMLAction(string strAction, System.Collections.Specialized.NameValueCollection QueryString)
         {
             // Split action request into parameters
             string[] arrAction = strAction.Split('|');
             string strActionType = arrAction[0];
-            int intActionItemRef = Convert.ToInt32(arrAction[1]);
 
             // What action type are we executing?
             switch (strActionType)
             {
                 case "event":
+                {
+                    int intActionItemRef = Convert.ToInt32(arrAction[1]);
                     EventClass eventItem = m_objApp.ifHSApp.GetEventByRef(intActionItemRef);
                     m_objApp.ifHSApp.TriggerEvent(eventItem.Name);
                     break;
+                }
 
                 case "device":
+                {
+                    int intActionItemRef = Convert.ToInt32(arrAction[1]);
                     DeviceClass deviceItem = m_objApp.ifHSApp.GetDeviceByRef(intActionItemRef);
                     m_objApp.ifHSApp.CAPIHandleStatus(intActionItemRef, arrAction[2], Convert.ToInt32(arrAction[3]));
                     break;
+                }
+
+                case "climate":
+                {
+                    string strThermType = arrAction[1];
+                    string strThermDevice = arrAction[2];
+                    string strThermAction = arrAction[3];
+                    
+                    // Initialize variables for thermostat data
+                    string CurOper = "0", CurTemp = "0", CurMode = "0", HeatSet = "0", CoolSet = "0", ModeSet = "0", FanSet = "0", HoldSet = "0";
+
+                    // Submit action to HomeSeer and/or Plugin
+                    if (strThermType == "Homeseer")
+                    {
+                        // Satisfy crazy HS requirement to use ref for command to send
+                        string GetCurrentMode = "GetCurrentMode";
+                        string GetTemp = "GetTemp";
+                        string GetHeatSet = "GetHeatSet";
+                        string GetCoolSet = "GetCoolSet";
+                        string GetModeSet = "GetModeSet";
+                        string GetFanMode = "GetFanMode";
+                        string GetHoldMode = "GetHoldMode";
+
+                        // Read values from HS
+                        /*CurOper = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCurrentMode, 0);
+                        CurTemp = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetTemp, 0);
+                        HeatSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHeatSet, 0);
+                        CoolSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCoolSet, 0);
+                        ModeSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetModeSet, 0);
+                        FanSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetFanMode, 0);
+                        HoldSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHoldMode, 0);*/
+                    }
+                    else
+                    {
+                        int thermID = Convert.ToInt32(strThermDevice);
+                        object[] parameter = new object[3];
+                        parameter[0] = thermID;
+                        parameter[2] = 1;
+                        Object thermObj = m_objApp.ifHSApp.Plugin(strThermType);
+                        Type type = thermObj.GetType();
+
+                        // Determine which parameter we are writing, and process through HSPI
+                        switch (strThermAction)
+                        {
+                            case "temp":
+                                {
+                                    parameter[1] = Convert.ToInt32(QueryString.Get("cool"));
+                                    type.InvokeMember("CmdSetCool", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
+                                    parameter[1] = Convert.ToInt32(QueryString.Get("heat"));
+                                    type.InvokeMember("CmdSetHeat", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
+
+                                    break;
+                                }
+
+                            case "mode":
+                                {
+                                    parameter[1] = Convert.ToInt32(QueryString.Get("set"));
+                                    type.InvokeMember("CmdSetMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
+                                     //CmdSetMode(int Therm, int Mode, int Partition = 1, bool ASPX = false)
+                                    break;
+                                }
+
+                            case "fan":
+                                {
+                                    parameter[1] = Convert.ToInt32(QueryString.Get("set"));
+                                    type.InvokeMember("CmdSetFan", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
+                                    //CmdSetFan(int Therm, int Mode, int Partition = 1, bool ASPX = false)
+
+                                    break;
+                                }
+
+                            case "hold":
+                                {
+                                    parameter[1] = Convert.ToInt32(QueryString.Get("set"));
+                                    type.InvokeMember("CmdSetHold", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
+                                    //CmdSetHold(int Therm, int Mode, int Partition = 1, bool ASPX = false)
+                                    break;
+                                }
+                        }
+                    }
+
+                    break;
+                }
             }
         }
 
@@ -731,7 +819,7 @@ namespace HSPI_IPPHONEXML
                 case "AppEvent":
                     // Get AXL Device information for updating the HS device (IP -> DevName)
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Calling axlrequest.GetDeviceDetails(devByIP, " + device_ip + ")...");
-                    clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails("devByIP", device_ip);
+                    clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip);
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Device name returned is " + phoneDetail.DevName);
 
                     // Update HS Device status based on Notify received

@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5153.35928 (2014-02-09) ~~~
+ ~~~ Current Beta is 0.9.5219.39926 (2014-04-16) ~~~
 
 
 Requirements
@@ -17,13 +17,14 @@ Requirements
 	
 New in this release
 -------------------
-- Resolved issue with Climate screen type not loading properly
-- Resolved issue in Events screen type where filter set was not actually filtering the list
-- Resolved bug that was preventing devices from displaying if "Group items by" was set
-- Added support for Proliphix and HAI thermostat plugins in Climate screen
-- Updated ipphonexml.aspx (ver 0.9.7.4) to replace "response_type" param with new "png" and "notify" query types
-- Date and Time parameters as well as Thermostat parameters are now screen-specific configurations
-- Added support for wildcard (*) in Limit to Location and Location 2 fields for Devices screen type
+- IMPORTANT: Thermostat plugin access methods updated, please re-select thermostat plugin within climate screens to prevent errors!
+- NEW: Added model detection and enhanced appearance for color touch-screen phones!
+- UCM AXL GetDeviceList updated to pull Description and Dev Type from Admin AXL, RisPort is only used for IP and status now
+- Updated ipphonexml.aspx (ver 0.9.7.5) with optimizations and removed screen expiration
+- Climate screen now provides built-in softkeys for thermostat functions, uses new thermostat control code in clsHSPI
+- Custom softkeys now work for all screen types (only were allowed on Clock and Climate screens previously)
+- Added parameter "Exit To" for screens defaulting to standard SoftKey:Exit functionality. Selecting (Disable) removes Exit softkey for this screen
+- Screens can now be deleted, delete option is located within individual screen configuration page
 
 
 Known Issues
@@ -42,6 +43,15 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5153.35928 (2014-02-09)
+- Resolved issue with Climate screen type not loading properly
+- Resolved issue in Events screen type where filter set was not actually filtering the list
+- Resolved bug that was preventing devices from displaying if "Group items by" was set
+- Added support for Proliphix and HAI thermostat plugins in Climate screen
+- Updated ipphonexml.aspx (ver 0.9.7.4) to replace "response_type" param with new "png" and "notify" query types
+- Date and Time parameters as well as Thermostat parameters are now screen-specific configurations
+- Added support for wildcard (*) in Limit to Location and Location 2 fields for Devices screen type
+
 0.9.5120.40169 (2014-01-07)
 - IMPORTANT: As of version 0.9.5115, event actions using IPPX that exsited prior to this release may need to be re-configured
 - Resolved bug when adding phones from a CME phone system where the ephone ID was used instead of the SEP device name

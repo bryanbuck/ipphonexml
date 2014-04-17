@@ -23,10 +23,9 @@ End Try
 
 
 ' ### DECLARATIONS ###
-Dim web_version As String = "0.9.7.4"
+Dim web_version As String = "0.9.7.5"
 Dim server_addr As String = hs.GetIPAddress
 Dim source_addr As String = Request.ServerVariables("REMOTE_ADDR")
-Dim referer As String = Request.ServerVariables("HTTP_REFERER")
 Dim action As String = Request.QueryString("action")
 Dim screen As String = Request.QueryString("screen")
 Dim png As String = Request.QueryString("png")
@@ -35,11 +34,14 @@ Dim value As String = Request.QueryString("value")
 Dim refresh As String = Request.QueryString("refresh")
 Dim notify As String = Request.QueryString("notify")
 
+' Set default values
+If param Is Nothing Then param = ""
+
 
 ' ### SUBMIT ACTION ###
 ' If an action has been specified in this request then execute it via plugin
 If action IsNot Nothing Then
-	ippx.SubmitXMLAction(action)
+	ippx.SubmitXMLAction(action,Request.QueryString)
 End IF
 
 
@@ -51,7 +53,7 @@ If refresh IsNot Nothing Then
 		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
 	End If
 ElseIf screen IsNot Nothing And screen IsNot "" Then
-	Dim refresh_arr() As String = ippx.GetRefresh(screen,referer)
+	Dim refresh_arr() As String = ippx.GetRefresh(screen)
 	If refresh_arr(0) > "0" And refresh_arr(0) <= "9999" Then
 		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
 	End If
@@ -84,11 +86,10 @@ End If
 If png IsNot Nothing Then
 	' Set Headers
     Response.ContentType = "image/png"
-    Response.Expires = -1
 
     ' Define Stream and Image Object
     Dim MemStream As New System.IO.MemoryStream
-    Dim DisplayImage As System.Drawing.Bitmap = ippx.GetPNGOutput(png)
+    Dim DisplayImage As System.Drawing.Bitmap = ippx.GetPNGOutput(png,param)
 
     ' Send the image to the memory stream then output 
     DisplayImage.Save(MemStream,System.Drawing.Imaging.ImageFormat.Png)
@@ -103,11 +104,10 @@ If png IsNot Nothing Then
 Else
 	' Set Headers
     Response.ContentType = "text/xml"
-    Response.Expires = -1
+	'Response.Expires = -1
 
 	' Set default values
 	If screen = "" Then screen = "index"
-	If param Is Nothing Then param = ""
 
     ' Send XML output to browser
     Response.Write(ippx.GetXMLOutput(source_addr,screen,param))

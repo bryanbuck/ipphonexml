@@ -4,16 +4,10 @@
 * BUGS and ISSUES *
 *******************
 - 0.9: House+device codes are duplicated after HS restart
-- 0.9: Delete option to remove screens does not exist, screens must be removed from the ini file directly if no longer needed
-- 0.9: When data is not available (ie: unable to get weather data), screen shows blank as graphic generation halts before outputting PNG - show error or ?? instead
-- 0.9: Currently screen is pushed with urgent priority, enable only pushing when phone is idle to prevent in use application disruption
-	* Attempted to use the lower priority setting, but having the app open is considered busy and it does not refresh properly
-	* Suggesting use of application api to enable more granular commands to display
 - 1.0: Still randomly getting "Error Processing ASP.NET page: Index was outside the bounds of the array." on random pages during auto-refresh
 - 1.0: Add function to refresh logging mechanism on configuration update (otherwise does not occur until HS restart when the plugin is re-initialized)
 - 1.0: Add error handling for devices pulling XML page that do not exist in HS (currently the "update status" notifier causes an exception)
 - 1.0: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
-- 1.0: Update GetDeviceList function to pull Description and Dev Type from Admin AXL instead of RisPort (so can display even if unregistered)
 - 1.1: If device accessing URL does not exist in HS, display a warning that functionality is limited
 - 1.1: Creating a new screen with the same name as existing will over-write existing screen. Check for existing when submitting new
 

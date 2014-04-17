@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
 
@@ -28,7 +29,7 @@ namespace HSPI_IPPHONEXML
         #endregion
 
         #region "  Public Methods  "
-        public Bitmap DrawScreen(string strScreen)
+        public Bitmap DrawScreen(string strScreen, string strDisplayParam)
         {
             // Look up screen parameters from INI
             string strINIsection = "screen-" + strScreen;
@@ -38,19 +39,120 @@ namespace HSPI_IPPHONEXML
             string SideBar = m_objApp.ifHSApp.GetINISetting(strINIsection, "SideBar", "default", CFG_FILENAME);
 
             // Split display parameters
-            /*string[] arrDisplay = strDisplay.Split(',');
+            /* This code interpreted raw x,y values based on IP phone header response, but header response is not found (cisco bug?)
+            string[] arrDisplay = strDisplay.Split(',');
             int x = Convert.ToInt32(arrDisplay[0]) - 4;   // subtract 4 from x and y values
             int y = Convert.ToInt32(arrDisplay[1]) - 4;
             bool color = false;
             if (arrDisplay[3] == "C")
                 color = true;*/
+            
+            // Set display to 79[46][12] format
             int x = 294;
             int y = 140;
+            int d = 4;
+            bool color = false;
+
+            // Set Display Parameters, as follows:
+            //  x, y, d = size and color depth
+            //  subtract 4 from x and y dimensions (don't know why, but it breaks otherwise)
+            // If starts with *, we have manually specified screen dimensions
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "DrawScreen: Phone is \"" + strDisplayParam + "\"");
+            if (strDisplayParam.StartsWith("|"))
+            {
+                strDisplayParam = strDisplayParam.TrimStart('|');
+                string[] arrDisplayParams = strDisplayParam.Split('x');
+                x = Convert.ToInt32(arrDisplayParams[0]);
+                y = Convert.ToInt32(arrDisplayParams[1]);
+                d = Convert.ToInt32(arrDisplayParams[2]);
+            }
+
+            // If not, then we've specified a model type (or the wrong thing!)
+            else
+            {
+                switch (strDisplayParam)
+                {
+                    case "Cisco 7941":
+                    case "Cisco 7942":
+                    case "Cisco 7961":
+                    case "Cisco 7962":
+                        {
+                            x = 294;
+                            y = 140;
+                            d = 4;
+                            color = false;
+                            break;
+                        }
+
+                    case "Cisco 7945":
+                    case "Cisco 7965":
+                        {
+                            x = 294;
+                            y = 152;
+                            d = 16;
+                            color = false;
+                            break;
+                        }
+
+                    case "Cisco 7975":
+                    case "Cisco 7970":
+                    case "Cisco 7971":
+                        {
+                            x = 294+4;
+                            y = 164+4;
+                            d = 16;
+                            color = true;
+                            break;
+                        }
+
+                    case "Cisco 7921":
+                    case "Cisco 7925":
+                        {
+                            x = 172;
+                            y = 136;
+                            d = 16;
+                            color = true;
+                            break;
+                        }
+                }
+            }
 
             // Create new image objects
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "DEBUG: Creating screen (x=" + x.ToString() + ", y=" + y.ToString());
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "DrawScreen: Creating screen (x=" + x.ToString() + ", y=" + y.ToString() + ", d=" +d.ToString() + ")");
             Bitmap b = new Bitmap(x, y);
             Graphics g = Graphics.FromImage(b);
+
+            // Special image processing for color displays
+            if (color)
+            {
+                // Setup Background (image or texture in future, for now just color)
+                GraphicsPath path = RoundedRectangle.Create(0, 0, x, y);
+                g.FillPath(Brushes.Gray, path);
+                g.FillRectangle(Brushes.Black, 0, 0, x + 4, y + 4);
+                
+                // Draw App frame
+                path = RoundedRectangle.Create(60, 44, x - 74, y - 52);
+                g.FillPath(Brushes.LightBlue, path);
+
+                path = RoundedRectangle.Create(68, 36, x - 74, y - 52);
+                g.FillPath(Brushes.LightBlue, path);
+
+                path = RoundedRectangle.Create(60, 36, x - 74, y - 52);
+                g.FillPath(Brushes.DarkGray, path);
+
+                path = RoundedRectangle.Create(68, 44, x - 74, y - 52);
+                g.FillPath(Brushes.Gray, path);
+
+                path = RoundedRectangle.Create(64, 40, x - 74, y - 52);
+                g.FillPath(Brushes.LightGray, path);
+
+                path = RoundedRectangle.Create(68, 44, x - 82, y - 60);
+                g.FillPath(Brushes.White, path);
+
+                // Adjust y for text display
+                y = y - 15;
+
+            }
 
             // Screen items dependent on type
             switch (strScreenType) {
@@ -59,8 +161,54 @@ namespace HSPI_IPPHONEXML
                         // Screen Specific INI parameters
                         string strTimeFormat = m_objApp.ifHSApp.GetINISetting(strINIsection, "TimeFormat", "0", CFG_FILENAME);
 
-                        DrawNewFrame(b, x, y);
-                        DrawClock(b, strTimeFormat);
+                        DrawNewFrame(b, x, y, d);
+                        // Initialize Variables
+                        string month, day, datestr, timestr;
+
+                        // Retrieve DateTime value for Now
+                        DateTime dt = DateTime.Now;
+
+                        // Set format for month, abbreviate if day is 'Wednesday' and month is Sept or Nov
+                        if (dt.DayOfWeek == DayOfWeek.Wednesday && (dt.Month == 9 || dt.Month == 11))
+                            month = dt.ToString("MMM");
+                        else
+                            month = dt.ToString("MMMM");
+
+                        // Set format for day
+                        day = dt.ToString("dddd");
+
+                        // Format Full Date String
+                        datestr = day + ", " + month + " " + dt.ToString("%d");
+
+                        // Format Full Time String
+                        switch (strTimeFormat)
+                        {
+                            case "1":
+                                timestr = dt.ToString("HH:mm");
+                                break;
+
+                            default:
+                                timestr = dt.ToString("h:mm");
+                                break;
+                        }
+
+                        // Set String Formatting
+                        StringFormat drawFormat = new StringFormat();
+                        drawFormat.Alignment = StringAlignment.Center;
+                        drawFormat.LineAlignment = StringAlignment.Center;
+
+                        // Draw Clock and Date (draw shadow first so it's behind)
+                        RectangleF timeRect = new RectangleF(44, y-107, 264, 90);
+                        RectangleF dateRect = new RectangleF(44, y-26, 264, 26);
+                        RectangleF timeRectShadow = new RectangleF(timeRect.X + 3, timeRect.Y + 3, timeRect.Width, timeRect.Height);
+                        RectangleF dateRectShadow = new RectangleF(dateRect.X + 1, dateRect.Y + 1, dateRect.Width, dateRect.Height);
+                        g.DrawString(timestr, new Font("Arial", 64), Brushes.Gray, timeRectShadow, drawFormat);
+                        g.DrawString(datestr, new Font("Arial", 14), Brushes.Gray, dateRectShadow, drawFormat);
+                        g.DrawString(timestr, new Font("Arial", 64), Brushes.Black, timeRect, drawFormat);
+                        g.DrawString(datestr, new Font("Arial", 14), Brushes.Black, dateRect, drawFormat);
+
+                        //DEBUG: Test BUtton3D
+                        //DrawButton3D(b, "Test");
 
                         break;
                     }
@@ -71,9 +219,144 @@ namespace HSPI_IPPHONEXML
                         string strThermType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermType", "0", CFG_FILENAME);
                         string strThermDevice = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermDevice", "", CFG_FILENAME);
 
-                        DrawNewFrame(b, x ,y);
+                        DrawNewFrame(b, x, y, d);
                         DrawSidebar(b);
-                        DrawThermostat(b, strThermType, strThermDevice);
+
+                        // Initialize variables for thermostat data
+                        string CurOper = "0", CurTemp = "0", CurMode = "0", HeatSet = "0", CoolSet = "0", ModeSet = "0", FanSet = "0", HoldSet = "0";
+
+                        // Retreive data and validate for Thermostat
+                        try
+                        {
+                            if (strThermType == "Homeseer")
+                            {
+                                // Satisfy crazy HS requirement to use ref for command to send
+                                string GetCurrentMode = "GetCurrentMode";
+                                string GetTemp = "GetTemp";
+                                string GetHeatSet = "GetHeatSet";
+                                string GetCoolSet = "GetCoolSet";
+                                string GetModeSet = "GetModeSet";
+                                string GetFanMode = "GetFanMode";
+                                string GetHoldMode = "GetHoldMode";
+
+                                // Read values from HS
+                                CurOper = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCurrentMode, 0);
+                                CurTemp = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetTemp, 0);
+                                HeatSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHeatSet, 0);
+                                CoolSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCoolSet, 0);
+                                ModeSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetModeSet, 0);
+                                FanSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetFanMode, 0);
+                                HoldSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHoldMode, 0);
+                            }
+                            else
+                            {
+                                int thermID = Convert.ToInt32(strThermDevice);
+                                object[] parameter = new object[2];
+                                parameter[0] = thermID;
+                                parameter[1] = 1;
+                                Object thermObj = m_objApp.ifHSApp.Plugin(strThermType);
+                                Type type = thermObj.GetType();
+
+                                // Read values from HS
+                                CurOper = type.InvokeMember("GetOperating", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                                CurTemp = type.InvokeMember("GetTemp", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                                CurMode = type.InvokeMember("GetCurrentMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                                HeatSet = type.InvokeMember("GetHeatSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                                CoolSet = type.InvokeMember("GetCoolSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                                ModeSet = type.InvokeMember("GetModeSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                                FanSet = type.InvokeMember("GetFanMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                                HoldSet = type.InvokeMember("GetHoldMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
+                            }
+                            
+                        }
+                        catch (Exception ex)
+                        {
+                            // There was an error getting the thermostat data from Homeseer
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "DrawScreen(Climate): " + ex);
+                        }
+
+                        // Set String Formatting
+                        StringFormat fmtCenter = new StringFormat();
+                        fmtCenter.Alignment = StringAlignment.Center;
+                        fmtCenter.LineAlignment = StringAlignment.Center;
+                        StringFormat fmtLeft = new StringFormat();
+                        fmtLeft.Alignment = StringAlignment.Near;
+                        fmtLeft.LineAlignment = StringAlignment.Center;
+                        StringFormat fmtRight = new StringFormat();
+                        fmtRight.Alignment = StringAlignment.Far;
+                        fmtRight.LineAlignment = StringAlignment.Center;
+
+                        
+
+                        // Display current temp
+                        RectangleF CurTempRect = new RectangleF(60, y - 106, 130, 60);
+                        g.DrawString(CurTemp, new Font("Arial", 48), Brushes.Black, CurTempRect, fmtRight);
+                        RectangleF TempLabelRect = new RectangleF(190, y - 106, 50, 40);
+                        g.DrawString("Room" + (char)10 + "°F", new Font("Arial", 12), Brushes.Black, TempLabelRect, fmtLeft);
+
+                        // Display temp set points for mode currently set
+                        switch (ModeSet)
+                        {
+                            case "0":  // Off
+                                {
+                                    RectangleF OffModeLabel1 = new RectangleF(110, y - 46, 100, 18);
+                                    g.DrawString("Temp Control", new Font("Arial", 9), Brushes.Black, OffModeLabel1, fmtCenter);
+                                    RectangleF OffModeLabel2 = new RectangleF(110, y - 28, 100, 28);
+                                    g.DrawString("OFF", new Font("Arial", 18), Brushes.Black, OffModeLabel2, fmtCenter);
+                                    break;
+                                }
+
+                            case "1":  // Heat
+                                {
+                                    RectangleF HeatSetRect = new RectangleF(110, y - 46, 50, 30);
+                                    g.DrawString(HeatSet, new Font("Arial", 18), Brushes.Black, HeatSetRect, fmtCenter);
+                                    RectangleF HeatLabelRect = new RectangleF(110, y - 20, 50, 20);
+                                    g.DrawString("HEAT", new Font("Arial", 10), Brushes.Black, HeatLabelRect, fmtCenter);
+                                    break;
+                                }
+
+                            case "2":  // Cool
+                                {
+                                    RectangleF CoolSetRect = new RectangleF(175, y - 46, 50, 30);
+                                    g.DrawString(CoolSet, new Font("Arial", 18), Brushes.Black, CoolSetRect, fmtCenter);
+                                    RectangleF CoolLabelRect = new RectangleF(175, y - 20, 50, 20);
+                                    g.DrawString("COOL", new Font("Arial", 10), Brushes.Black, CoolLabelRect, fmtCenter);
+                                    break;
+                                }
+
+                            case "3":  // Auto
+                                {
+                                    RectangleF HeatSetRect = new RectangleF(110, y - 46, 50, 30);
+                                    g.DrawString(HeatSet, new Font("Arial", 18), Brushes.Black, HeatSetRect, fmtCenter);
+                                    RectangleF HeatLabelRect = new RectangleF(110, y - 20, 50, 20);
+                                    g.DrawString("HEAT", new Font("Arial", 10), Brushes.Black, HeatLabelRect, fmtCenter);
+                                    RectangleF OrLabelRect = new RectangleF(160, y - 44, 15, 28);
+                                    g.DrawString("to", new Font("Arial", 8), Brushes.Black, OrLabelRect, fmtCenter);
+                                    RectangleF CoolSetRect = new RectangleF(175, y - 46, 50, 30);
+                                    g.DrawString(CoolSet, new Font("Arial", 18), Brushes.Black, CoolSetRect, fmtCenter);
+                                    RectangleF CoolLabelRect = new RectangleF(175, y - 20, 50, 20);
+                                    g.DrawString("COOL", new Font("Arial", 10), Brushes.Black, CoolLabelRect, fmtCenter);
+                                    break;
+                                }
+                        }
+
+                        if (FanSet == "1")
+                        {
+                            RectangleF FanLabelRect = new RectangleF(60, y-45, 50, 15);
+                            g.DrawString("Fan", new Font("Arial", 10), Brushes.Black, FanLabelRect, fmtCenter);
+                            RectangleF FanSetRect = new RectangleF(60, y-30, 50, 28);
+                            g.DrawString("ON", new Font("Arial", 14), Brushes.Black, FanSetRect, fmtCenter);
+                        }
+
+                        if (HoldSet == "1")
+                        {
+                            RectangleF HoldSetRect = new RectangleF(240, y-62, 50, 58);
+                            Pen cPen = new Pen(Brushes.Black, 8);
+                            g.DrawEllipse(cPen, 248, y-56, 32, 32);
+                            g.FillRectangle(Brushes.Black, 245, y-40, 39, 34);
+                            RectangleF HoldLabelRect = new RectangleF(245, y-40, 39, 34);
+                            g.DrawString("HOLD", new Font("Arial", 9), Brushes.White, HoldLabelRect, fmtCenter);
+                        }
 
                         break;
                     }
@@ -87,7 +370,7 @@ namespace HSPI_IPPHONEXML
 
 
         #region "  Private Methods  "
-        private Bitmap DrawNewFrame(Bitmap b, int x, int y)
+        private Bitmap DrawNewFrame(Bitmap b, int x, int y, int d)
         {
             // Initialize Graphics
             Graphics g = Graphics.FromImage(b);
@@ -96,25 +379,41 @@ namespace HSPI_IPPHONEXML
             
             //g.DrawString(text, new Font(this.Font, FontStyle.Italic), new SolidBrush(slateBlue), new RectangleF(new PointF(0.0F, 0.0F), this.Size));
 
-            // Create a new pen
-            Pen blackMediumPen = new Pen(Brushes.Black);
+            if (y > 150 && d > 5)
+            {
 
-            // Set the thickness
-            blackMediumPen.Width = (2.0F);
+                // Draw left side pane
+                GraphicsPath path = RoundedRectangle.Create(4, 4, 54, y - 4);
+                g.FillPath(Brushes.Gray, path);
 
-            // Set the LineJoin property.
-            blackMediumPen.LineJoin = System.Drawing.Drawing2D.LineJoin.Bevel;
+                path = RoundedRectangle.Create(2, 2, 54, y - 4);
+                g.FillPath(Brushes.White, path);
+                
+            }
 
-            // Begin DrawLine code, enable AntiAlias for all future calls
-            //g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-            
-            // Draw screen lines
-            g.DrawLine (blackMediumPen, 55, 0, 55, y);
-            g.DrawLine (blackMediumPen, 55, 32, x, 32);
+            else
+            {
 
-           
-            // Draw left side pane
+                // Create a new pen
+                Pen blackMediumPen = new Pen(Brushes.Black);
 
+                // Set the thickness
+                blackMediumPen.Width = (2.0F);
+
+                // Set the LineJoin property.
+                blackMediumPen.LineJoin = System.Drawing.Drawing2D.LineJoin.Bevel;
+
+                // Begin DrawLine code, enable AntiAlias for all future calls
+                //g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+
+                // Draw screen lines
+                g.DrawLine(blackMediumPen, 55, 0, 55, y);
+                g.DrawLine(blackMediumPen, 55, 32, x, 32);
+
+                //Dispose of the pen.
+                blackMediumPen.Dispose();
+
+            }
 
             // Draw a rectangle.
             //g.DrawRectangle(blackMediumPen, new Rectangle(40, 40, 150, 200));
@@ -128,8 +427,7 @@ namespace HSPI_IPPHONEXML
 
             
 
-            //Dispose of the pen.
-            blackMediumPen.Dispose();
+            
             
             // DEBUG: Save Bitmap data to file
             //b.Save("test.png", ImageFormat.Png);
@@ -140,53 +438,8 @@ namespace HSPI_IPPHONEXML
 
         private Bitmap DrawClock(Bitmap b, String strTimeFormat)
         {
-            // Initialize Graphics
-            Graphics g = Graphics.FromImage(b);
 
-            // Initialize Variables
-            string month, day, datestr, timestr;
-
-            // Retrieve DateTime value for Now
-            DateTime dt = DateTime.Now;
-
-            // Set format for month, abbreviate if day is 'Wednesday' and month is Sept or Nov
-            if (dt.DayOfWeek == DayOfWeek.Wednesday && (dt.Month == 9 || dt.Month == 11))
-                month = dt.ToString("MMM");
-            else
-                month = dt.ToString("MMMM");
-
-            // Set format for day
-            day = dt.ToString("dddd");
-
-            // Format Full Date String
-            datestr = day + ", " + month + " " + dt.ToString("%d");
-
-            // Format Full Time String
-            switch (strTimeFormat)
-            {
-                case "1":
-                    timestr = dt.ToString("HH:mm");
-                    break;
-
-                default:
-                    timestr = dt.ToString("h:mm");
-                    break;
-            }
-
-            // Set String Formatting
-            StringFormat drawFormat = new StringFormat();
-            drawFormat.Alignment = StringAlignment.Center;
-            drawFormat.LineAlignment = StringAlignment.Center;
-
-            // Draw Clock and Date (draw shadow first so it's behind)
-            RectangleF timeRect = new RectangleF(44, 33, 264, 90);
-            RectangleF dateRect = new RectangleF(44, 114, 264, 26);
-            RectangleF timeRectShadow = new RectangleF(timeRect.X + 3, timeRect.Y + 3, timeRect.Width, timeRect.Height);
-            RectangleF dateRectShadow = new RectangleF(dateRect.X + 1, dateRect.Y + 1, dateRect.Width, dateRect.Height);
-            g.DrawString(timestr, new Font("Arial", 64), Brushes.Gray, timeRectShadow, drawFormat);
-            g.DrawString(datestr, new Font("Arial", 14), Brushes.Gray, dateRectShadow, drawFormat);
-            g.DrawString(timestr, new Font("Arial", 64), Brushes.Black, timeRect, drawFormat);
-            g.DrawString(datestr, new Font("Arial", 14), Brushes.Black, dateRect, drawFormat);
+            
 
             // Return Bitmap
             return b;
@@ -195,212 +448,7 @@ namespace HSPI_IPPHONEXML
 
         private Bitmap DrawThermostat(Bitmap b, string thermType, string thermDevice)
         {
-            // Initialize variables for thermostat data
-            string CurOper = "0", CurTemp = "0", CurMode = "0", HeatSet = "0", CoolSet = "0", ModeSet = "0", FanSet = "0", HoldSet = "0";
-
-            // Retreive data and validate for Thermostat
-            switch (thermType)
-            {
-                case "Homeseer":
-                    // Satisfy crazy HS requirement to use ref for command to send
-                    string GetCurrentMode = "GetCurrentMode";
-                    string GetTemp = "GetTemp";
-                    string GetHeatSet = "GetHeatSet";
-                    string GetCoolSet = "GetCoolSet";
-                    string GetModeSet = "GetModeSet";
-                    string GetFanMode = "GetFanMode";
-                    string GetHoldMode = "GetHoldMode";
-
-                    CurOper = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetCurrentMode, 0);
-                    CurTemp = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetTemp, 0);
-                    HeatSet = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetHeatSet, 0);
-                    CoolSet = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetCoolSet, 0);
-                    ModeSet = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetModeSet, 0);
-                    FanSet = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetFanMode, 0);
-                    HoldSet = m_objApp.ifHSApp.ControlThermostat(thermDevice, ref GetHoldMode, 0);
-                    break;
-
-                case "Aprilaire":
-                    {
-                        int thermID = Convert.ToInt32(thermDevice);
-                        object[] parameter = new object[2];
-                        parameter[0] = thermID;
-                        parameter[1] = 1;
-
-                        try
-                        {
-                            Object thermObj = m_objApp.ifHSApp.Plugin("Aprilaire Thermostats");
-                            Type type = thermObj.GetType();
-
-                            CurOper = type.InvokeMember("GetOperating", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CurTemp = type.InvokeMember("GetTemp", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CurMode = type.InvokeMember("GetCurrentMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            HeatSet = type.InvokeMember("GetHeatSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CoolSet = type.InvokeMember("GetCoolSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            ModeSet = type.InvokeMember("GetModeSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            FanSet = type.InvokeMember("GetFanMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            HoldSet = type.InvokeMember("GetHoldMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                        }
-                        catch (Exception ex)
-                        {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "DrawThermostat(Aprilaire): " + ex);
-                        }
-                        break;
-                    }
-
-                case "HAI":
-                    {
-                        int thermID = Convert.ToInt32(thermDevice);
-                        object[] parameter = new object[2];
-                        parameter[0] = thermID;
-                        parameter[1] = 1;
-
-                        try
-                        {
-                            Object thermObj = m_objApp.ifHSApp.Plugin("HAI RC Thermostat");
-                            Type type = thermObj.GetType();
-
-                            CurOper = type.InvokeMember("GetOperating", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CurTemp = type.InvokeMember("GetTemp", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CurMode = type.InvokeMember("GetCurrentMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            HeatSet = type.InvokeMember("GetHeatSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CoolSet = type.InvokeMember("GetCoolSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            ModeSet = type.InvokeMember("GetModeSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            FanSet = type.InvokeMember("GetFanMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            HoldSet = type.InvokeMember("GetHoldMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                        }
-                        catch (Exception ex)
-                        {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "DrawThermostat(HAI): " + ex);
-                        }
-                        break;
-                    }
-
-                case "Proliphix":
-                    {
-                        int thermID = Convert.ToInt32(thermDevice);
-                        object[] parameter = new object[2];
-                        parameter[0] = thermID;
-                        parameter[1] = 1;
-
-                        try
-                        {
-                            Object thermObj = m_objApp.ifHSApp.Plugin("Proliphix Thermostats");
-                            Type type = thermObj.GetType();
-
-                            CurOper = type.InvokeMember("GetOperating", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CurTemp = type.InvokeMember("GetTemp", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CurMode = type.InvokeMember("GetCurrentMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            HeatSet = type.InvokeMember("GetHeatSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            CoolSet = type.InvokeMember("GetCoolSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            ModeSet = type.InvokeMember("GetModeSet", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            FanSet = type.InvokeMember("GetFanMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                            HoldSet = type.InvokeMember("GetHoldMode", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter).ToString();
-                        }
-                        catch (Exception ex)
-                        {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "DrawThermostat(Proliphix): " + ex);
-                        }
-                        break;
-                    }
-
-                default:
-                    CurOper = "Idle";
-                    CurTemp = "Conf";
-                    HeatSet = "Err";
-                    CoolSet = "or";
-                    ModeSet = "Auto";
-                    FanSet = "Auto";
-                    HoldSet = "Auto";
-                    break;
-            }
-
-            // Initialize Graphics
-            Graphics g = Graphics.FromImage(b);
-
-            // Retrieve Thermostat values based on Thermostat model
-            //switch (m_objApp.ifHSApp.GetINISetting("screen1", "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME))
             
-            // Set String Formatting
-            StringFormat fmtCenter = new StringFormat();
-            fmtCenter.Alignment = StringAlignment.Center;
-            fmtCenter.LineAlignment = StringAlignment.Center;
-            StringFormat fmtLeft = new StringFormat();
-            fmtLeft.Alignment = StringAlignment.Near;
-            fmtLeft.LineAlignment = StringAlignment.Center;
-            StringFormat fmtRight = new StringFormat();
-            fmtRight.Alignment = StringAlignment.Far;
-            fmtRight.LineAlignment = StringAlignment.Center;
-
-            // Display current temp
-            RectangleF CurTempRect = new RectangleF(60, 34, 130, 60);
-            g.DrawString(CurTemp, new Font("Arial", 48), Brushes.Black, CurTempRect, fmtRight);
-            RectangleF TempLabelRect = new RectangleF(190, 34, 50, 40);
-            g.DrawString("Room" + (char)10 + "°F", new Font("Arial", 12), Brushes.Black, TempLabelRect, fmtLeft);
-
-            // Display temp set points for mode currently set
-            switch (ModeSet)
-            {
-                case "0":  // Off
-                    {
-                        RectangleF OffModeLabel1 = new RectangleF(110, 94, 100, 18);
-                        g.DrawString("Temp Control", new Font("Arial", 9), Brushes.Black, OffModeLabel1, fmtCenter);
-                        RectangleF OffModeLabel2 = new RectangleF(110, 112, 100, 28);
-                        g.DrawString("OFF", new Font("Arial", 18), Brushes.Black, OffModeLabel2, fmtCenter);
-                        break;
-                    }
-
-                case "1":  // Heat
-                    {
-                        RectangleF HeatSetRect = new RectangleF(110, 94, 50, 30);
-                        g.DrawString(HeatSet, new Font("Arial", 18), Brushes.Black, HeatSetRect, fmtCenter);
-                        RectangleF HeatLabelRect = new RectangleF(110, 120, 50, 20);
-                        g.DrawString("HEAT", new Font("Arial", 10), Brushes.Black, HeatLabelRect, fmtCenter);
-                        break;
-                    }
-
-                case "2":  // Cool
-                    {
-                        RectangleF CoolSetRect = new RectangleF(175, 94, 50, 30);
-                        g.DrawString(CoolSet, new Font("Arial", 18), Brushes.Black, CoolSetRect, fmtCenter);
-                        RectangleF CoolLabelRect = new RectangleF(175, 120, 50, 20);
-                        g.DrawString("COOL", new Font("Arial", 10), Brushes.Black, CoolLabelRect, fmtCenter);
-                        break;
-                    }
-
-                case "3":  // Auto
-                    {
-                        RectangleF HeatSetRect = new RectangleF(110, 94, 50, 30);
-                        g.DrawString(HeatSet, new Font("Arial", 18), Brushes.Black, HeatSetRect, fmtCenter);
-                        RectangleF HeatLabelRect = new RectangleF(110, 120, 50, 20);
-                        g.DrawString("HEAT", new Font("Arial", 10), Brushes.Black, HeatLabelRect, fmtCenter);
-                        RectangleF OrLabelRect = new RectangleF(160, 96, 15, 28);
-                        g.DrawString("to", new Font("Arial", 8), Brushes.Black, OrLabelRect, fmtCenter);
-                        RectangleF CoolSetRect = new RectangleF(175, 94, 50, 30);
-                        g.DrawString(CoolSet, new Font("Arial", 18), Brushes.Black, CoolSetRect, fmtCenter);
-                        RectangleF CoolLabelRect = new RectangleF(175, 120, 50, 20);
-                        g.DrawString("COOL", new Font("Arial", 10), Brushes.Black, CoolLabelRect, fmtCenter);
-                        break;
-                    }
-            }
-
-            if (FanSet == "1")
-            {
-                RectangleF FanLabelRect = new RectangleF(60, 95, 50, 15);
-                g.DrawString("Fan", new Font("Arial", 10), Brushes.Black, FanLabelRect, fmtCenter);
-                RectangleF FanSetRect = new RectangleF(60, 110, 50, 28);
-                g.DrawString("ON", new Font("Arial", 14), Brushes.Black, FanSetRect, fmtCenter);
-            }
-
-            if (HoldSet == "1")
-            {
-                RectangleF HoldSetRect = new RectangleF(240, 78, 50, 58);
-                Pen cPen = new Pen(Brushes.Black, 8);
-                g.DrawEllipse(cPen, 248, 84, 32, 32);
-                g.FillRectangle(Brushes.Black, 245, 100, 39, 34);
-                RectangleF HoldLabelRect = new RectangleF(245, 100, 39, 34);
-                g.DrawString("HOLD", new Font("Arial", 9), Brushes.White, HoldLabelRect, fmtCenter);
-            }
 
             // Return Bitmap
             return b;
@@ -473,6 +521,161 @@ namespace HSPI_IPPHONEXML
             // Return Bitmap
             return b;
 
+        }
+
+        private Bitmap DrawButton3D(Bitmap b, string text)
+        {
+            // Set button colors
+            Color gradientTop = Color.FromArgb(255, 44, 85, 177);
+            Color gradientBottom = Color.FromArgb(255, 153, 198, 241);
+            
+            // Set String Formatting
+            StringFormat drawFormat = new StringFormat();
+            drawFormat.Alignment = StringAlignment.Center;
+            drawFormat.LineAlignment = StringAlignment.Center;
+
+            Graphics g = Graphics.FromImage(b);
+
+            // TODO: This is a static test button
+            Rectangle ButtonRect = new Rectangle(190, 50, 50, 40);
+
+            // Fill the background
+            using (SolidBrush backgroundBrush = new SolidBrush(Color.Wheat)) {
+            g.FillRectangle(backgroundBrush, ButtonRect);
+            }
+            // Paint the outer rounded rectangle
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle outerRect = new Rectangle(ButtonRect.X, ButtonRect.Y, ButtonRect.Width - 1, ButtonRect.Height - 1);
+            using (GraphicsPath outerPath = RoundedRectangle3D(outerRect, 5, 0)) {
+            using (LinearGradientBrush outerBrush = new LinearGradientBrush(outerRect, gradientTop, gradientBottom, LinearGradientMode.Vertical)) {
+            g.FillPath(outerBrush, outerPath);
+            }
+            using (Pen outlinePen = new Pen(gradientTop)) {
+            g.DrawPath(outlinePen, outerPath);
+            }
+            }
+            // Paint the highlight rounded rectangle
+            Rectangle innerRect = new Rectangle(ButtonRect.X, ButtonRect.Y, ButtonRect.Width - 1, ButtonRect.Height / 2 - 1);
+            using (GraphicsPath innerPath = RoundedRectangle3D(innerRect, 5, 2)) {
+            using (LinearGradientBrush innerBrush = new LinearGradientBrush(innerRect, Color.FromArgb(255, Color.White), Color.FromArgb(0, Color.White), LinearGradientMode.Vertical)) {
+            g.FillPath(innerBrush, innerPath);
+            }
+            }
+            // Paint the text
+            g.DrawString(text, new Font("Arial", 12),Brushes.Black, outerRect, drawFormat);
+            
+            // Return Bitmap
+            return b;
+        }
+
+        private GraphicsPath RoundedRectangle3D(Rectangle boundingRect, int cornerRadius, int margin)
+        {
+            GraphicsPath roundedRect = new GraphicsPath();
+            roundedRect.AddArc(boundingRect.X + margin, boundingRect.Y + margin, cornerRadius * 2, cornerRadius * 2, 180, 90);
+            roundedRect.AddArc(boundingRect.X + boundingRect.Width - margin - cornerRadius * 2, boundingRect.Y + margin, cornerRadius * 2, cornerRadius * 2, 270, 90);
+            roundedRect.AddArc(boundingRect.X + boundingRect.Width - margin - cornerRadius * 2, boundingRect.Y + boundingRect.Height - margin - cornerRadius * 2, cornerRadius * 2, cornerRadius * 2, 0, 90);
+            roundedRect.AddArc(boundingRect.X + margin, boundingRect.Y + boundingRect.Height - margin - cornerRadius * 2, cornerRadius * 2, cornerRadius * 2, 90, 90);
+            roundedRect.CloseFigure();
+            return roundedRect;
+        }
+        
+        private abstract class RoundedRectangle
+        {
+            public enum RectangleCorners
+            {
+                None = 0, TopLeft = 1, TopRight = 2, BottomLeft = 4, BottomRight = 8,
+                All = TopLeft | TopRight | BottomLeft | BottomRight
+            }
+
+            public static GraphicsPath Create(int x, int y, int width, int height, int radius, RectangleCorners corners)
+            {
+                int xw = x + width;
+                int yh = y + height;
+                int xwr = xw - radius;
+                int yhr = yh - radius;
+                int xr = x + radius;
+                int yr = y + radius;
+                int r2 = radius * 2;
+                int xwr2 = xw - r2;
+                int yhr2 = yh - r2;
+
+                GraphicsPath p = new GraphicsPath();
+                p.StartFigure();
+
+                //Top Left Corner
+                if ((RectangleCorners.TopLeft & corners) == RectangleCorners.TopLeft)
+                {
+                    p.AddArc(x, y, r2, r2, 180, 90);
+                }
+                else
+                {
+                    p.AddLine(x, yr, x, y);
+                    p.AddLine(x, y, xr, y);
+                }
+
+                //Top Edge
+                p.AddLine(xr, y, xwr, y);
+
+                //Top Right Corner
+                if ((RectangleCorners.TopRight & corners) == RectangleCorners.TopRight)
+                {
+                    p.AddArc(xwr2, y, r2, r2, 270, 90);
+                }
+                else
+                {
+                    p.AddLine(xwr, y, xw, y);
+                    p.AddLine(xw, y, xw, yr);
+                }
+
+                //Right Edge
+                p.AddLine(xw, yr, xw, yhr);
+
+                //Bottom Right Corner
+                if ((RectangleCorners.BottomRight & corners) == RectangleCorners.BottomRight)
+                {
+                    p.AddArc(xwr2, yhr2, r2, r2, 0, 90);
+                }
+                else
+                {
+                    p.AddLine(xw, yhr, xw, yh);
+                    p.AddLine(xw, yh, xwr, yh);
+                }
+
+                //Bottom Edge
+                p.AddLine(xwr, yh, xr, yh);
+
+                //Bottom Left Corner
+                if ((RectangleCorners.BottomLeft & corners) == RectangleCorners.BottomLeft)
+                {
+                    p.AddArc(x, yhr2, r2, r2, 90, 90);
+                }
+                else
+                {
+                    p.AddLine(xr, yh, x, yh);
+                    p.AddLine(x, yh, x, yhr);
+                }
+
+                //Left Edge
+                p.AddLine(x, yhr, x, yr);
+
+                p.CloseFigure();
+                return p;
+            }
+
+            public static GraphicsPath Create(Rectangle rect, int radius, RectangleCorners c)
+            { return Create(rect.X, rect.Y, rect.Width, rect.Height, radius, c); }
+
+            public static GraphicsPath Create(int x, int y, int width, int height, int radius)
+            { return Create(x, y, width, height, radius, RectangleCorners.All); }
+
+            public static GraphicsPath Create(Rectangle rect, int radius)
+            { return Create(rect.X, rect.Y, rect.Width, rect.Height, radius); }
+
+            public static GraphicsPath Create(int x, int y, int width, int height)
+            { return Create(x, y, width, height, 5); }
+
+            public static GraphicsPath Create(Rectangle rect)
+            { return Create(rect.X, rect.Y, rect.Width, rect.Height); }
         }
 
         #endregion

@@ -30,15 +30,15 @@ namespace HSPI_IPPHONEXML
             public int DevID;
             public string DevName;
             public string Description;
-            public string DevType;
+            public string Model;
             public string IPAddress;
             public string Status;
-            public AXLPhone(int devID, string devname, string description, string devtype, string ipaddress, string status)
+            public AXLPhone(int devID, string devname, string description, string model, string ipaddress, string status)
             {
                 DevID = devID;
                 DevName = devname;
                 Description = description;
-                DevType = devtype;
+                Model = model;
                 IPAddress = ipaddress;
                 Status = status;
             }
@@ -120,7 +120,7 @@ namespace HSPI_IPPHONEXML
                 foreach (string device in DevList)
                 {
                     // Get phone object for device query
-                    AXLPhone phone = GetDeviceDetails("devByName", device);
+                    AXLPhone phone = GetDeviceDetails(device);
 
                     // Get Phone IP address from Object and store in list
                     ipList.Add(phone.IPAddress);
@@ -129,11 +129,13 @@ namespace HSPI_IPPHONEXML
             else
             {
                 // Get phone object for device query
-                AXLPhone phone = GetDeviceDetails("devByName", DevQuery);
+                AXLPhone phone = GetDeviceDetails(DevQuery);
 
                 // Get Phone IP address from Object and store in list
                 ipList.Add(phone.IPAddress);
             }
+
+            
 
             return ipList;
         }
@@ -231,9 +233,30 @@ namespace HSPI_IPPHONEXML
                     {
                         m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Configured host type is UCM");
 
+                        // Format Xml request
+                        string strRequestXml = "<SOAP-ENV:Envelope";
+                        strRequestXml += " xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
+                        strRequestXml += " xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                        strRequestXml += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
+                        strRequestXml += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n";
+                        strRequestXml += "<SOAP-ENV:Body>\n";
+                        strRequestXml += "<axl:listPhone xmlns:axl=\"http://www.cisco.com/AXL/API/8.5\"";
+                        strRequestXml += " xsi:schemaLocation=\"http://www.cisco.com/AXL/API/8.5 http://ccmserver/schema/axlsoap.xsd\"";
+                        strRequestXml += " sequence=\"1\">";
+                        strRequestXml += "<searchCriteria>";
+                        strRequestXml += "<name>SEP%</name>";
+                        strRequestXml += "</searchCriteria>";
+                        strRequestXml += "<returnedTags>";
+                        strRequestXml += "<name/>";
+                        strRequestXml += " </returnedTags>";
+                        strRequestXml += "</axl:listPhone>";
+                        strRequestXml += "</SOAP-ENV:Body>\n";
+                        strRequestXml += "</SOAP-ENV:Envelope>\n";
+
+                        string strUrl = "https://" + AxlIPAddr + ":8443/axl/";
+
                         // Get XML Document for processing
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Calling UCM_AXLgetDeviceRequest(\"devListAll\",\"SEP%\")...");
-                        string xmldata = UCM_AXLgetDeviceRequest("devListAll","SEP%");
+                        string xmldata = SubmitUCMReq(strRequestXml, strUrl);
                         xmlDoc.LoadXml(xmldata);
                         axltagname = "name";
                     }
@@ -253,116 +276,173 @@ namespace HSPI_IPPHONEXML
             return itemList;
         }
 
-        public AXLPhone GetDeviceDetails (string qry_type, string query)  // Returns all information for a single device, in future let's support multiple devices
+        public AXLPhone GetDeviceDetails (string query)  // Returns all information for a single device, in future let's support multiple devices
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: Starting with parameters (" + qry_type + ", " + query + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: Querying for \"" + query + "\"");
 
             // Initialize Variables
-            XmlDocument xmlDoc = new XmlDocument();
             AXLPhone phone = new AXLPhone();
 
             // Based on host type, perform requested lookup
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: Configured host type is " + AxlHostType);
-            try
+
+            switch (AxlHostType)
             {
-                switch (AxlHostType)
-                {
-                    case "CME":
+                case "CME":
+                    {
+                        XmlDocument xmlDoc = new XmlDocument();
+                        // Get XML Document for processing
+                        string xmldata = CME_AXLgetDeviceRequest(query);
+                        xmlDoc.LoadXml(xmldata);
+
+                        // DEBUG: Display results of API Request
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned device is " + xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText);
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned IP is " + xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText);
+
+                        // Extract XML values from XMLNodeList (using only first result)
+                        phone.DevName = xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText;
+                        phone.Model = xmlDoc.GetElementsByTagName("ISDevType")[0].InnerText;
+                        phone.IPAddress = xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText;
+                        phone.Status = xmlDoc.GetElementsByTagName("ISDevStatus")[0].InnerText;
+                    }
+                    break;
+
+                case "UCM":
+                    {
+                        // Define XML Documents
+                        XmlDocument axlDoc = new XmlDocument();
+                        XmlDocument risDoc = new XmlDocument();
+
+                        // Format *RIS* Request
+                        string strRequestXml = "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
+                        strRequestXml += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"";
+                        strRequestXml += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
+                        strRequestXml += "<SOAP-ENV:Body>";
+                        strRequestXml += "<ns1:SelectCmDevice SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                        strRequestXml += " xmlns:ns1=\"http://schemas.cisco.com/ast/soap/\">";
+                        strRequestXml += "<StateInfo xsi:type=\"xsd:string\"/>";
+                        strRequestXml += "<CmSelectionCriteria href=\"#id0\"/>";
+                        strRequestXml += "</ns1:SelectCmDevice>";
+                        strRequestXml += "<multiRef id=\"id0\" soapenc:root=\"0\"";
+                        strRequestXml += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                        strRequestXml += " xsi:type=\"ns2:CmSelectionCriteria\"";
+                        strRequestXml += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                        strRequestXml += " xmlns:ns2=\"http://schemas.cisco.com/ast/soap/\">";
+                        strRequestXml += "<MaxReturnedDevices xsi:type=\"xsd:unsignedInt\">200</MaxReturnedDevices>";
+                        strRequestXml += "<Class xsi:type=\"xsd:string\">Phone</Class>";
+                        strRequestXml += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
+                        strRequestXml += "<Status xsi:type=\"xsd:string\">Any</Status>";
+                        strRequestXml += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
+                        if (query.StartsWith("SEP"))
+                            strRequestXml += "<SelectBy xsi:type=\"xsd:string\">Name</SelectBy>";
+                        else
+                            strRequestXml += "<SelectBy xsi:type=\"xsd:string\">IpAddress</SelectBy>";
+                        strRequestXml += "<SelectItems soapenc:arrayType=\"ns2:SelectItem[1]\" xsi:type=\"soapenc:Array\">";
+                        strRequestXml += "<item href=\"#id1\"/>";
+                        strRequestXml += "</SelectItems>";
+                        strRequestXml += "</multiRef>";
+                        strRequestXml += "<multiRef id=\"id1\" soapenc:root=\"0\"";
+                        strRequestXml += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                        strRequestXml += " xsi:type=\"ns3:SelectItem\" xmlns:ns3=\"http://schemas.cisco.com/ast/soap/\"";
+                        strRequestXml += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\">";
+                        strRequestXml += "<Item xsi:type=\"xsd:string\">" + query + "</Item>";
+                        strRequestXml += "</multiRef>";
+                        strRequestXml += "</SOAP-ENV:Body>";
+                        strRequestXml += "</SOAP-ENV:Envelope>";
+
+                        string strRisUrl = "https://" + AxlIPAddr + ":8443/realtimeservice/services/RisPort";
+                            
+                        // Submit request to CUCM
+                        try
                         {
-                            // Get XML Document for processing
-                            string xmldata = CME_AXLgetDeviceRequest(query);
-                            xmlDoc.LoadXml(xmldata);
-
-                            // DEBUG: Display results of API Request
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned device is " + xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText);
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned IP is " + xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText);
-
-                            // Extract XML values from XMLNodeList (using only first result)
-                            phone.DevName = xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText;
-                            phone.DevType = xmlDoc.GetElementsByTagName("ISDevType")[0].InnerText;
-                            phone.IPAddress = xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText;
-                            phone.Status = xmlDoc.GetElementsByTagName("ISDevStatus")[0].InnerText;
+                            string risdata = SubmitUCMReq(strRequestXml, strRisUrl);
+                            risDoc.LoadXml(risdata);
                         }
-                        break;
-
-                    case "UCM":
+                        catch (Exception e)
                         {
-                            // Get XML Document for processing
-                            string xmldata = UCM_AXLgetDeviceRequest(qry_type, query);
-                            xmlDoc.LoadXml(xmldata);
-
-                            // DEBUG: Display results of API Request
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned device is " + xmlDoc.GetElementsByTagName("Name")[1].InnerText);
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned IP is " + xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText);
-
-                            // Extract XML values from XMLNodeList (using only first result), OR if xmlDoc is NULL, return unknown status
-                            if (xmlDoc != null)
-                            {
-                                phone.DevName = xmlDoc.GetElementsByTagName("Name")[1].InnerText;
-                                phone.Description = xmlDoc.GetElementsByTagName("Description")[0].InnerText;
-                                phone.DevType = xmlDoc.GetElementsByTagName("Product")[0].InnerText;
-                                phone.Status = xmlDoc.GetElementsByTagName("Status")[0].InnerText;
-                                phone.IPAddress = xmlDoc.GetElementsByTagName("IpAddress")[0].InnerText;
-                            }
-                            else
-                            {
-                                phone.DevName = query;
-                                phone.Status = "Unknown";
-                            }
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetDeviceDetails: Error in response from RisPort, query was \"" + query + "\"");
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails: Exception is: " + e);
                         }
-                        break;
-                }
-            }
-            catch (Exception ex)
-            {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails: Failed to get device information for " + query + ", is the phone registered?");
+
+                        // Store RIS values in phone object
+                        try
+                        {
+                            phone.DevName = risDoc.GetElementsByTagName("Name")[1].InnerText;
+                            phone.Status = risDoc.GetElementsByTagName("Status")[0].InnerText;
+                            phone.IPAddress = risDoc.GetElementsByTagName("IpAddress")[0].InnerText;
+                        }
+                        catch
+                        {
+                            phone.DevName = query;
+                            phone.Status = "Unknown";
+                            phone.IPAddress = " ";
+                        }
+
+                        // Format *AXL* Request
+                        strRequestXml = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ns=\"http://www.cisco.com/AXL/API/8.5\">";
+                        strRequestXml += "    <soapenv:Header/>";
+                        strRequestXml += "    <soapenv:Body>";
+                        strRequestXml += "        <ns:getPhone sequence=\"?\">";
+                        strRequestXml += "            <name>" + phone.DevName + "</name>";
+                        strRequestXml += "        </ns:getPhone>";
+                        strRequestXml += "    </soapenv:Body>";
+                        strRequestXml += "</soapenv:Envelope>";
+                        /*strRequestXml = "<SOAP-ENV:Envelope";
+                        strRequestXml += " xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
+                        strRequestXml += " xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\"";
+                        strRequestXml += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
+                        strRequestXml += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n";
+                        strRequestXml += "<SOAP-ENV:Body>\n";
+                        strRequestXml += "<axl:getPhone xmlns:axl=\"http://www.cisco.com/AXL/API/8.0\"";
+                        strRequestXml += " xsi:schemaLocation=\"http://www.cisco.com/AXL/API/8.0 http://ccmserver/schema/axlsoap.xsd\"";
+                        strRequestXml += " sequence=\"1\">";
+                        strRequestXml += "<searchCriteria>";
+                        strRequestXml += "<name>" + phone.DevName + "</name>";
+                        strRequestXml += "</searchCriteria>";
+                        strRequestXml += "<returnedTags>";
+                        strRequestXml += "<name/>";
+                        strRequestXml += " </returnedTags>";
+                        strRequestXml += "</axl:getPhone>";
+                        strRequestXml += "</SOAP-ENV:Body>\n";
+                        strRequestXml += "</SOAP-ENV:Envelope>\n";*/
+
+                        string strAxlUrl = "https://" + AxlIPAddr + ":8443/axl/";
+
+                        // Submit request to CUCM
+                        try
+                        {
+                            string axldata = SubmitUCMReq(strRequestXml, strAxlUrl);
+                            axlDoc.LoadXml(axldata);
+
+                        }
+                        catch (Exception e)
+                        {
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetDeviceDetails: Error in response from AXL, query was \"" + query + "\"");
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails: Exception is: " + e);
+                        }
+
+                        // DEBUG: Display results of API Request
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned device is " + phone.DevName);
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned IP is " + phone.IPAddress);
+
+                        // Store AXL values in phone object
+                        try
+                        {
+                            phone.Description = axlDoc.GetElementsByTagName("description")[0].InnerText;
+                            phone.Model = axlDoc.GetElementsByTagName("model")[0].InnerText;
+                        }
+                        catch
+                        {
+                            phone.Description = "";
+                            phone.Model = "";
+                        }
+
+                    }
+                    break;
             }
 
             return phone;
         }
-
-        public String GetDevicesRawXml()
-        {
-            // Initialize Variables
-            XmlDocument xmlDoc = new XmlDocument();
-            String xmldata;
-            // Based on host type, perform requested lookup
-            switch (AxlHostType)
-            {
-                case "CME":
-                    // Get XML Document for processing
-                    xmldata = CME_AXLgetDeviceRequest("all");
-                    xmlDoc.LoadXml(xmldata);
-                    break;
-
-                case "UCM":
-                    // Get XML Document for processing
-                    xmldata = UCM_AXLgetDeviceRequest("devListAll","SEP%");
-                    //xmlDoc.LoadXml(xmldata);
-                    break;
-
-                default:
-                    xmldata = "NULL";
-                    break;
-            }
-
-            return xmldata;
-        }
-
-        /*
-        public IEnumerator GetCiscoPhones()
-        {
-            // Get XML Document for processing
-            XmlDocument xmlDoc = GetCMEDevices();
-
-            XmlNode root = xmlDoc.DocumentElement;
-            IEnumerator ienum = root.GetEnumerator();
-            
-            // Return IEnumerator
-            return ienum;
-
-        }
-        */
 
         public void PushToCiscoPhone(string Device, string DestUrl, string DestUri1, int Priority)
         {
@@ -592,114 +672,10 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        private string UCM_AXLgetDeviceRequest(string qry_type, string query)
+        private string SubmitUCMReq(string strRequestXml, string strUrl)
         {
-            // Build AXL Request to send to UCM
-            //string strHTTPHeader;         // HTTP/AXL Header
-            string strAXLRequest = "";         // AXL Request
-            string url = "";
-            string response2 = "";
-
-            // Build AXL Request
-
-            switch (qry_type)
-            {
-                case "devListAll":  //Lookup ANY phone device in Database using AXL
-                    url = "https://" + AxlIPAddr + ":8443/axl/";
-                    strAXLRequest += "<SOAP-ENV:Envelope";
-                    strAXLRequest += " xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
-                    strAXLRequest += " xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
-                    strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n";
-                    strAXLRequest += "<SOAP-ENV:Body>\n";
-                    strAXLRequest += "<axl:listPhone xmlns:axl=\"http://www.cisco.com/AXL/API/8.0\"";
-                    strAXLRequest += " xsi:schemaLocation=\"http://www.cisco.com/AXL/API/8.0 http://ccmserver/schema/axlsoap.xsd\"";
-                    strAXLRequest += " sequence=\"1\">";
-                    strAXLRequest += "<searchCriteria>";
-                    strAXLRequest += "<name>SEP%</name>";
-                    strAXLRequest += "</searchCriteria>";
-                    strAXLRequest += "<returnedTags>";
-                    strAXLRequest += "<name/>";
-                    strAXLRequest += " </returnedTags>";
-                    strAXLRequest += "</axl:listPhone>";
-                    strAXLRequest += "</SOAP-ENV:Body>\n";
-                    strAXLRequest += "</SOAP-ENV:Envelope>\n";
-                    break;
-
-                case "devByName":  //Use Serrviceability to find device based on name
-                    url = "https://" + AxlIPAddr + ":8443/realtimeservice/services/RisPort";
-                    //strAXLRequest = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
-                    strAXLRequest += "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
-                    strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"";
-                    strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
-                    strAXLRequest += "<SOAP-ENV:Body>";
-                    strAXLRequest += "<ns1:SelectCmDevice SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xmlns:ns1=\"http://schemas.cisco.com/ast/soap/\">";
-                    strAXLRequest += "<StateInfo xsi:type=\"xsd:string\"/>";
-                    strAXLRequest += "<CmSelectionCriteria href=\"#id0\"/>";
-                    strAXLRequest += "</ns1:SelectCmDevice>";
-                    strAXLRequest += "<multiRef id=\"id0\" soapenc:root=\"0\"";
-                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xsi:type=\"ns2:CmSelectionCriteria\"";
-                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xmlns:ns2=\"http://schemas.cisco.com/ast/soap/\">";
-                    strAXLRequest += "<MaxReturnedDevices xsi:type=\"xsd:unsignedInt\">200</MaxReturnedDevices>";
-                    strAXLRequest += "<Class xsi:type=\"xsd:string\">Phone</Class>";
-                    strAXLRequest += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
-                    strAXLRequest += "<Status xsi:type=\"xsd:string\">Any</Status>";
-                    strAXLRequest += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
-                    strAXLRequest += "<SelectBy xsi:type=\"xsd:string\">Name</SelectBy>";
-                    strAXLRequest += "<SelectItems soapenc:arrayType=\"ns2:SelectItem[1]\" xsi:type=\"soapenc:Array\">";
-                    strAXLRequest += "<item href=\"#id1\"/>";
-                    strAXLRequest += "</SelectItems>";
-                    strAXLRequest += "</multiRef>";
-                    strAXLRequest += "<multiRef id=\"id1\" soapenc:root=\"0\"";
-                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xsi:type=\"ns3:SelectItem\" xmlns:ns3=\"http://schemas.cisco.com/ast/soap/\"";
-                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\">";
-                    strAXLRequest += "<Item xsi:type=\"xsd:string\">" + query + "</Item>";
-                    strAXLRequest += "</multiRef>";
-                    strAXLRequest += "</SOAP-ENV:Body>";
-                    strAXLRequest += "</SOAP-ENV:Envelope>";
-                    break;
-
-                case "devByIP":  //Use Serviceability to find device based on name
-                    url = "https://" + AxlIPAddr + ":8443/realtimeservice/services/RisPort";
-                    //strAXLRequest = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
-                    strAXLRequest += "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"";
-                    strAXLRequest += " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"";
-                    strAXLRequest += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
-                    strAXLRequest += "<SOAP-ENV:Body>";
-                    strAXLRequest += "<ns1:SelectCmDevice SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xmlns:ns1=\"http://schemas.cisco.com/ast/soap/\">";
-                    strAXLRequest += "<StateInfo xsi:type=\"xsd:string\"/>";
-                    strAXLRequest += "<CmSelectionCriteria href=\"#id0\"/>";
-                    strAXLRequest += "</ns1:SelectCmDevice>";
-                    strAXLRequest += "<multiRef id=\"id0\" soapenc:root=\"0\"";
-                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xsi:type=\"ns2:CmSelectionCriteria\"";
-                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xmlns:ns2=\"http://schemas.cisco.com/ast/soap/\">";
-                    strAXLRequest += "<MaxReturnedDevices xsi:type=\"xsd:unsignedInt\">200</MaxReturnedDevices>";
-                    strAXLRequest += "<Class xsi:type=\"xsd:string\">Any</Class>";
-                    strAXLRequest += "<Model xsi:type=\"xsd:unsignedInt\">255</Model>";
-                    strAXLRequest += "<Status xsi:type=\"xsd:string\">Any</Status>";
-                    strAXLRequest += "<NodeName xsi:type=\"xsd:string\" xsi:nil=\"true\"/>";
-                    strAXLRequest += "<SelectBy xsi:type=\"xsd:string\">IpAddress</SelectBy>";
-                    strAXLRequest += "<SelectItems soapenc:arrayType=\"ns2:SelectItem[1]\" xsi:type=\"soapenc:Array\">";
-                    strAXLRequest += "<item href=\"#id1\"/>";
-                    strAXLRequest += "</SelectItems>";
-                    strAXLRequest += "</multiRef>";
-                    strAXLRequest += "<multiRef id=\"id1\" soapenc:root=\"0\"";
-                    strAXLRequest += " SOAP-ENV:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"";
-                    strAXLRequest += " xsi:type=\"ns3:SelectItem\" xmlns:ns3=\"http://schemas.cisco.com/ast/soap/\"";
-                    strAXLRequest += " xmlns:soapenc=\"http://schemas.xmlsoap.org/soap/encoding/\">";
-                    strAXLRequest += "<Item xsi:type=\"xsd:string\">" + query + "</Item>";
-                    strAXLRequest += "</multiRef>";
-                    strAXLRequest += "</SOAP-ENV:Body>";
-                    strAXLRequest += "</SOAP-ENV:Envelope>";
-                    break;
-            }
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "SubmitUCMReq: Posting request to " + strUrl);
+            string strXmlResponse = "";
 
             /* RAW SQL METHOD
             strAXLRequest += "<m:executeSQLQuery xmlns:m=\"http://www.cisco.com/AXL/API/8.0\" sequence=\"1234\"> ";
@@ -742,8 +718,8 @@ namespace HSPI_IPPHONEXML
                 System.Net.ServicePointManager.CertificatePolicy = new BruteForcePolicy();
 
                 // Create request object
-                byte[] buffer = Encoding.ASCII.GetBytes(strAXLRequest);
-                HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
+                byte[] buffer = Encoding.ASCII.GetBytes(strRequestXml);
+                HttpWebRequest request = WebRequest.Create(strUrl) as HttpWebRequest;
                 request.Credentials = new NetworkCredential(AxlUsername, AxlPassword);
 
                 request.Method = "POST";
@@ -751,7 +727,7 @@ namespace HSPI_IPPHONEXML
                 request.Accept = "text/xml";
                 request.ContentLength = buffer.Length;
                 request.ProtocolVersion = System.Net.HttpVersion.Version10;
-                request.Headers.Add("SOAPAction: \"CUCM:DB ver=8.0\"");
+                request.Headers.Add("SOAPAction: \"CUCM:DB ver=8.5\"");
                 request.KeepAlive = true;
 
                 Stream post = request.GetRequestStream();
@@ -765,14 +741,15 @@ namespace HSPI_IPPHONEXML
 
                 Stream responsedata = response.GetResponseStream();
                 StreamReader responsereader = new StreamReader(responsedata);
-                response2 += responsereader.ReadToEnd();
+                strXmlResponse += responsereader.ReadToEnd();
 
                 // Create XmlDocument Object from raw XML Response data
-                return response2;
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "SubmitUCMReq: Received " + strXmlResponse.Length + " bytes in response");
+                return strXmlResponse;
             }
             catch (Exception e)
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI::UCM_AXLReuqest::Error is " + e);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "SubmitUCMReq: Error is " + e);
                 return null;
             }
         }
