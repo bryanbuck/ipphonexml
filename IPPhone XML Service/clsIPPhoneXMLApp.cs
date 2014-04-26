@@ -463,6 +463,7 @@ namespace HSPI_IPPHONEXML
 			ResetUsedDevCodes();
 		}
 
+        /* This never worked, building custom free device code finder in PhoneDevice class
         public int GetNextFreeDevCode()
         {
             int i = 1;
@@ -488,11 +489,11 @@ namespace HSPI_IPPHONEXML
                 }
             }
 
-            LogInformation("clsIPPhoneXMLApp::GetNextFreeDevCode: Returning " + i.ToString());
+            LogInformation("GetNextFreeDevCode: Returning " + i.ToString());
 
             if (i > IPPX_MAXIMUM_DEVCODE)
             {
-                TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsIPPhoneXMLApp::GetnextFreeDevCode: Too many devices");
+                TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetNextFreeDevCode: Maximum number of devices reached");
             }
 
             return i;
@@ -526,7 +527,7 @@ namespace HSPI_IPPHONEXML
             LogInformation("clsIPPhoneXMLApp::GetLastFreeDevCode: Returning " + i.ToString());
 
             return i;
-        }
+        }*/
 
         public void SetUsedDevCode(int nCode)
 		{
@@ -1095,7 +1096,7 @@ namespace HSPI_IPPHONEXML
         {
             //  set all the relevant information
             dev.hc = Convert.ToString(Convert.ToChar(m_ifHSPI.GetNextFreeIOCode()));
-            dev.dc = Convert.ToString(GetLastFreeDevCode());
+            dev.dc = "99";
             dev.@interface = clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT;
             dev.misc = HomeSeer.MISC_STATUS_ONLY;
             dev.dev_type_string = IPPX_MASTER_TYPE;

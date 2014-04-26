@@ -239,7 +239,16 @@ namespace HSPI_IPPHONEXML
 
             //  set all the relevant information
             dev.hc = m_objApp.HouseCode;
-            dev.dc = Convert.ToString(m_objApp.GetNextFreeDevCode());
+
+            // Propogate through all device codes to find first available sequentially
+            for (int i = 1; i < 99; i++)
+            {
+                if (m_objApp.ifHSApp.DeviceExistsRef(dev.hc + i.ToString()) == -1)
+                {
+                    dev.dc = i.ToString();
+                    break;
+                }
+            }
             dev.@interface = clsIPPhoneXMLApp.PLUGIN_IN_NAME_SHORT;
             dev.misc = HomeSeer.MISC_STATUS_ONLY;
             // dev.misc = HomeSeer.MISC_CONTROL_POPUP; <- For HS3, let's try the popup control to direct control the phone
@@ -253,6 +262,7 @@ namespace HSPI_IPPHONEXML
 
             //	Finally, tell the phone what it's dev code is
             AttachDevice(dev);
+            
 
             return true;
         }
@@ -261,7 +271,7 @@ namespace HSPI_IPPHONEXML
         {
             /* This function is called whenever we need to determine whether or not a given device exists or not,
              * namely from the Device Management web config page */
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.HomeseerPhoneDeviceExist: Looking for device " + devName);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HomeseerPhoneDeviceExist: Looking for device " + devName);
 
             // Initialize variables
             clsDeviceEnumeration de;
@@ -275,12 +285,12 @@ namespace HSPI_IPPHONEXML
                 if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == devName))
                 {
                     // Device has been found
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.HomeseerPhoneDeviceExist: Device found at " + dev.hc + dev.dc);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HomeseerPhoneDeviceExist: Device found at " + dev.hc + dev.dc);
                     return true;
                 }
             }
             // Device not found
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.HomeseerPhoneDeviceExist: Device NOT found in database");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HomeseerPhoneDeviceExist: Device NOT found in database");
             return false;
         }
 

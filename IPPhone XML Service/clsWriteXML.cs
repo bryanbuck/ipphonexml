@@ -471,14 +471,6 @@ namespace HSPI_IPPHONEXML
                                     xmlObject.AppendChild(x_MenuItem);
                                 }
                             }
-
-                            // Add Exit Softkey
-                            if (bolExit)
-                            {
-                                XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey("SoftKey:Exit"), true);
-                                XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
-                                xmlObject.AppendChild(ExitKey);
-                            }
                         }
 
                         // Otherwise, Make a list of devices or groups to display
@@ -634,14 +626,6 @@ namespace HSPI_IPPHONEXML
 
                                     xmlObject.AppendChild(x_MenuItem);
                                 }
-
-                                // Add Exit Softkey
-                                if (bolExit)
-                                {
-                                    XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
-                                    XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
-                                    xmlObject.AppendChild(ExitKey);
-                                }
                             }
                             else
                             {
@@ -654,11 +638,16 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(x_Prompt);
                                 foreach (DeviceClass dev in deviceList)
                                 {
-                                    CAPIStatus devStatus = m_objApp.ifHSApp.CAPIGetStatus(dev.@ref);
+                                    CAPIStatus objStatus = m_objApp.ifHSApp.CAPIGetStatus(dev.@ref);
+                                    // Process devStatus: HtmlDecode, Strip length)
+                                    string devStatus = HttpUtility.HtmlDecode(objStatus.Status);
+                                    if (devStatus.Length > 30)
+                                        devStatus = devStatus.Remove(30);
+
                                     XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
 
                                     XmlElement Name = xmlDoc.CreateElement("Name");
-                                    Name.InnerText = dev.Name + " (" + HttpUtility.HtmlDecode(devStatus.Status) + ")";
+                                    Name.InnerText = dev.Name + " (" + devStatus + ")";   // Trim string to 30 characters to avoid Parse Error
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
@@ -667,20 +656,34 @@ namespace HSPI_IPPHONEXML
 
                                     xmlObject.AppendChild(x_MenuItem);
                                 }
-
-                                // Add Exit Softkey
-                                if (bolExit)
-                                {
-                                    XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
-                                    XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
-                                    xmlObject.AppendChild(ExitKey);
-                                }
                             }
-                        }
 
-                        // Add Custom Softkeys
-                        foreach (XmlNode CustomSoftkey in CustomSoftKeys(Softkeys, skeyIndex, bolExit))
-                            xmlObject.AppendChild(xmlDoc.ImportNode(CustomSoftkey, true));
+                            // Add Select Softkey
+                            XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
+                            XmlElement Name1 = xmlDoc.CreateElement("Name");
+                            Name1.InnerText = "Select";
+                            SoftkeyTemp.AppendChild(Name1);
+                            XmlElement URL1 = xmlDoc.CreateElement("URL");
+                            URL1.InnerText = "SoftKey:Select";
+                            SoftkeyTemp.AppendChild(URL1);
+                            XmlElement Position1 = xmlDoc.CreateElement("Position");
+                            Position1.InnerText = "1";
+                            SoftkeyTemp.AppendChild(Position1);
+                            xmlObject.AppendChild(SoftkeyTemp);
+                            skeyIndex++;
+
+                            // Add Exit Softkey
+                            if (bolExit)
+                            {
+                                XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
+                                XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
+                                xmlObject.AppendChild(ExitKey);
+                            }
+
+                            // Add Custom Softkeys
+                            foreach (XmlNode CustomSoftkey in CustomSoftKeys(Softkeys, skeyIndex, bolExit))
+                                xmlObject.AppendChild(xmlDoc.ImportNode(CustomSoftkey, true));
+                        }
 
                         return xmlObject.OuterXml;
                     }
@@ -731,6 +734,20 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(x_MenuItem);
                             }
                         }
+
+                        // Add Select Softkey
+                        XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
+                        XmlElement Name1 = xmlDoc.CreateElement("Name");
+                        Name1.InnerText = "Select";
+                        SoftkeyTemp.AppendChild(Name1);
+                        XmlElement URL1 = xmlDoc.CreateElement("URL");
+                        URL1.InnerText = "SoftKey:Select";
+                        SoftkeyTemp.AppendChild(URL1);
+                        XmlElement Position1 = xmlDoc.CreateElement("Position");
+                        Position1.InnerText = "1";
+                        SoftkeyTemp.AppendChild(Position1);
+                        xmlObject.AppendChild(SoftkeyTemp);
+                        skeyIndex++;
 
                         // Add Exit Softkey
                         if (bolExit)

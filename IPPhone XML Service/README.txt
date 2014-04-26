@@ -1,30 +1,27 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5219.39926 (2014-04-16) ~~~
+ ~~~ Current Beta is 0.9.5228.39646 (2014-04-25) ~~~
 
 
 Requirements
 ------------
 - Cisco IP Phone firmware 8.3(2) or higher
-	* The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, and 7962
-	* The plugin should work with models 7945, 7965, 7970, 7971, and 7975 phones, although the display will not be optimized for the color screen.  8900 and 9900 series phones may work as well.  Full support for these devices is planned.
+    * The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, and 7962
+    * The plugin should work with models 7945, 7965, 7970, 7971, and 7975 phones, although the display will not be optimized for the color screen.  8900 and 9900 series phones may work as well.  Full support for these devices is planned.
 
 - One of the following backend systems is required:
-	* Cisco Communications Manager Express (CME) 7.1 or later
-	* Cisco Communications Manager (CallManager) 8.0 or later
+    * Cisco Communications Manager Express (CME) 7.1 or later
+    * Cisco Communications Manager (CallManager) 8.0 or later
 
 	
 New in this release
 -------------------
-- IMPORTANT: Thermostat plugin access methods updated, please re-select thermostat plugin within climate screens to prevent errors!
-- NEW: Added model detection and enhanced appearance for color touch-screen phones!
-- UCM AXL GetDeviceList updated to pull Description and Dev Type from Admin AXL, RisPort is only used for IP and status now
-- Updated ipphonexml.aspx (ver 0.9.7.5) with optimizations and removed screen expiration
-- Climate screen now provides built-in softkeys for thermostat functions, uses new thermostat control code in clsHSPI
-- Custom softkeys now work for all screen types (only were allowed on Clock and Climate screens previously)
-- Added parameter "Exit To" for screens defaulting to standard SoftKey:Exit functionality. Selecting (Disable) removes Exit softkey for this screen
-- Screens can now be deleted, delete option is located within individual screen configuration page
+- Resolved issue in Devices screen type that caused a Parse Error if the status string of a device was greater than 30 characters
+- Resolved issue where it was possible to bypass js alerts and submit a blank screen name when creating a new screen
+- Resolved issue with device codes being duplicated on phone import after HS restart
+- When creating new screens, the Screen Name field now must contain only letters, numbers, and underscore
+- Visual improvements, field validation and bug fixes within configuration pages
 
 
 Known Issues
@@ -43,6 +40,16 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5219.39926 (2014-04-16)
+- IMPORTANT: Thermostat plugin access methods updated, please re-select thermostat plugin within climate screens to prevent errors!
+- NEW: Added model detection and enhanced appearance for color touch-screen phones!
+- UCM AXL GetDeviceList updated to pull Description and Dev Type from Admin AXL, RisPort is only used for IP and status now
+- Updated ipphonexml.aspx (ver 0.9.7.5) with optimizations and removed screen expiration
+- Climate screen now provides built-in softkeys for thermostat functions, uses new thermostat control code in clsHSPI
+- Custom softkeys now work for all screen types (only were allowed on Clock and Climate screens previously)
+- Added parameter "Exit To" for screens defaulting to standard SoftKey:Exit functionality. Selecting (Disable) removes Exit softkey for this screen
+- Screens can now be deleted, delete option is located within individual screen configuration page
+
 0.9.5153.35928 (2014-02-09)
 - Resolved issue with Climate screen type not loading properly
 - Resolved issue in Events screen type where filter set was not actually filtering the list

@@ -3,7 +3,10 @@
 *******************
 * BUGS and ISSUES *
 *******************
-- 0.9: House+device codes are duplicated after HS restart
+- 1.0: Need to implement refresh mechanism (Push "Softkey:Update") to phone <- If this works this function will have many uses
+- 1.0: When navigating thru change functions in Climate: setting pages should have expire=-1 and after setting we should exit and refresh instead of loading new instance of screen
+- 1.0: Main menu should use Screen Name and not Screen Title (or should use Name if Title is blank)
+- 1.0: Replace "Location" and "Location 2" filters with the actual HS names (eg: Floor & Room)
 - 1.0: Still randomly getting "Error Processing ASP.NET page: Index was outside the bounds of the array." on random pages during auto-refresh
 - 1.0: Add function to refresh logging mechanism on configuration update (otherwise does not occur until HS restart when the plugin is re-initialized)
 - 1.0: Add error handling for devices pulling XML page that do not exist in HS (currently the "update status" notifier causes an exception)

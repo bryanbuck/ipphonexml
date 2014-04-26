@@ -158,7 +158,7 @@ namespace HSPI_IPPHONEXML
             // Build the table that shows the configuration of each thermostat and provides controls to operate the stat
             // The items and controls displayed are determined by what options are set in the status device object
 
-            p.Append("<table border=\"0\" cellspacing = \"0\" cellpadding = \"4\">\n<tr>\n");
+            p.Append("<table border=\"0\" cellspacing = \"1\" cellpadding = \"8\">\n<tr>\n");
             p.Append("<tr><td class=\"tableheader\" colspan=\"2\">System Setup</td></tr>");
 
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Settings</td></tr>\n");
@@ -282,7 +282,7 @@ namespace HSPI_IPPHONEXML
             p.Append("<form method=\"post\" s=\"form1\">");
 
             // Build the table that show all registered 
-            p.Append("<table border=\"1\" cellspacing = \"0\" cellpadding = \"5\">\n<tr>\n");
+            p.Append("<table border=0 cellspacing=1 cellpadding=8>\n<tr>\n");
             p.Append("<tr><td class=\"tableheader\" colspan=\"8\">Device Management</td></tr>");
             p.Append("<td class=\"tablecolumn\" colspan=\"2\">HomeSeer</td><td class=\"tablecolumn\" colspan=\"6\">Phone System</td></tr>\n<tr>\n");
             p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
@@ -309,7 +309,7 @@ namespace HSPI_IPPHONEXML
                 PhoneList = axlrequest.GetDeviceList();
 
                 // Initialize i for table formatting (odd /even)
-                int i = 0;
+                int i = 1;
 
                 // List Phones, one per row, and check to see if they are alreaday in HS
                 foreach (string device in PhoneList)
@@ -387,11 +387,10 @@ namespace HSPI_IPPHONEXML
             p.Append("<form method=\"get\" s=\"form1\">");
 
             // Build the table for configured screens 
-            p.Append("<table border=0 cellspacing=1 cellpadding=2>\n<tr>\n");
+            p.Append("<table border=\"0\" cellspacing=\"1\" cellpadding=\"8\">\n<tr>\n");
             p.Append("<td class=\"tableheader\" colspan=8>Configure Screens</td></tr>\n<tr>\n");
             //p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>Name</td>\n");
-            p.Append("<td class=\"tablecolumn\" align=center>Description</td>\n");
+            p.Append("<td class=\"tablecolumn\" align=center>Screen</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Type</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>URL</td>\n");
             p.Append("</tr>\n");
@@ -405,7 +404,7 @@ namespace HSPI_IPPHONEXML
             try
             {
                 // Initialize i for table formatting (odd /even)
-                int i = 0;
+                int i = 1;
 
                 // Get INI section "screens"
                 string strScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME);
@@ -418,8 +417,12 @@ namespace HSPI_IPPHONEXML
                     string[] screenSplit = screen.Split('=');
                     string type = m_objApp.ifHSApp.GetINISetting("screen-" + screenSplit[0], "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
                     p.Append("<tr>");
-                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=4&screen=" + screenSplit[0] + "\">" + screenSplit[0] + "</td>\n");
-                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + screenSplit[1] + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=4&screen=" + screenSplit[0] + "\">");
+                    if (screenSplit[1] == "")
+                        p.Append(screenSplit[0]);
+                    else
+                        p.Append(screenSplit[0] + " (" + screenSplit[1] + ")");
+                    p.Append("</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + type + "</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + screenSplit[0] + "</td>\n");
                     p.Append("</tr>");
@@ -563,20 +566,30 @@ namespace HSPI_IPPHONEXML
  
                 if (fld.value.length == 0) {
                     fld.style.background = 'Yellow'; 
-                    error = ""Field cannot be blank\n""
-                } else {
-                    fld.style.background = 'White';
+                    error = fld.name + "" cannot be blank\n""
                 }
                 return error;  
+            }
+
+            function validateIllegalChars(fld) {
+                var error = """";
+                var illegalChars = /\W/;  // allow letters, numbers, and underscores
+ 
+                if (illegalChars.test(fld.value)) {
+                    fld.style.background = 'Yellow'; 
+                    error = fld.name + "" contains illegal characters.\n"";
+                }
+                return error;
             }
 
             function validateFormOnSubmit(theForm) {
             var reason = """";
               
               reason += validateEmpty(theForm.NewScreenName);
+              reason += validateIllegalChars(theForm.NewScreenName);
       
               if (reason != """") {
-                alert(""Some fields need correction:\n"" + reason);
+                alert(""Errors on Page:\n"" + reason);
                 return false;
               }
 
@@ -588,43 +601,43 @@ namespace HSPI_IPPHONEXML
 
             // Start Build Settings Screen
             p.Append("<form method=\"post\" s=\"form1\" onsubmit=\"return validateFormOnSubmit(this)\">");
-            p.Append("<table border=0 cellspacing=1 cellpadding=2>\n<tr>\n");
+            p.Append("<table border=0 cellspacing=1 cellpadding=8>\n<tr>\n");
             p.Append("<tr><td class=\"tableheader\" colspan=4>Screen Setup</td></tr>");
 
             // Display Global Settings
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>General</td></tr>\n");
 
-            p.Append("<tr><td class=\"tableroweven\">Screen Name:</td>\n");
-            if (screen == "" && screen != null)
-                p.Append("<td class=\"tableroweven\"><input name=\"NewScreenName\" type=\"text\" maxlength=\"30\"></td>\n");
+            p.Append("<tr><td class=\"tableroweven\">Screen Name:</td>");
+            if (screen == "")
+                p.Append("<td class=\"tableroweven\"><input name=\"NewScreenName\" type=\"text\" maxlength=\"30\">");
             else
-                p.Append("<td class=\"tableroweven\">" + screen + "</td>\n");
+                p.Append("<td class=\"tableroweven\">" + screen);
 
-            p.Append("<td class=\"tableroweven\">Screen Type:</td>\n");
-            if (screen == "" && screen != null)
+            p.Append("</td></tr>\n<tr><td class=\"tablerowodd\">Screen Type:</td>");
+            if (screen == "")
             {
-                p.Append("<td class=\"tableroweven\"><select name=\"ScreenType\">\n");
+                p.Append("<td class=\"tablerowodd\"><select name=\"ScreenType\">");
                 p.Append("<option value=\"Climate\" " + (cfg_sScreenType == "Climate" ? "selected" : "") + ">Climate</option>");
                 p.Append("<option value=\"Clock\" " + (cfg_sScreenType == "Clock" ? "selected" : "") + ">Clock</option>");
                 p.Append("<option value=\"Devices\" " + (cfg_sScreenType == "Devices" ? "selected" : "") + ">Devices</option>");
                 p.Append("<option value=\"Events\" " + (cfg_sScreenType == "Events" ? "selected" : "") + ">Events</option>");
                 p.Append("<option value=\"Custom\" " + (cfg_sScreenType == "Custom" ? "selected" : "") + ">Custom</option>");
-                p.Append("</select></td></tr>\n");
+                p.Append("</select>");
             }
             else
-                p.Append("<td class=\"tableroweven\">" + cfg_sScreenType + "</td></tr>\n");
+                p.Append("<td class=\"tablerowodd\">" + cfg_sScreenType);
 
-            p.Append("<tr><td class=\"tablerowodd\">Screen Title:</td>\n");
+            p.Append("</td></tr>\n<tr><td class=\"tableroweven\">Screen Title:</td><td class=\"tableroweven\">");
             if (screen == "")
-                p.Append("<td class=\"tableroweven\"><input name=\"NewScreenTitle\" type=\"text\" maxlength=\"30\"></td>\n");
+                p.Append("<input name=\"NewScreenTitle\" type=\"text\" maxlength=\"30\">");
             else
-                p.Append("<td class=\"tablerowodd\"><input name=\"" + screen + "\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sScreenTitle + "\"></td>\n");
-            
-            p.Append("<td class=\"tablerowodd\">Default Message:</td>\n");
+                p.Append("<input name=\"" + screen + "\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sScreenTitle + "\">");
+
+            p.Append("</td></tr>\n<tr><td class=\"tablerowodd\">Default Message:</td>");
             p.Append("<td class=\"tablerowodd\"><input name=\"MessageText\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sMessageText + "\"></td></tr>\n");
 
             // Display expiration settings
-            p.Append("<tr><td class=\"tableroweven\" colspan=4>Expire screen after \n");
+            p.Append("<tr><td class=\"tableroweven\" colspan=2>Expire screen after \n");
             p.Append("<select name=\"ExpireTime\">\n");
             p.Append("<option value=\"0\" " + (cfg_sExpireTime == "0" ? "selected" : "") + ">Disable</option>");
             p.Append("<option value=\"10\" " + (cfg_sExpireTime == "10" ? "selected" : "") + ">10 sec</option>");
@@ -657,7 +670,7 @@ namespace HSPI_IPPHONEXML
                 foreach (string listitem in arrScreens)
                 {
                     string[] arrlistitem = listitem.Split('=');
-                    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
+                    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[0] + "</option>");
                 }
             
             }
@@ -680,7 +693,7 @@ namespace HSPI_IPPHONEXML
                 foreach (string listitem in arrScreens)
                 {
                     string[] arrlistitem = listitem.Split('=');
-                    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sCloseDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
+                    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sCloseDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[0] + "</option>");
                 }
             
             }
@@ -704,13 +717,13 @@ namespace HSPI_IPPHONEXML
                     DateTime dt = DateTime.Now;
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tablerowodd\">Time Format</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><select name=\"TimeFormat\">\n");
+                    p.Append("<tr><td class=\"tableroweven\">Time Format</td>\n");
+                    p.Append("<td class=\"tableroweven\"><select name=\"TimeFormat\">\n");
                     p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">12 Hour</option>");
                     p.Append("<option value=\"1\"" + (cfg_sTimeFormat == "1" ? "selected" : "") + ">24 Hour</option>");
-                    p.Append("</select></td>\n");
+                    p.Append("</select></td></tr>\n");
 
-                    p.Append("<td class=\"tablerowodd\">Date Format:</td>\n");
+                    p.Append("<tr><td class=\"tablerowodd\">Date Format:</td>\n");
                     p.Append("<td class=\"tablerowodd\"><select name=\"DateFormat\">\n");
                     p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">" + dt.ToString("dddd") + ", " + dt.ToString("MMMM") + " " + dt.ToString("%d") + "</option>");
                     p.Append("</select></td></tr>\n");
@@ -723,8 +736,8 @@ namespace HSPI_IPPHONEXML
                     String cfg_sThermDevice = m_objApp.ifHSApp.GetINISetting(section, "ThermDevice", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tablerowodd\">Thermostat Plugin</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><select name=\"ThermType\">\n");
+                    p.Append("<tr><td class=\"tableroweven\">Thermostat Plugin</td>\n");
+                    p.Append("<td class=\"tableroweven\"><select name=\"ThermType\">\n");
                     p.Append("<option value=\"Homeseer\"" + (cfg_sThermType == "Homeseer" ? "selected" : "") + ">HomeSeer Native</option>");
                     p.Append("<option " + (cfg_sThermType == "Aprilaire Thermostats" ? "selected" : "") + ">Aprilaire Thermostats</option>");
                     p.Append("<option " + (cfg_sThermType == "Proliphix Thermostats" ? "selected" : "") + ">Proliphix Thermostats</option>");
@@ -734,9 +747,9 @@ namespace HSPI_IPPHONEXML
                     p.Append("<option value=\"6\"" + (cfg_sTimeFormat == "6" ? "selected" : "") + ">RCS X-10 Thermostat</option>");
                     p.Append("<option value=\"7\"" + (cfg_sTimeFormat == "7" ? "selected" : "") + ">Z-Wave Thermostat</option>");
                     */
-                    p.Append("</select></td>\n");
+                    p.Append("</select></td></tr>\n");
 
-                    p.Append("<td class=\"tablerowodd\">Thermostat Device</td>\n");
+                    p.Append("<tr><td class=\"tablerowodd\">Thermostat Device</td>\n");
                     p.Append("<td class=\"tablerowodd\"><input name=\"ThermDevice\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sThermDevice + "\"></td></tr>\n");
                     break;
 
@@ -745,8 +758,8 @@ namespace HSPI_IPPHONEXML
                     String cfg_sEventGroup = m_objApp.ifHSApp.GetINISetting(section, "EventGroup", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tablerowodd\">Function Event Group</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><input name=\"EventGroup\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sEventGroup + "\"></td></tr>\n");
+                    p.Append("<tr><td class=\"tableroweven\">Function Event Group</td>\n");
+                    p.Append("<td class=\"tableroweven\"><input name=\"EventGroup\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sEventGroup + "\"></td></tr>\n");
                     break;
 
                 case "Devices":
@@ -756,13 +769,13 @@ namespace HSPI_IPPHONEXML
                     String cfg_sGroupBy = m_objApp.ifHSApp.GetINISetting(section, "GroupBy", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tablerowodd\">Limit to Location:</td>\n");
-                    p.Append("<td class=\"tablerowodd\"><input name=\"Location1\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sLocation1 + "\"></td>\n");
+                    p.Append("<tr><td class=\"tableroweven\">Limit to Location:</td>\n");
+                    p.Append("<td class=\"tableroweven\"><input name=\"Location1\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sLocation1 + "\"></td></tr>\n");
                                         
-                    p.Append("<td class=\"tablerowodd\">Limit to Location 2:</td>\n");
+                    p.Append("<tr><td class=\"tablerowodd\">Limit to Location 2:</td>\n");
                     p.Append("<td class=\"tablerowodd\"><input name=\"Location2\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sLocation2 + "\"></td></tr>\n");
                     
-                    p.Append("<td class=\"tableroweven\">Group items by:</td>\n");
+                    p.Append("<tr><td class=\"tableroweven\">Group items by:</td>\n");
                     p.Append("<td class=\"tableroweven\"><select name=\"GroupBy\">\n");
                     p.Append("<option value=\"None\" " + (cfg_sGroupBy == "None" ? "selected" : "") + ">None</option>");
                     p.Append("<option value=\"Loc1\" " + (cfg_sGroupBy == "Loc1" ? "selected" : "") + ">Location</option>");
@@ -800,7 +813,7 @@ namespace HSPI_IPPHONEXML
                 {
                     string[] arrlistitem = softkey.Split('_');
                     p.Append("<tr><td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_delete_" + i + "\" type=\"checkbox\"></td>" +
-                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_label_" + i + "\" type=\"text\" value=\"" + arrlistitem[0] + "\"></td>" +
+                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_label_" + i + "\" type=\"text\" value=\"" + arrlistitem[0] + "\" maxlength=\"10\"></td>" +
                     "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_action_" + i + "\" type=\"text\" value=\"" + arrlistitem[1] + "\"></td></tr>\n");
 
                     i++;  // Increment i for formatting
@@ -816,7 +829,7 @@ namespace HSPI_IPPHONEXML
 
            
             p.Append("</table>\n");
-            p.Append("<a id=\"myLink\" title=\"New Softkey\" href=\"#\" onclick=\"addRow('SoftkeyTable');return false;\">Add New Softkey</a>  |");
+            p.Append("<a id=\"myLink\" title=\"New Softkey\" href=\"#\" onclick=\"addRow('SoftkeyTable');return false;\">Add New Softkey</a>  | ");
             p.Append("<a id=\"myLink\" title=\"New Softkey\" href=\"#\" onclick=\"deleteRow('SoftkeyTable');return false;\">Delete Checked Softkeys</a><br><br>\n");
 
             // Let each stat object build its own row in the table
@@ -827,7 +840,7 @@ namespace HSPI_IPPHONEXML
 
             // Configure the hidden data values
             p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
-            p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Save\" s=\"Submit\"></p>\n");
+            p.Append("<table><tr><td><input class=\"formbutton\" type=\"submit\" value=\"Save\" s=\"Submit\"></td>\n");
             p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
             p.Append("</form>\n");
 
@@ -835,7 +848,7 @@ namespace HSPI_IPPHONEXML
             p.Append("<form method=\"post\" s=\"form2\" onsubmit=\"return confirm('Are you sure you want to delete "+screen+"?');\">");
             p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
             p.Append("<input type=\"hidden\" name=\"action\" value=\"delete\">\n");
-            p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Delete\" s=\"Submit\"></p>\n");
+            p.Append("<td><input class=\"formbutton\" type=\"submit\" value=\"Delete\" s=\"Submit\"></td></tr></table>\n");
             p.Append("</form>\n");
 
             /* Old Code
@@ -992,6 +1005,7 @@ namespace HSPI_IPPHONEXML
             string screen;
 
             // If Screen parameter exists, delete screen
+            // TODO: I don't think this does anything! remove?
             dctParams.TryGetValue("screen", out screen);
             if (screen != "")
             {
@@ -1041,7 +1055,8 @@ namespace HSPI_IPPHONEXML
                         // If screen name is blank, throw error
                         if (screen == "")
                         {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "Screen name cannot be blank!");
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PutScreenDetailPage: Screen name cannot be blank");
+                            return;
                         }
                         dctParams.TryGetValue("NewScreenTitle", out title);
                         dctParams.Add(screen, title);
@@ -1049,7 +1064,8 @@ namespace HSPI_IPPHONEXML
                     }
                     catch
                     {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PutScreenDetailPage: Failed to create new screen!");
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PutScreenDetailPage: Failed to create new screen");
+                        return;
                     }
                 }
 
