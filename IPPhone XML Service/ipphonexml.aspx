@@ -23,7 +23,7 @@ End Try
 
 
 ' ### DECLARATIONS ###
-Dim web_version As String = "0.9.7.5"
+Dim web_version As String = "0.9.7.6"
 Dim server_addr As String = hs.GetIPAddress
 Dim source_addr As String = Request.ServerVariables("REMOTE_ADDR")
 Dim action As String = Request.QueryString("action")
@@ -33,8 +33,10 @@ Dim param As String = Request.QueryString("param")
 Dim value As String = Request.QueryString("value")
 Dim refresh As String = Request.QueryString("refresh")
 Dim notify As String = Request.QueryString("notify")
+Dim prevscr As String = Request.QueryString("prevscr")
 
 ' Set default values
+If screen Is Nothing Or screen = "" Then screen = "index"
 If param Is Nothing Then param = ""
 
 
@@ -53,7 +55,7 @@ If refresh IsNot Nothing Then
 		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
 	End If
 ElseIf screen IsNot Nothing And screen IsNot "" Then
-	Dim refresh_arr() As String = ippx.GetRefresh(screen)
+	Dim refresh_arr() As String = ippx.GetRefresh(screen,prevscr)
 	If refresh_arr(0) > "0" And refresh_arr(0) <= "9999" Then
 		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
 	End If
@@ -66,18 +68,6 @@ If notify IsNot Nothing Then
     ' Submit action to Plugin
 	ippx.SubmitNotify(source_addr,param,value)
 End If
-
-
-'// TODO: Can't figure out what this was going to do, so let's remove it in a few months (1-20-14)
-' -- PUSH TO PHONE MODE --
-' HomeSeer has sent/pushed a request to a phone to load the XML formatted response
-'ElseIf response_type = "push" Then
-'    ' Set headers
-'    Response.ContentType = "text/xml"
-'    Response.Expires = -1
-'
-'	' Submit execute parameters to plugin and display result
-'	Response.Write(ippx.PushXMLExecute(screen,param))
 
 
 ' ### RESPONSE TO REQUESTER ###
@@ -104,13 +94,10 @@ If png IsNot Nothing Then
 Else
 	' Set Headers
     Response.ContentType = "text/xml"
-	'Response.Expires = -1
-
-	' Set default values
-	If screen = "" Then screen = "index"
+	Response.Expires = -1
 
     ' Send XML output to browser
-    Response.Write(ippx.GetXMLOutput(source_addr,screen,param))
+    Response.Write(ippx.GetXMLOutput(source_addr,screen,param,prevscr))
 
 End If
 

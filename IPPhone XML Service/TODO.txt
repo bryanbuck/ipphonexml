@@ -3,14 +3,12 @@
 *******************
 * BUGS and ISSUES *
 *******************
-- 1.0: Need to implement refresh mechanism (Push "Softkey:Update") to phone <- If this works this function will have many uses
-- 1.0: When navigating thru change functions in Climate: setting pages should have expire=-1 and after setting we should exit and refresh instead of loading new instance of screen
-- 1.0: Main menu should use Screen Name and not Screen Title (or should use Name if Title is blank)
-- 1.0: Replace "Location" and "Location 2" filters with the actual HS names (eg: Floor & Room)
-- 1.0: Still randomly getting "Error Processing ASP.NET page: Index was outside the bounds of the array." on random pages during auto-refresh
+- 1.0: Proliphix Therm set commands do not submit properly (ASP error on phone: Method 'HSPI_PROLIPHIX.HSPI.CmdSetXXX' not found)
+- 1.0: Still randomly getting "Error Processing ASP.NET page: Index was outside the bounds of the array." on random pages during auto-refresh [haven't seen in a while]
 - 1.0: Add function to refresh logging mechanism on configuration update (otherwise does not occur until HS restart when the plugin is re-initialized)
 - 1.0: Add error handling for devices pulling XML page that do not exist in HS (currently the "update status" notifier causes an exception)
-- 1.0: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
+- 1.0: Event conditions UI is no longer functioning, cannot use IPPX conditions in events and previously configured will fail
+- 1.1: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
 - 1.1: If device accessing URL does not exist in HS, display a warning that functionality is limited
 - 1.1: Creating a new screen with the same name as existing will over-write existing screen. Check for existing when submitting new
 
@@ -24,8 +22,11 @@ Documentation
 ********************
 
 Screens / Display config
+- 1.1: Add close on submit option for screens such as action (after running action, return to previous screen instead of remaining on Events)
 - 1.1: Screens page allows separate configuration per device - restrict pages to certain devices, or dedicate to a device
 - 1.1: Possibly related to above: checkbox on screen definition for devices screen - "Only show devices with same location as the requesting device"
+- 1.1: Option to go to a different screen after submitting action request (go to home screen after picking an event to run)
+- 1.1: Drop downs for softkey destinations (show built in screens + programmed screens)
 
 Alert Manager (allows displaying notifications in top banner)
 - 1.0: Alerts for Security, HVAC, and System Error
@@ -36,11 +37,7 @@ Alert Manager (allows displaying notifications in top banner)
 
 Event manager (should this be a separate app?)
 - Schedule routine events / reminders (change cat litter, pay bills, etc)
-	- Pull tasks out of exchange using webdav
 	- Mark complete from phone
 	- Pop up / audible overdue events
 	- Show current (after start date, before end date) in main status area
 	- When alerts exist, automatically make 2nd button on main screen "Alerts"
-
-
-	

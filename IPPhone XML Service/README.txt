@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5228.39646 (2014-04-25) ~~~
+ ~~~ Current Beta is 0.9.5252.42945 (2014-05-20) ~~~
 
 
 Requirements
@@ -17,17 +17,22 @@ Requirements
 	
 New in this release
 -------------------
-- Resolved issue in Devices screen type that caused a Parse Error if the status string of a device was greater than 30 characters
-- Resolved issue where it was possible to bypass js alerts and submit a blank screen name when creating a new screen
-- Resolved issue with device codes being duplicated on phone import after HS restart
-- When creating new screens, the Screen Name field now must contain only letters, numbers, and underscore
-- Visual improvements, field validation and bug fixes within configuration pages
+- Updated ipphonexml.aspx (version 0.9.7.6) to resolve issues with refreshing and expiring screens (detail below)
+- Reverted back/refresh behavior to pre-0.9.5219 release (asp 0.9.7.5) due to poor user experience. All screens now expire immediately and so "SoftKey:Exit" is no longer used.
+- Exit softkey "Go Back" option now utilizes a parameter in URL to navigate to previous page. Note that this only allows for 1 screen of back history.
+- Sidebar items can now be any device instead of only accepting conditions, temp, and humidity. See new "Configure Sidebar" setup page for setup
+- Event action "Set Backlight" now availble allowing automation control of power saving mode for supported phone models
+- Title bar on supported screens correctly displays screen title if available, or screen's name if blank
+- Screen Index now displays the screen name if Screen Title field is blank
+- If no screens have been configured, Index screen message instructs user to create screens from web GUI
+- Labels in config GUI for "Location" and "Location 2" filters now use the configured HS names (eg: Floor & Room)
+- Cleaned up unused SubmitExecute and PushUserInput code in plugin and ASPX page (use SubmitAction and PushToCiscoPhone instead)
 
 
-Known Issues
-------------
-- The "Backlight Functions" options within plugin are currently non-functional
-- Automatic link handling assumes HTTP port 80, ipphonexml.aspx may not work properly if using HTTPS
+Known Issues / Limitations
+--------------------------
+- When using the "Go Back" option for the Exit softkey in screens, only 1 screen of history is kept. If your screen setup allows navigating two layers of screens deep, the second Exit softkey press will present the Index screen.
+- Automatic link handling assumes HTTP port 80, plugin will not function properly if HomeSeer Setup "Web Server" is configured with a custom Web Server Port or SSL Secure Server is enabled.  
 
 
 Installation Instructions
@@ -40,6 +45,13 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5228.39646 (2014-04-25)
+- Resolved issue in Devices screen type that caused a Parse Error if the status string of a device was greater than 30 characters
+- Resolved issue where it was possible to bypass js alerts and submit a blank screen name when creating a new screen
+- Resolved issue with device codes being duplicated on phone import after HS restart
+- When creating new screens, the Screen Name field now must contain only letters, numbers, and underscore
+- Visual improvements, field validation and bug fixes within configuration pages
+
 0.9.5219.39926 (2014-04-16)
 - IMPORTANT: Thermostat plugin access methods updated, please re-select thermostat plugin within climate screens to prevent errors!
 - NEW: Added model detection and enhanced appearance for color touch-screen phones!

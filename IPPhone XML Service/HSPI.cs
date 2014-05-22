@@ -271,7 +271,7 @@ namespace HSPI_IPPHONEXML
             sbAUI.Append("Push Screen\t");
             sbAUI.Append("Push Custom Alert\t");
             //sbAUI.Append("Speak Message\t");
-            //sbAUI.Append("Backlight Functions\t");
+            sbAUI.Append("Set Backlight\t");
 
             // Based on action selected, display optional parameters
             try
@@ -331,6 +331,15 @@ namespace HSPI_IPPHONEXML
                             string[] screenSplit = screen.Split('=');
                             sbAUI.Append(screenSplit[1] + " (" + screenSplit[0] + ")" + (Char)5 + screenSplit[0] + "\t");
                         }
+                        break;
+
+                    case "Set Backlight":
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Backlight:\t");
+                        sbAUI.Append("Off\t");
+                        sbAUI.Append("On\t");
+                        sbAUI.Append("Default\t");
                         break;
 
                     default:
@@ -407,16 +416,17 @@ namespace HSPI_IPPHONEXML
                         sbAUIFmt.Append("Push alert to " + devname);
                     break;
 
+                case "Set Backlight":
+                    sbAUIFmt.Append("Set " + devname + " Backlight " + values[4]);
+                    break;
+
                 default:
-                    sbAUIFmt.Append(values[3] + " on " + devname);
+                    sbAUIFmt.Append(values[3] + " on/for " + devname);
                     break;
             }
 
             /*
-             * Refresh home screen on (All Phones | Bryan's Office)
-             * Send Alert Message to (All Phones | Bryan's Office)
              * Play Audio File (%filename%) on (All Phones |  Bryan's Office)
-             * Set Backlight (off | on) on (All Phones | Bryan's Office)
              * Place call to (%number) from (Bryan's Office)  // Only allow 1 device here
              */
 
@@ -541,6 +551,11 @@ namespace HSPI_IPPHONEXML
                     //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Action->2");
                     break;
 
+                case "Set Backlight":
+                    phonerequest.PushToCiscoPhone(device, "Display:" + param1 + ":0", "", 0);
+                    //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Action->2");
+                    break;
+
                 default:
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "TriggerAction: Action specified was not found.");
                     break;
@@ -626,7 +641,7 @@ namespace HSPI_IPPHONEXML
         //    m_objApp.SendTestMessageToAllPhones();
         //}
 
-        public string GetXMLOutput(string device_ip, string strScreen, string strParameters)
+        public string GetXMLOutput(string device_ip, string strScreen, string strParameters, string strPrevScreen)
         {
             // Get phone details based on connecting client IP address
             clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip);
@@ -636,10 +651,10 @@ namespace HSPI_IPPHONEXML
 
             // Execute XML WriteScreen and return XML to requester
             string strDevInfo = phoneDetail.Model;
-            return m_objXMLWriter.WriteScreen(strScreen, strParameters, strDevInfo);
+            return m_objXMLWriter.WriteScreen(strScreen, strParameters, strDevInfo, strPrevScreen);
         }
 
-        public string[] GetRefresh(string strScreen)
+        public string[] GetRefresh(string strScreen, string strPrevScreen)
         {
             string[] refresh = new string[2];
 
@@ -673,7 +688,7 @@ namespace HSPI_IPPHONEXML
                     }
                     // Check for internal refresh actions first
                     if (ExpireDest == "^referer")
-                        refresh[1] = "SoftKey:Exit";
+                        refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + strPrevScreen;
                     else if (ExpireDest == "^close")
                         refresh[1] = "Init:Services";
                     else
@@ -738,13 +753,13 @@ namespace HSPI_IPPHONEXML
                         string GetHoldMode = "GetHoldMode";
 
                         // Read values from HS
-                        /*CurOper = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCurrentMode, 0);
+                        CurOper = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCurrentMode, 0);
                         CurTemp = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetTemp, 0);
                         HeatSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHeatSet, 0);
                         CoolSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCoolSet, 0);
                         ModeSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetModeSet, 0);
                         FanSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetFanMode, 0);
-                        HoldSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHoldMode, 0);*/
+                        HoldSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHoldMode, 0);
                     }
                     else
                     {
@@ -800,15 +815,6 @@ namespace HSPI_IPPHONEXML
             }
         }
 
-        // TODO: Can't figure out what this was going to do, so let's remove it in a few months (1-20-14)
-        /*public string PushXMLExecute(string displayPage, string param)
-        {
-            // This function was created to allow input from phone to submit an "Execute" request from the plugin to itself
-            // example: user presses keypad number while in application and we want to send that digit to the phone for dialing
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitXMLExecute: Starting with parameters (" + displayPage + ", " + param + ")");
-            return m_objXMLWriter.PushExecute(param, displayPage);
-        }*/
-
         public void SubmitNotify(string device_ip, string param, string value)
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Starting with parameters (" + device_ip + ", " + param + ", " + value + ")");
@@ -834,14 +840,6 @@ namespace HSPI_IPPHONEXML
                     break;
 
             }
-
-            /* OLD CODE for sending digits to phone directly, use later for dialing while in app?
-            // Initialize device for accessing Phone Internal URIs
-            clsAXLAPI phonerequest = new clsAXLAPI();
-
-            // Send UserInput request
-            phonerequest.PushUserInput(param,value,device);
-            */
         }
 
         #endregion

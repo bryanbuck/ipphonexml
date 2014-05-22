@@ -77,6 +77,10 @@ namespace HSPI_IPPHONEXML
                         p.Append(BuildScreenDetailPage(screen));
                         break;
 
+                    case "5":
+                        p.Append(BuildSidebarPage());
+                        break;
+
                     default:
                         p.Append(BuildSetupPage());
                         break;
@@ -103,11 +107,6 @@ namespace HSPI_IPPHONEXML
             string cfg_ipaddr = m_objApp.ifHSApp.GetINISetting("phonesystem0", "ipaddr", "", "hspi_ipphonexml.ini");
             string cfg_username = m_objApp.ifHSApp.GetINISetting("phonesystem0", "username", "", "hspi_ipphonexml.ini");
             string cfg_password = m_objApp.ifHSApp.GetINISetting("phonesystem0", "password", "", "hspi_ipphonexml.ini");
-
-            // Get Weather Configurations
-            string cfg_curtempcode = m_objApp.ifHSApp.GetINISetting("weather0", "curtempcode", "", "hspi_ipphonexml.ini");
-            string cfg_curcondcode = m_objApp.ifHSApp.GetINISetting("weather0", "curcondcode", "", "hspi_ipphonexml.ini");
-            string cfg_curhumidcode = m_objApp.ifHSApp.GetINISetting("weather0", "curhumidcode", "", "hspi_ipphonexml.ini");
 
             // Retrieve list of plugins
             Object plugins = m_objApp.ifHSApp.GetPlugins();
@@ -197,18 +196,6 @@ namespace HSPI_IPPHONEXML
             p.Append("<td class=\"tablerowodd\"><input name=\"password\" type=\"password\" value=\"" + cfg_password + "\"></td></tr>\n");
 
             p.Append("<tr><td class=\"tableroweven\" colspan=2>" + strPhoneSystemTest + "</td></tr>\n");
-
-            // Plugin Integration Sections
-            p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Weather Plug-in</td></tr>\n");
-
-            p.Append("<tr><td class=\"tableroweven\">Outside Temperature Device Code</td>\n");
-            p.Append("<td class=\"tableroweven\"><input name=\"temp\" type=\"text\" size=\"2\" maxlength=\"3\" value=\"" + cfg_curtempcode + "\"></td></tr>\n");
-
-            p.Append("<tr><td class=\"tablerowodd\">Conditions Device Code</td>\n");
-            p.Append("<td class=\"tablerowodd\"><input name=\"conditions\" type=\"text\" size=\"2\" maxlength=\"3\" value=\"" + cfg_curcondcode + "\"></td></tr>\n");
-
-            p.Append("<tr><td class=\"tableroweven\">Humidity Device Code</td>\n");
-            p.Append("<td class=\"tableroweven\"><input name=\"humidity\" type=\"text\" size=\"2\" maxlength=\"3\" value=\"" + cfg_curhumidcode + "\"></td></tr>\n");
 
             p.Append("</table>");
 
@@ -388,7 +375,7 @@ namespace HSPI_IPPHONEXML
 
             // Build the table for configured screens 
             p.Append("<table border=\"0\" cellspacing=\"1\" cellpadding=\"8\">\n<tr>\n");
-            p.Append("<td class=\"tableheader\" colspan=8>Configure Screens</td></tr>\n<tr>\n");
+            p.Append("<td class=\"tableheader\" colspan=3>Configure Screens</td></tr>\n<tr>\n");
             //p.Append("<td class=\"tablecolumn\" align=center><input type=\"checkbox\"></td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Screen</td>\n");
             p.Append("<td class=\"tablecolumn\" align=center>Type</td>\n");
@@ -415,16 +402,18 @@ namespace HSPI_IPPHONEXML
                 {
                     // Get details for this screen
                     string[] screenSplit = screen.Split('=');
+                    string scrName = screenSplit[0];
+                    string scrTitle = screenSplit[1];
                     string type = m_objApp.ifHSApp.GetINISetting("screen-" + screenSplit[0], "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
                     p.Append("<tr>");
-                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=4&screen=" + screenSplit[0] + "\">");
-                    if (screenSplit[1] == "")
-                        p.Append(screenSplit[0]);
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=4&screen=" + scrName + "\">");
+                    if (scrTitle == "")
+                        p.Append(scrName);
                     else
-                        p.Append(screenSplit[0] + " (" + screenSplit[1] + ")");
+                        p.Append(scrName + " (" + scrTitle + ")");
                     p.Append("</td>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">" + type + "</td>\n");
-                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + screenSplit[0] + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\">http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + scrName + "</td>\n");
                     p.Append("</tr>");
                     i++;  // Increment i for formatting
                 }
@@ -432,7 +421,7 @@ namespace HSPI_IPPHONEXML
             }
             catch
             {
-                p.Append("<tr><td colspan=\"7\"><b>No screens have been configured yet! Let's get started:</b></td></tr>\n");
+                p.Append("<tr><td colspan=3><b>No screens have been configured yet! Let's get started:</b></td></tr>\n");
                 p.Append("</table>");
             }
 
@@ -508,6 +497,11 @@ namespace HSPI_IPPHONEXML
                 var rowCount = table.rows.length;
                 var row = table.insertRow(rowCount);
                 var index = rowCount - 2;
+
+                if (index > 9) {
+                    alert(""Cannot add more than 9 custom softkeys"");
+                    return;
+                }
  
                 var cell1 = row.insertCell(0);
                 if ((index % 2) == 1)
@@ -683,7 +677,8 @@ namespace HSPI_IPPHONEXML
             // Exit softkey destination setting
             p.Append("<tr><td class=\"tablerowodd\">Exit SoftKey</td>\n");
             p.Append("<td class=\"tablerowodd\"><select name=\"CloseDest\">\n");
-            p.Append("<option value=\"^exit\" " + (cfg_sCloseDest == "^exit" ? "selected" : "") + ">(Go Back)</option>");
+            p.Append("<option value=\"^referer\" " + (cfg_sCloseDest == "^referer" ? "selected" : "") + ">(Go Back)</option>");
+            p.Append("<option value=\"^close\" " + (cfg_sCloseDest == "^close" ? "selected" : "") + ">(Close Application)</option>");
             try
             {
                 // Get list of screens for expiration list (used code from GetScreensPage)
@@ -767,21 +762,25 @@ namespace HSPI_IPPHONEXML
                     String cfg_sLocation1 = m_objApp.ifHSApp.GetINISetting(section, "Location1", "", clsIPPhoneXMLApp.CFG_FILENAME);
                     String cfg_sLocation2 = m_objApp.ifHSApp.GetINISetting(section, "Location2", "", clsIPPhoneXMLApp.CFG_FILENAME);
                     String cfg_sGroupBy = m_objApp.ifHSApp.GetINISetting(section, "GroupBy", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                    
+                    // Get Location 1 & 2 labels
+                    String strLabel_Loc1 = m_objApp.ifHSApp.GetINISetting("Display", "LocationLabel1", "Location", "Settings.ini");
+                    String strLabel_Loc2 = m_objApp.ifHSApp.GetINISetting("Display", "LocationLabel2", "Location 2", "Settings.ini");
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tableroweven\">Limit to Location:</td>\n");
+                    p.Append("<tr><td class=\"tableroweven\">Limit to " + strLabel_Loc1 + ":</td>\n");
                     p.Append("<td class=\"tableroweven\"><input name=\"Location1\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sLocation1 + "\"></td></tr>\n");
-                                        
-                    p.Append("<tr><td class=\"tablerowodd\">Limit to Location 2:</td>\n");
+
+                    p.Append("<tr><td class=\"tablerowodd\">Limit to " + strLabel_Loc2 + ":</td>\n");
                     p.Append("<td class=\"tablerowodd\"><input name=\"Location2\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sLocation2 + "\"></td></tr>\n");
                     
                     p.Append("<tr><td class=\"tableroweven\">Group items by:</td>\n");
                     p.Append("<td class=\"tableroweven\"><select name=\"GroupBy\">\n");
                     p.Append("<option value=\"None\" " + (cfg_sGroupBy == "None" ? "selected" : "") + ">None</option>");
-                    p.Append("<option value=\"Loc1\" " + (cfg_sGroupBy == "Loc1" ? "selected" : "") + ">Location</option>");
-                    p.Append("<option value=\"Loc2\" " + (cfg_sGroupBy == "Loc2" ? "selected" : "") + ">Location 2</option>");
-                    p.Append("<option value=\"Loc12\" " + (cfg_sGroupBy == "Loc12" ? "selected" : "") + ">Location => Location 2</option>");
-                    p.Append("<option value=\"Loc21\" " + (cfg_sGroupBy == "Loc21" ? "selected" : "") + ">Location 2 => Location</option>");
+                    p.Append("<option value=\"Loc1\" " + (cfg_sGroupBy == "Loc1" ? "selected" : "") + ">" + strLabel_Loc1 + "</option>");
+                    p.Append("<option value=\"Loc2\" " + (cfg_sGroupBy == "Loc2" ? "selected" : "") + ">" + strLabel_Loc2 + "</option>");
+                    p.Append("<option value=\"Loc12\" " + (cfg_sGroupBy == "Loc12" ? "selected" : "") + ">" + strLabel_Loc1 + " &#8594; " + strLabel_Loc2 + "</option>");
+                    p.Append("<option value=\"Loc21\" " + (cfg_sGroupBy == "Loc21" ? "selected" : "") + ">" + strLabel_Loc2 + " &#8594; " + strLabel_Loc1 + "</option>");
                     p.Append("</select></td></tr>\n");
                     break;
                                 
@@ -829,8 +828,8 @@ namespace HSPI_IPPHONEXML
 
            
             p.Append("</table>\n");
-            p.Append("<a id=\"myLink\" title=\"New Softkey\" href=\"#\" onclick=\"addRow('SoftkeyTable');return false;\">Add New Softkey</a>  | ");
-            p.Append("<a id=\"myLink\" title=\"New Softkey\" href=\"#\" onclick=\"deleteRow('SoftkeyTable');return false;\">Delete Checked Softkeys</a><br><br>\n");
+            p.Append("<a id=\"myLink\" title=\"Add a Custom Softkey\" href=\"#\" onclick=\"addRow('SoftkeyTable');return false;\">Add New Softkey</a>  | ");
+            p.Append("<a id=\"myLink\" title=\"Delete Checked Softkeys from the list\" href=\"#\" onclick=\"deleteRow('SoftkeyTable');return false;\">Delete Checked Softkeys</a><br><br>\n");
 
             // Let each stat object build its own row in the table
             //foreach (clsPhoneDevice ctrlr in m_objApp.Units)
@@ -895,6 +894,59 @@ namespace HSPI_IPPHONEXML
             */
             return p.ToString();
         }
+
+        public string BuildSidebarPage()
+        {
+            StringBuilder p = new StringBuilder();
+            p.Append("<form method=\"post\" s=\"form1\">");
+
+            // Get Sidebar Configurations
+            string strItem1 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item1", "|", "hspi_ipphonexml.ini");
+            string strItem2 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item2", "|", "hspi_ipphonexml.ini");
+            string strItem3 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item3", "|", "hspi_ipphonexml.ini");
+
+            // Sidebar Name / Value pairs
+            p.Append("<table border=\"0\" cellspacing = \"1\" cellpadding = \"8\">\n<tr>\n");
+            p.Append("<tr><td class=\"tableheader\" align=center colspan=4>Default Sidebar</td></tr>\n");
+
+            p.Append("<tr><td class=\"tablecolumn\">Device</td>\n");
+            p.Append("<td class=\"tablecolumn\">Label</td>\n");
+            p.Append("<td class=\"tablecolumn\">Type</td>\n");
+            p.Append("<td class=\"tablecolumn\">Suffix</td></tr>\n");
+
+            string[] arrItem1 = strItem1.Split('|');
+            string[] arrItem2 = strItem2.Split('|');
+            string[] arrItem3 = strItem3.Split('|');
+            Array[] arrItems = { arrItem1, arrItem2, arrItem3 };
+
+            int i = 1;
+            foreach (string[] arrItem in arrItems)
+            {
+                p.Append("<tr><td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Device" + i + " type=text size=2 maxlength=3 value=\"" + arrItem[0] + "\"></td>\n");
+                p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Name" + i + " type=text value=\"" + ((arrItem.Length > 1) ? arrItem[1] : "") + "\"></td>\n");
+                p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><select name=Type" + i + ">\n");
+                string strOptVal;
+                if (arrItem.Length > 2) strOptVal = arrItem[2];
+                else strOptVal = "";
+                p.Append("<option " + (strOptVal == "Value" ? "selected" : "") + ">Value</option>\n");
+                p.Append("<option " + (strOptVal == "String" ? "selected" : "") + ">String</option>\n");
+                p.Append("<option " + (strOptVal == "Device" ? "selected" : "") + ">Device</option>\n");
+                p.Append("<option " + (strOptVal == "Thermostat" ? "selected" : "") + ">Thermostat</option>\n");
+                p.Append("</select></td>\n");
+                p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Suffix" + i + " type=text size=3 maxlength=5 value=\"" + ((arrItem.Length > 3) ? arrItem[3] : "") + "\"></td></tr>\n");
+                i++;
+            }
+
+            p.Append("</table>");
+
+            // Configure the hidden data values      
+            p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
+            p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Submit\" s=\"Submit\"></p>\n");
+            p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
+            p.Append("</form>\n");
+
+            return p.ToString();
+        }
         
         public string PagePut(ref string sFieldList)
         {
@@ -936,6 +988,9 @@ namespace HSPI_IPPHONEXML
                         PutScreenDetailPage(dctParams);
                         dest_pg = "ipphonexml_config?page=3";
                         return GenPage(ref dest_pg);
+                    case "5":
+                        PutSidebarPage(dctParams);
+                        break;
                     default:
                         m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PagePut: invalid page value: '" + pg + "'");
                         break;
@@ -958,14 +1013,12 @@ namespace HSPI_IPPHONEXML
             SaveSettings(dctParams, "phonesystem0", "ipaddr");
             SaveSettings(dctParams, "phonesystem0", "username");
             SaveSettings(dctParams, "phonesystem0", "password");
-            SaveSettings(dctParams, "weather0", "curtempcode");
-            SaveSettings(dctParams, "weather0", "curcondcode");
-            SaveSettings(dctParams, "weather0", "curhumidcode");
 
             // Redraw requesting page
             //BuildSetupPage();
 
         }
+
         public void PutDevicesPage(Dictionary<string, string> dctParams)
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb.PutDevicesPage: Starting...");
@@ -1108,6 +1161,33 @@ namespace HSPI_IPPHONEXML
             //BuildScreensPage();
         }
 
+        public void PutSidebarPage(Dictionary<string, string> dctParams)
+        {
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutSidebarPage(" + dctParams.ToString() + ")");
+
+            // Format config strings from submission
+            string strDevice,strName,strType,strSuffix;
+            for (int i = 1; i <= 3; i++)
+            {
+                dctParams.TryGetValue("Device" + i, out strDevice);
+                dctParams.TryGetValue("Name" + i, out strName);
+                dctParams.TryGetValue("Type" + i, out strType);
+                dctParams.TryGetValue("Suffix" + i, out strSuffix);
+
+                string strSidebar = strDevice + "|" + strName + "|" + strType + "|" + strSuffix;
+                dctParams.Add("Item" + i, strSidebar);
+            }
+
+            // Save settings submitted in requesting page
+            SaveSettings(dctParams, "sidebar-default", "Item1");
+            SaveSettings(dctParams, "sidebar-default", "Item2");
+            SaveSettings(dctParams, "sidebar-default", "Item3");
+
+            // Redraw requesting page
+            //BuildSetupPage();
+
+        }
+
         // Create the in-line HTML menu that lets the user select which attirbute will be set-up
         private string GenLinksMenu()
         {
@@ -1117,6 +1197,7 @@ namespace HSPI_IPPHONEXML
             p.Append(@"<A href=""/" + link + @"?page=1"">System Setup</A>");
             p.Append(@"&nbsp;| <A href=""/" + link + @"?page=2"">Device Management</A>");
             p.Append(@"&nbsp;| <A href=""/" + link + @"?page=3"">Configure Screens</A>");
+            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=5"">Sidebar Items</A>");
             p.Append(@"</p>");
 
             return p.ToString();

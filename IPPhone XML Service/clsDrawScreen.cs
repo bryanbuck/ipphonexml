@@ -34,9 +34,9 @@ namespace HSPI_IPPHONEXML
             // Look up screen parameters from INI
             string strINIsection = "screen-" + strScreen;
             string strScreenType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenType", "", CFG_FILENAME);
-            string ScreenTitle = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenTitle", strScreen, CFG_FILENAME);
-            string NoticeArea = m_objApp.ifHSApp.GetINISetting(strINIsection, "NoticeArea", "true", CFG_FILENAME);
-            string SideBar = m_objApp.ifHSApp.GetINISetting(strINIsection, "SideBar", "default", CFG_FILENAME);
+            string strScreenTitle = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenTitle", strScreen, CFG_FILENAME);
+            string strNoticeArea = m_objApp.ifHSApp.GetINISetting(strINIsection, "NoticeArea", "true", CFG_FILENAME);
+            string strSideBar = m_objApp.ifHSApp.GetINISetting(strINIsection, "SideBar", "default", CFG_FILENAME);
 
             // Split display parameters
             /* This code interpreted raw x,y values based on IP phone header response, but header response is not found (cisco bug?)
@@ -220,7 +220,7 @@ namespace HSPI_IPPHONEXML
                         string strThermDevice = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermDevice", "", CFG_FILENAME);
 
                         DrawNewFrame(b, x, y, d);
-                        DrawSidebar(b);
+                        DrawSidebar(b, strSideBar);
 
                         // Initialize variables for thermostat data
                         string CurOper = "0", CurTemp = "0", CurMode = "0", HeatSet = "0", CoolSet = "0", ModeSet = "0", FanSet = "0", HoldSet = "0";
@@ -455,34 +455,124 @@ namespace HSPI_IPPHONEXML
 
         }
 
-        private Bitmap DrawSidebar(Bitmap b)
+        private Bitmap DrawSidebar(Bitmap b, string strSideBar)
         {
             // Initialize Graphics
             Graphics g = Graphics.FromImage(b);
 
-            // Initialize Variables
-            string month, day, datestr, timestr;
+            try
+            {
+                // Look up screen parameters from INI
+                string strINIsection = "sidebar-" + strSideBar;
+                string strDev1 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Item1", "|", CFG_FILENAME);
+                string[] arrDev1 = strDev1.Split('|');
+                string strDev2 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Item2", "|", CFG_FILENAME);
+                string[] arrDev2 = strDev2.Split('|');
+                string strDev3 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Item3", "|", CFG_FILENAME);
+                string[] arrDev3 = strDev3.Split('|');
+                Array[] arrDevs = { arrDev1, arrDev2, arrDev3 };
 
-            // Set String Formatting
-            StringFormat drawFormat = new StringFormat();
-            drawFormat.Alignment = StringAlignment.Center;
-            drawFormat.LineAlignment = StringAlignment.Center;
+                int xv = 0, yv = 0, wv = 55, hv = 34;
+                int xl = 0, yl = 34, wl = 55, hl = 14;
 
-            // Draw Clock and Date (draw shadow first so it's behind)
-            RectangleF conditionsRect = new RectangleF(0, 0, 55, 48);
-            RectangleF outsideTempRect = new RectangleF(0, 48, 55, 38);
-            RectangleF outsideTitleRect = new RectangleF(0, 82, 55, 8);
-            RectangleF insideTempRect = new RectangleF(0, 94, 55, 38);
-            RectangleF insideTitleRect = new RectangleF(0, 128, 55, 8);
-            g.DrawString("Sunny", new Font("Arial", 12), Brushes.Black, conditionsRect, drawFormat);
-            g.DrawString("46", new Font("Arial", 24), Brushes.Black, outsideTempRect, drawFormat);
-            g.DrawString("Outside", new Font("Arial", 10), Brushes.Black, outsideTitleRect, drawFormat);
-            g.DrawString("72", new Font("Arial", 24), Brushes.Black, insideTempRect, drawFormat);
-            g.DrawString("Inside", new Font("Arial", 10), Brushes.Black, insideTitleRect, drawFormat);
+                // Set formatting constants
+                StringFormat fmtValue = new StringFormat();
+                fmtValue.Alignment = StringAlignment.Center;
+                fmtValue.LineAlignment = StringAlignment.Far;
 
-            // Return Bitmap
-            return b;
+                StringFormat fmtLabel = new StringFormat();
+                fmtLabel.Alignment = StringAlignment.Center;
+                fmtLabel.LineAlignment = StringAlignment.Near;
 
+                foreach (string[] arrDev in arrDevs)
+                {
+                    // Setup value parameters
+                    int intFontSzV = 24;
+                    string strValue;
+                    RectangleF rectValue = new RectangleF(xv, yv, wv, hv);
+
+                    // Get string from HS based on value type specified
+                    switch (arrDev[2])
+                    {
+                        case "Value":
+                            strValue = m_objApp.ifHSApp.DeviceValue(arrDev[0]).ToString();
+                            break;
+
+                        case "String":
+                            strValue = m_objApp.ifHSApp.DeviceString(arrDev[0]);
+                            break;
+
+                        default:
+                            strValue = "ERROR";
+                            break;
+                    }
+
+                    // Add suffix string to end of value string
+                    strValue = strValue + arrDev[3];
+
+                    // Loop until value text fits in the rectangle
+                    while (true)
+                    {
+                        //Get a new font
+                        Font font = new Font("Arial", intFontSzV);
+
+                        //Get the size of the text
+                        SizeF szText = g.MeasureString(strValue, font);
+
+                        //If the size of text fits in the rectangle, then we'll stick with this font size
+                        if ((szText.Height <= rectValue.Height) && (szText.Width <= rectValue.Width))
+                            break;
+
+                        // Still too big, decrease font size
+                        --intFontSzV;
+                    }
+
+                    // Draw value string
+                    Font fntValue = new Font("Arial", intFontSzV);
+                    g.DrawString(strValue, fntValue, Brushes.Black, rectValue, fmtValue);
+
+                    // Setup label parameters
+                    int intFontSzL = 11;
+                    RectangleF rectLabel = new RectangleF(xl, yl, wl, hl);
+                    string strLabel = arrDev[1];
+
+                    // Loop until label text fits in the rectangle
+                    while (true)
+                    {
+                        //Get a new font
+                        Font font = new Font("Arial", intFontSzL);
+
+                        //Get the size of the text
+                        SizeF szText = g.MeasureString(strLabel, font);
+
+                        //If the size of text fits in the rectangle, then we'll stick with this font size
+                        if ((szText.Height <= rectLabel.Height) && (szText.Width <= rectLabel.Width))
+                            break;
+
+                        // Still too big, decrease font size
+                        --intFontSzL;
+                    }
+
+                    // Draw label string
+                    Font fntLabel = new Font("Arial", intFontSzL);
+                    g.DrawString(strLabel, fntLabel, Brushes.Black, rectLabel, fmtLabel);
+
+                    // Move to next item: position for new rectangles
+                    yv = yv + 48;
+                    yl = yl + 48;
+
+                }
+
+                // Return Bitmap
+                return b;
+            }
+
+            catch
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "DrawSidebar: Sidebar '"+strSideBar+"' failed to load, check configuration");
+
+                return b;
+            }
         }
 
         private Bitmap DrawAlertIcons(Bitmap b)
