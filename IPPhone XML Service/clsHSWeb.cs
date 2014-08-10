@@ -729,6 +729,7 @@ namespace HSPI_IPPHONEXML
                     // Load screentype specific configuration
                     String cfg_sThermType = m_objApp.ifHSApp.GetINISetting(section, "ThermType", "0", clsIPPhoneXMLApp.CFG_FILENAME);
                     String cfg_sThermDevice = m_objApp.ifHSApp.GetINISetting(section, "ThermDevice", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                    String cfg_sRefresh = m_objApp.ifHSApp.GetINISetting(section, "Refresh", "60", clsIPPhoneXMLApp.CFG_FILENAME);
 
                     // Display additional setting options
                     p.Append("<tr><td class=\"tableroweven\">Thermostat Plugin</td>\n");
@@ -746,6 +747,13 @@ namespace HSPI_IPPHONEXML
 
                     p.Append("<tr><td class=\"tablerowodd\">Thermostat Device</td>\n");
                     p.Append("<td class=\"tablerowodd\"><input name=\"ThermDevice\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sThermDevice + "\"></td></tr>\n");
+
+                    p.Append("<tr><td class=\"tableroweven\">Refresh Every</td>\n");
+                    p.Append("<td class=\"tableroweven\"><select name=\"Refresh\">\n");
+                    p.Append("<option value=\"15\"" + (cfg_sRefresh == "15" ? "selected" : "") + ">15 seconds</option>");
+                    p.Append("<option value=\"30\"" + (cfg_sRefresh == "30" ? "selected" : "") + ">30 seconds</option>");
+                    p.Append("<option value=\"60\"" + (cfg_sRefresh == "60" ? "selected" : "") + ">60 seconds</option>");
+                    p.Append("</select></td></tr>\n");
                     break;
 
                 case "Events":
@@ -1154,6 +1162,7 @@ namespace HSPI_IPPHONEXML
                 SaveSettings(dctParams, "screen-" + screen, "EventGroup");
                 SaveSettings(dctParams, "screen-" + screen, "ThermType");
                 SaveSettings(dctParams, "screen-" + screen, "ThermDevice");
+                SaveSettings(dctParams, "screen-" + screen, "Refresh");
                 m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutScreenDetailPage: Configuration saved for screen '" + screen + "'");
             }
             

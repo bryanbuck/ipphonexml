@@ -410,10 +410,31 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Push Custom Alert":
-                    if (values[5] != "Disable")
-                        sbAUIFmt.Append("Push alert to " + devname + " for " + values[5]);
-                    else
-                        sbAUIFmt.Append("Push alert to " + devname);
+                    switch (values[5])
+                    {
+                        case "0": sbAUIFmt.Append("Push alert to " + devname);
+                            break;
+                        case "120": sbAUIFmt.Append("Push alert to " + devname + " for 2 minutes");
+                            break;
+                        case "180": sbAUIFmt.Append("Push alert to " + devname + " for 3 minutes");
+                            break;
+                        case "300": sbAUIFmt.Append("Push alert to " + devname + " for 5 minutes");
+                            break;
+                        case "600": sbAUIFmt.Append("Push alert to " + devname + " for 10 minutes");
+                            break;
+                        case "900": sbAUIFmt.Append("Push alert to " + devname + " for 15 minutes");
+                            break;
+                        case "1200": sbAUIFmt.Append("Push alert to " + devname + " for 20 minutes");
+                            break;
+                        case "1800": sbAUIFmt.Append("Push alert to " + devname + " for 30 minutes");
+                            break;
+                        case "2700": sbAUIFmt.Append("Push alert to " + devname + " for 45 minutes");
+                            break;
+                        case "3600": sbAUIFmt.Append("Push alert to " + devname + " for 60 minutes");
+                            break;
+                        default: sbAUIFmt.Append("Push alert to " + devname + " for " + values[5] + " seconds");
+                            break;
+                    }                        
                     break;
 
                 case "Set Backlight":
@@ -436,8 +457,9 @@ namespace HSPI_IPPHONEXML
         public void TriggerAction(String sAction)
         {
             // Write the debug message
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerAction(" + sAction + ")");
-
+            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerAction(" + sAction + ")");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Triggered!  Starting...");
+                
             // Initialize device for accessing Phone Internal URIs
             clsAXLAPI phonerequest = new clsAXLAPI();
 
@@ -541,9 +563,10 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Push Custom Alert":
-                    //clsDrawScreen screen = new clsDrawScreen();
-                    //screen.DrawScreenMain();
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=^customalert&amp;param=" + param1 + "&amp;refresh=" + param2 + ",Key:Exit", "Play:" + param3, 0);
+                    // Get previous screen for expiration / exit softkey
+                    string strPrevScreen = m_objPhoneDev.GetDeviceStatus(device);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: prevscr=" + strPrevScreen);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=^customalert&amp;param=" + param1 + "&amp;prevscr=" + strPrevScreen + "&amp;refresh=" + param2, "Play:" + param3, 0);
                     break;
 
                 case "Speak Message":
@@ -643,59 +666,107 @@ namespace HSPI_IPPHONEXML
 
         public string GetXMLOutput(string device_ip, string strScreen, string strParameters, string strPrevScreen)
         {
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetXMLOutput: Starting for screen \"" + strScreen + "\"...");
             // Get phone details based on connecting client IP address
             clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip);
+
+            // If strPrevScreen was not included from URL, determine last known screen from HomeSeer
+            if (strPrevScreen == "" || strPrevScreen == null)
+            {
+                strPrevScreen = m_objPhoneDev.GetDeviceStatus(phoneDetail.DevName);
+            }
             
             // Use name of phone to tell HS what screen is open on device
-            m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, strScreen);
+            if (!strScreen.StartsWith("^"))
+                m_objPhoneDev.UpdateDeviceStatus(phoneDetail.DevName, strScreen);
 
             // Execute XML WriteScreen and return XML to requester
             string strDevInfo = phoneDetail.Model;
             return m_objXMLWriter.WriteScreen(strScreen, strParameters, strDevInfo, strPrevScreen);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetXMLOutput: Done.");
         }
 
-        public string[] GetRefresh(string strScreen, string strPrevScreen)
+        public string[] GetRefresh(string strScreen, string strPrevScreen, string strExpireIn)
         {
             string[] refresh = new string[2];
+            int intExpire=0,intRefresh=10000;
 
             // Get screen parameters from INI
             string strINIsection = "screen-" + strScreen;
             string ScreenType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ScreenType", "", CFG_FILENAME);
-            string ExpireTime = m_objApp.ifHSApp.GetINISetting(strINIsection, "ExpireTime", "", CFG_FILENAME);
+            string ExpireTime = m_objApp.ifHSApp.GetINISetting(strINIsection, "ExpireTime", "0", CFG_FILENAME);
             string ExpireDest = m_objApp.ifHSApp.GetINISetting(strINIsection, "ExpireDest", "", CFG_FILENAME);
 
-            // Set screen type specific refreshes
+            // If an expiration timer was included in URL call to this function, use it to start
+            try
+            {
+                intExpire = Convert.ToInt32(strExpireIn);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetRefresh: intExpire = " + intExpire + " (in URL)");
+            }
+            catch
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetRefresh: Missing or invalid URL parameter");
+            }
+            
+            if (intExpire == 0)
+            {
+                // Valid refresh time was not included in URL, use configured expiration value to start
+                intExpire = Convert.ToInt32(ExpireTime);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetRefresh: intExpire = " + intExpire);
+                
+            }
+            
+            // Check for screen-specific refresh
             switch (ScreenType)
             {
                 case "Clock":
-                    // Set screen to refresh on the next minute tick, does not support user defined refresh
-                    int intRefresh = Convert.ToInt32((TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1);
-                    refresh[0] = intRefresh.ToString();
+                    // Set screen to refresh on the next minute tick
+                    intRefresh = Convert.ToInt32((TimeSpan.FromMinutes(Math.Ceiling(DateTime.Now.TimeOfDay.TotalMinutes)) - DateTime.Now.TimeOfDay).TotalSeconds + 1);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetRefresh: intRefresh = " + intRefresh + " (Clock)");
+
+                    break;
+
+                case "Climate":
+                    // Set screen to refresh every 60 seconds (or user defined interval)
+                    string ClimateRefresh = m_objApp.ifHSApp.GetINISetting(strINIsection, "Refresh", "60", CFG_FILENAME);
+                    intRefresh = Convert.ToInt32(ClimateRefresh);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetRefresh: intRefresh = " + intRefresh + " (Climate)");
+
                     break;
 
                 default:
-                    // Get screen expire time and validate
-                    try
-                    {
-                        if (Convert.ToInt32(ExpireTime) > 9999)
-                            refresh[0] = "9999";
-                        else
-                            refresh[0] = ExpireTime;
-                    }
-                    catch
-                    {
-                        refresh[0] = "0";
-                    }
-                    // Check for internal refresh actions first
-                    if (ExpireDest == "^referer")
-                        refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + strPrevScreen;
-                    else if (ExpireDest == "^close")
-                        refresh[1] = "Init:Services";
-                    else
-                        // Not internal URI, send screen to load
-                        refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + ExpireDest;
+                    
                     break;
             }
+
+            // The expire timer is sooner than a refresh, send expiration values to ASPX
+            if (intExpire <= intRefresh && intExpire != 0)
+            {
+                refresh[0] = intExpire.ToString();
+
+                // Set expiration destination from configuration
+                if (ExpireDest == "^referer")
+                    refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + strPrevScreen;
+                else if (ExpireDest == "^close")
+                    refresh[1] = "Init:Services";
+                // Not internal URI, send screen to load
+                else if (ExpireDest == "" && strPrevScreen.Length >= 1)
+                    refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + strPrevScreen;
+                else
+                    refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + ExpireDest;
+            }
+            // The refresh is happening first, send refresh value and subtract from expiration timer
+            else
+            {
+                refresh[0] = intRefresh.ToString();
+
+                // If an expiration value exists, include it in the URL for next go-around
+                if (intExpire > intRefresh)
+                    refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&refresh=" + (intExpire - intRefresh).ToString();
+                else
+                    refresh[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen;
+            }
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetRefresh: Destination = " + refresh[1]);
 
             return refresh;
         }

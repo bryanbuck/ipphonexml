@@ -1135,9 +1135,17 @@ namespace HSPI_IPPHONEXML
 		#region "    Tracing and Diagnostics  "
         private void WriteHomeseerLog(clsIPPhoneXMLApp.TraceEventType eType, string szMessage)
         {
-            // TODO: Re-write this to better flag log messages in HS Log
             if (ifHSApp != null)
-                ifHSApp.WriteLog(PLUGIN_IN_NAME_SHORT,eType.ToString() + ": " + szMessage);
+            {
+                if (eType.Equals(TraceEventType.Critical) || eType.Equals(TraceEventType.Error))
+                    ifHSApp.WriteLogEx(PLUGIN_IN_NAME_SHORT, eType.ToString().ToUpper() + ": " + szMessage, "#FF0000");
+                else if (eType.Equals(TraceEventType.Warning))
+                    ifHSApp.WriteLogEx(PLUGIN_IN_NAME_SHORT, szMessage, "#D58000");
+                else if (eType.Equals(TraceEventType.Verbose))
+                    ifHSApp.WriteLogEx(PLUGIN_IN_NAME_SHORT, szMessage, "#808080");
+                else
+                    ifHSApp.WriteLogEx(PLUGIN_IN_NAME_SHORT, szMessage);
+            }
         }
 
         private void InternalTraceEvent(clsIPPhoneXMLApp.TraceEventType eType, string sMessage)

@@ -23,7 +23,7 @@ End Try
 
 
 ' ### DECLARATIONS ###
-Dim web_version As String = "0.9.7.6"
+Dim web_version As String = "0.9.8.0"
 Dim server_addr As String = hs.GetIPAddress
 Dim source_addr As String = Request.ServerVariables("REMOTE_ADDR")
 Dim action As String = Request.QueryString("action")
@@ -36,7 +36,7 @@ Dim notify As String = Request.QueryString("notify")
 Dim prevscr As String = Request.QueryString("prevscr")
 
 ' Set default values
-If screen Is Nothing Or screen = "" Then screen = "index"
+If screen Is Nothing Or screen = "" Then screen = "Index"
 If param Is Nothing Then param = ""
 
 
@@ -47,21 +47,6 @@ If action IsNot Nothing Then
 End IF
 
 
-' ### REFRESH PARAMETERS ###
-' Get refresh parameters either from URL or from plugin, and add to HTTP headers
-If refresh IsNot Nothing Then
-	Dim refresh_arr() As String = Split(refresh, ",")
-	If refresh_arr(0) > "0" And refresh_arr(0) <= "9999" Then
-		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
-	End If
-ElseIf screen IsNot Nothing And screen IsNot "" Then
-	Dim refresh_arr() As String = ippx.GetRefresh(screen,prevscr)
-	If refresh_arr(0) > "0" And refresh_arr(0) <= "9999" Then
-		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
-	End If
-End If
-
-
 ' ### NOTIFY REQUEST MODE ###
 ' A request to submit notify to the server was received, submit to plugin
 If notify IsNot Nothing Then
@@ -70,8 +55,7 @@ If notify IsNot Nothing Then
 End If
 
 
-' ### RESPONSE TO REQUESTER ###
-' -- PNG OUTPUT MODE --
+' ### PNG RESPONSE ###
 ' Requester specified a PNG parameter and expects a graphic response
 If png IsNot Nothing Then
 	' Set Headers
@@ -89,12 +73,18 @@ If png IsNot Nothing Then
     DisplayImage.Dispose
     MemStream.Dispose
 
-' -- XML BROWSER --
+' ### XML RESPONSE ###
 ' Respond to IP Phone with XML!
 Else
 	' Set Headers
     Response.ContentType = "text/xml"
 	Response.Expires = -1
+
+	' Get Refresh Parameters
+	Dim refresh_arr() As String = ippx.GetRefresh(screen,prevscr,refresh)
+	If refresh_arr(0) > "0" And refresh_arr(0) <= "9999" Then
+		Response.AddHeader ("Refresh", refresh_arr(0) + ";URL=" + refresh_arr(1))
+	End If
 
     ' Send XML output to browser
     Response.Write(ippx.GetXMLOutput(source_addr,screen,param,prevscr))

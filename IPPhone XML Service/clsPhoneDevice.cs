@@ -318,12 +318,10 @@ namespace HSPI_IPPHONEXML
             return "<font color=\"red\">ERROR</font>";
         }
 
-        public void UpdateDeviceStatus(string device, string status)
+        public void UpdateDeviceStatus(string device, string screen)
         {
             /* This function should be called whenever the application status for a particular device is updated,
-             * such as when the application gains or loses focus.  When called, the status will be set for the 
-             * device param1 for in HS, and the status will be updated with param2 */
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.UpdateDeviceStatus: Starting with parameters (" + device + ", " + status + ")");
+             * such as when the application gains or loses focus.  Device "device" status will be set to "screen" */
 
             // Initialize variables
             clsDeviceEnumeration de;
@@ -341,20 +339,62 @@ namespace HSPI_IPPHONEXML
             //phoneDetail = axlrequest.GetDeviceDetails("devByIP", device_ip);
             //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsPhoneDevice.UpdateDeviceStatus: Device name returned is " + phoneDetail.DevName);
 
+            try
+            {
+                //  Enumerate through all the devices looking for devName
+                de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
+                int i = 0;
+                while (!de.Finished)
+                {
+                    dev = (DeviceClass)de.GetNext();
+                    if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == device))
+                    {
+                        string hc = dev.hc;
+                        string dc = dev.dc;
+                        //m_objApp.ifHSApp.SetDeviceValue(hc + dc, (int)Status.);
+                        if (m_objApp.ifHSApp.DeviceString(hc + dc) != screen)
+                        {
+                            m_objApp.ifHSApp.SetDeviceString(hc + dc, screen);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "UpdateDeviceStatus: " + device + " changed to \"" + screen + "\"");
+                        }
+                        i++;
+                    }
+                }
+                if (i == 0)
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Warning, "UpdateDeviceStatus: " + device + " does not exist in HomeSeer. Functionality on this device will be limited.");
+            }
+            catch
+            {
+                // If no matching device is found, throw an error
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "UpdateDeviceStatus: Failed to update status for " + device);
+            }
+
+        }
+
+        public string GetDeviceStatus(string device)
+        {
+            /* This function should be called whenever the application status for a particular device is updated,
+             * such as when the application gains or loses focus.  When called, the status will be set for the 
+             * device param1 for in HS, and the status will be updated with param2 */
+
+            // Initialize variables
+            clsDeviceEnumeration de;
+            DeviceClass dev;
+
             //  Enumerate through all the devices looking for devName
             de = (clsDeviceEnumeration)m_objApp.ifHSApp.GetDeviceEnumerator();
+            int i = 0;
             while (!de.Finished)
             {
                 dev = (DeviceClass)de.GetNext();
                 if ((dev.dev_type_string == DT_IPPHONE) && (GetDeviceName(dev.iomisc) == device))
                 {
-                    string hc = dev.hc;
-                    string dc = dev.dc;
-                    m_objApp.ifHSApp.SetDeviceValue(hc + dc, (int)Status.HomeScreen);
+                    return m_objApp.ifHSApp.DeviceString(dev.hc + dev.dc);
                 }
             }
             // If no matching device is found, throw an error
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "UpdateDeviceStatus: Failed to update status for " + device);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Warning, "GetDeviceStatus: Failed to retrieve status for " + device);
+            return "";
 
         }
 

@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5252.42945 (2014-05-20) ~~~
+ ~~~ Current Beta is 0.9.5335.26311 ~~~
 
 
 Requirements
@@ -17,6 +17,35 @@ Requirements
 	
 New in this release
 -------------------
+- New ipphonexml.aspx (0.9.8.0) now passes expiration through to plugin in all cases to evaluate refresh vs expiration; plugin now properly expires all screens
+- Climate screen "Set Temp" function now only allows setting temperature for active mode(s), and provides a backspace softkey
+- Added Refresh parameter for Climate screen type, default is to now refresh every 60 seconds with options for 15, 30, or 60 seconds in screen setup
+- Device status string in HomeSeer now reflects the last screen accessed by the device. This string is also used to allow plugin to determine previous screen
+- Resolved issue in event action "Push Alert" where expiration parameter did not function
+- Added color coding to log messages for easier reading: Critical and Error are red, Warning is orange, verbose is dark gray
+
+
+Known Issues / Limitations
+--------------------------
+- When using the "Go Back" option for the Exit softkey in screens, only 1 screen of history is kept. If your screen setup allows navigating two layers of screens deep, the second Exit softkey press will present the Index screen.
+- Automatic link handling assumes HTTP port 80, plugin will not function properly if HomeSeer Setup "Web Server" is configured with a custom Web Server Port or SSL Secure Server is enabled.  
+
+
+Installation Instructions
+-------------------------
+1. Verify HomeSeer is not currently running
+2. Extract the ZIP file to your HomeSeer installation directory.
+3. Verify the HSPI.IPPhoneXML.dll file exists within the HomeSeer base directory, and the ipphonexml.aspx file exists in the html\ directory.
+
+Note: If running HomeSeer as a service, ensure the HSPI.IPPhoneXML.dll file located in html\bin\ is also installed / updated.
+
+Follow the instructions found within the Wiki guides to configure the plugin and your telephony system:
+https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Installation_and_Initial_Setup
+
+  
+Previous Releases
+-----------------
+0.9.5252.42945 (2014-05-20)
 - Updated ipphonexml.aspx (version 0.9.7.6) to resolve issues with refreshing and expiring screens (detail below)
 - Reverted back/refresh behavior to pre-0.9.5219 release (asp 0.9.7.5) due to poor user experience. All screens now expire immediately and so "SoftKey:Exit" is no longer used.
 - Exit softkey "Go Back" option now utilizes a parameter in URL to navigate to previous page. Note that this only allows for 1 screen of back history.
@@ -28,23 +57,6 @@ New in this release
 - Labels in config GUI for "Location" and "Location 2" filters now use the configured HS names (eg: Floor & Room)
 - Cleaned up unused SubmitExecute and PushUserInput code in plugin and ASPX page (use SubmitAction and PushToCiscoPhone instead)
 
-
-Known Issues / Limitations
---------------------------
-- When using the "Go Back" option for the Exit softkey in screens, only 1 screen of history is kept. If your screen setup allows navigating two layers of screens deep, the second Exit softkey press will present the Index screen.
-- Automatic link handling assumes HTTP port 80, plugin will not function properly if HomeSeer Setup "Web Server" is configured with a custom Web Server Port or SSL Secure Server is enabled.  
-
-
-Installation Instructions
--------------------------
-Simply extract the ZIP file to your HomeSeer installation directory.  Once complete, the HSPI.IPPhoneXML.dll file should exist within the HomeSeer base directory, and the ipphonexml.aspx file should exist in the html\ directory.
-
-Follow the instructions found within the Wiki guides to configure the plugin and your telephony system:
-https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Installation_and_Initial_Setup
-
-  
-Previous Releases
------------------
 0.9.5228.39646 (2014-04-25)
 - Resolved issue in Devices screen type that caused a Parse Error if the status string of a device was greater than 30 characters
 - Resolved issue where it was possible to bypass js alerts and submit a blank screen name when creating a new screen

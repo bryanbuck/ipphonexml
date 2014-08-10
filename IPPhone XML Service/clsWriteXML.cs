@@ -45,7 +45,7 @@ namespace HSPI_IPPHONEXML
             int skeyIndex = 1;
 
             // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
-            if (strScreen == "index")
+            if (strScreen == "Index")
                 ScreenType = "Index";
             if (strScreen == "refresh")
                 ScreenType = "Refresh";
@@ -61,8 +61,8 @@ namespace HSPI_IPPHONEXML
                     CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + CloseDest;
                 else if (CloseDest == "^referer" && strPrevScreen != null)
                     CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strPrevScreen;
-                else if (CloseDest == "^referer" && strScreen != "index")
-                    CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=index";
+                else if (CloseDest == "^referer" && strScreen != "Index")
+                    CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=Index";
                 else
                     CloseDest = "Init:Services";
             }
@@ -108,7 +108,7 @@ namespace HSPI_IPPHONEXML
                                 x_MenuItem.AppendChild(Name);
 
                                 XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + arrScreenItem[0] + "&prevscr=index";
+                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + arrScreenItem[0] + "&prevscr=Index";
                                 x_MenuItem.AppendChild(URL);
 
                                 xmlObject.AppendChild(x_MenuItem);
@@ -290,28 +290,34 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(URL);
 
                                 XmlElement x_MenuItem_heat = xmlDoc.CreateElement("InputItem");
-                                XmlElement Name_heat = xmlDoc.CreateElement("DisplayName");
-                                Name_heat.InnerText = "Heat";
-                                x_MenuItem_heat.AppendChild(Name_heat);
-                                XmlElement URL_heat = xmlDoc.CreateElement("QueryStringParam");
-                                URL_heat.InnerText = "heat";
-                                x_MenuItem_heat.AppendChild(URL_heat);
-                                XmlElement Flags_heat = xmlDoc.CreateElement("InputFlags");
-                                Flags_heat.InnerText = "N";
-                                x_MenuItem_heat.AppendChild(Flags_heat);
-                                xmlObject.AppendChild(x_MenuItem_heat);
+                                if (ModeSet == "1" || ModeSet == "3")
+                                {
+                                    XmlElement Name_heat = xmlDoc.CreateElement("DisplayName");
+                                    Name_heat.InnerText = "Heat";
+                                    x_MenuItem_heat.AppendChild(Name_heat);
+                                    XmlElement URL_heat = xmlDoc.CreateElement("QueryStringParam");
+                                    URL_heat.InnerText = "heat";
+                                    x_MenuItem_heat.AppendChild(URL_heat);
+                                    XmlElement Flags_heat = xmlDoc.CreateElement("InputFlags");
+                                    Flags_heat.InnerText = "N";
+                                    x_MenuItem_heat.AppendChild(Flags_heat);
+                                    xmlObject.AppendChild(x_MenuItem_heat);
+                                }
 
-                                XmlElement x_MenuItem_cool = xmlDoc.CreateElement("InputItem");
-                                XmlElement Name_cool = xmlDoc.CreateElement("DisplayName");
-                                Name_cool.InnerText = "Cool";
-                                x_MenuItem_cool.AppendChild(Name_cool);
-                                XmlElement URL_cool = xmlDoc.CreateElement("QueryStringParam");
-                                URL_cool.InnerText = "cool";
-                                x_MenuItem_cool.AppendChild(URL_cool);
-                                XmlElement Flags_cool = xmlDoc.CreateElement("InputFlags");
-                                Flags_cool.InnerText = "N";
-                                x_MenuItem_cool.AppendChild(Flags_cool);
-                                xmlObject.AppendChild(x_MenuItem_cool);
+                                if (ModeSet == "2" || ModeSet == "3")
+                                {
+                                    XmlElement x_MenuItem_cool = xmlDoc.CreateElement("InputItem");
+                                    XmlElement Name_cool = xmlDoc.CreateElement("DisplayName");
+                                    Name_cool.InnerText = "Cool";
+                                    x_MenuItem_cool.AppendChild(Name_cool);
+                                    XmlElement URL_cool = xmlDoc.CreateElement("QueryStringParam");
+                                    URL_cool.InnerText = "cool";
+                                    x_MenuItem_cool.AppendChild(URL_cool);
+                                    XmlElement Flags_cool = xmlDoc.CreateElement("InputFlags");
+                                    Flags_cool.InnerText = "N";
+                                    x_MenuItem_cool.AppendChild(Flags_cool);
+                                    xmlObject.AppendChild(x_MenuItem_cool);
+                                }
 
                                 // Add Select Softkey
                                 XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
@@ -325,6 +331,20 @@ namespace HSPI_IPPHONEXML
                                 Position1.InnerText = "1";
                                 SoftkeyTemp.AppendChild(Position1);
                                 xmlObject.AppendChild(SoftkeyTemp);
+                                skeyIndex++;
+
+                                // Add backspace Softkey
+                                XmlElement SoftkeyBkspc = xmlDoc.CreateElement("SoftKeyItem");
+                                XmlElement Name2 = xmlDoc.CreateElement("Name");
+                                Name2.InnerText = "<<";
+                                SoftkeyBkspc.AppendChild(Name2);
+                                XmlElement URL2 = xmlDoc.CreateElement("URL");
+                                URL2.InnerText = "SoftKey:<<";
+                                SoftkeyBkspc.AppendChild(URL2);
+                                XmlElement Position2 = xmlDoc.CreateElement("Position");
+                                Position2.InnerText = "2";
+                                SoftkeyBkspc.AppendChild(Position2);
+                                xmlObject.AppendChild(SoftkeyBkspc);
                                 skeyIndex++;
 
                                 // Set Close destination to screen
@@ -442,7 +462,10 @@ namespace HSPI_IPPHONEXML
                                 Name1.InnerText = "Set Temp";
                                 SoftkeyTemp.AppendChild(Name1);
                                 XmlElement URL1 = xmlDoc.CreateElement("URL");
-                                URL1.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=temp&prevscr=" + strPrevScreen;
+                                if (ModeSet != "0")  // Only allow temp set if mode active
+                                    URL1.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=temp&prevscr=" + strPrevScreen;
+                                else
+                                    URL1.InnerText = "";
                                 SoftkeyTemp.AppendChild(URL1);
                                 XmlElement Position1 = xmlDoc.CreateElement("Position");
                                 Position1.InnerText = skeyIndex.ToString();
