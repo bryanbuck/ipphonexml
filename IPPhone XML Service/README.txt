@@ -1,14 +1,14 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5335.26311 ~~~
+ ~~~ Current Beta is 0.9.5343.31312 (2014-08-18) ~~~
 
 
 Requirements
 ------------
 - Cisco IP Phone firmware 8.3(2) or higher
-    * The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, and 7962
-    * The plugin should work with models 7945, 7965, 7970, 7971, and 7975 phones, although the display will not be optimized for the color screen.  8900 and 9900 series phones may work as well.  Full support for these devices is planned.
+    * The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, 7962, 7975 and 9971
+    * The plugin should also work with models 7945, 7965, 7970, 7971, 8961 and 9951 series phones may work as well.
 
 - One of the following backend systems is required:
     * Cisco Communications Manager Express (CME) 7.1 or later
@@ -17,18 +17,20 @@ Requirements
 	
 New in this release
 -------------------
-- New ipphonexml.aspx (0.9.8.0) now passes expiration through to plugin in all cases to evaluate refresh vs expiration; plugin now properly expires all screens
-- Climate screen "Set Temp" function now only allows setting temperature for active mode(s), and provides a backspace softkey
-- Added Refresh parameter for Climate screen type, default is to now refresh every 60 seconds with options for 15, 30, or 60 seconds in screen setup
-- Device status string in HomeSeer now reflects the last screen accessed by the device. This string is also used to allow plugin to determine previous screen
-- Resolved issue in event action "Push Alert" where expiration parameter did not function
-- Added color coding to log messages for easier reading: Critical and Error are red, Warning is orange, verbose is dark gray
+- Appearance of color model phone screens has been improved (tested for 7975 and 9971 model layouts)
+- Climate softkeys now disabled while thermostat is in "Hold" mode since thermostat cannot be set
+- Resolved issue in climate screen where temperature would be set to 0 if a valid temperature is not provided
+- Exit softkey from within the Index screen now closes the application
+- Exit softkey now checks to ensure it is not re-loading the current page (found issue with pushed alerts where the Exit softkey would not function)
+- Resolved issue where pressing "Exit" from a Push Custom Alert would close the application instead of returning to previous screen
+- Removed MessageText aka "Default Message" parameter from config pages. Screen title is now the Prompt text and Title is now a global parameter
 
 
 Known Issues / Limitations
 --------------------------
-- When using the "Go Back" option for the Exit softkey in screens, only 1 screen of history is kept. If your screen setup allows navigating two layers of screens deep, the second Exit softkey press will present the Index screen.
-- Automatic link handling assumes HTTP port 80, plugin will not function properly if HomeSeer Setup "Web Server" is configured with a custom Web Server Port or SSL Secure Server is enabled.  
+- Automatic link handling assumes HTTP port 80, plugin will not function properly if HomeSeer Setup "Web Server" is configured with a custom Web Server Port or SSL Secure Server is enabled.
+- When using the "Go Back" Exit softkey option for a screen only 1 screen of history is kept. It is recommended to build a heirarchy for the Exit key navigation instead of using "Go Back" to prevent Exit key loops.
+- After a pushed alert is received, we can only go back to the screen immediately before the pushed alert. Pressing Exit from that screen results in the Index screen.
 
 
 Installation Instructions
@@ -45,6 +47,14 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
   
 Previous Releases
 -----------------
+0.9.5335.26311 (2014-08-10)
+- New ipphonexml.aspx (0.9.8.0) now passes expiration through to plugin in all cases to evaluate refresh vs expiration; plugin now properly expires all screens
+- Climate screen "Set Temp" function now only allows setting temperature for active mode(s), and provides a backspace softkey
+- Added Refresh parameter for Climate screen type, default is to now refresh every 60 seconds with options for 15, 30, or 60 seconds in screen setup
+- Device status string in HomeSeer now reflects the last screen accessed by the device. This string is also used to allow plugin to determine previous screen
+- Resolved issue in event action "Push Alert" where expiration parameter did not function
+- Added color coding to log messages for easier reading: Critical and Error are red, Warning is orange, verbose is dark gray
+
 0.9.5252.42945 (2014-05-20)
 - Updated ipphonexml.aspx (version 0.9.7.6) to resolve issues with refreshing and expiring screens (detail below)
 - Reverted back/refresh behavior to pre-0.9.5219 release (asp 0.9.7.5) due to poor user experience. All screens now expire immediately and so "SoftKey:Exit" is no longer used.

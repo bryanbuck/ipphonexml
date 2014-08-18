@@ -103,10 +103,11 @@ namespace HSPI_IPPHONEXML
 
             // Get configuration data from HS
             string cfg_loglevel = m_objApp.ifHSApp.GetINISetting("global", clsIPPhoneXMLApp.CFG_KEY_LOGLEVEL, clsIPPhoneXMLApp.CFG_LOGLEVEL_WARNING, clsIPPhoneXMLApp.CFG_FILENAME);
-            string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("phonesystem0", "hosttype", "", "hspi_ipphonexml.ini");
-            string cfg_ipaddr = m_objApp.ifHSApp.GetINISetting("phonesystem0", "ipaddr", "", "hspi_ipphonexml.ini");
-            string cfg_username = m_objApp.ifHSApp.GetINISetting("phonesystem0", "username", "", "hspi_ipphonexml.ini");
-            string cfg_password = m_objApp.ifHSApp.GetINISetting("phonesystem0", "password", "", "hspi_ipphonexml.ini");
+            string cfg_sAppTitle = m_objApp.ifHSApp.GetINISetting("global", "AppTitle", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_hosttype = m_objApp.ifHSApp.GetINISetting("phonesystem0", "hosttype", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_ipaddr = m_objApp.ifHSApp.GetINISetting("phonesystem0", "ipaddr", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_username = m_objApp.ifHSApp.GetINISetting("phonesystem0", "username", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_password = m_objApp.ifHSApp.GetINISetting("phonesystem0", "password", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
             // Retrieve list of plugins
             Object plugins = m_objApp.ifHSApp.GetPlugins();
@@ -162,6 +163,9 @@ namespace HSPI_IPPHONEXML
 
             p.Append("<tr><td class=\"tablecolumn\" align=center colspan=2>Settings</td></tr>\n");
 
+
+            p.Append("<tr><td class=\"tableroweven\">Application Title:</td>");
+            p.Append("<td class=\"tableroweven\"><input name=\"AppTitle\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sAppTitle + "\"></td></tr>\n"); 
             p.Append("<tr><td class=\"tablerowodd\">Logging Level</td>\n");
             p.Append("<td class=\"tablerowodd\"><select name=\"loglevel\">\n");
             p.Append("<option value=\"0\""+ (cfg_loglevel == "0" ? "selected" : "") +">NONE</option>");
@@ -263,8 +267,8 @@ namespace HSPI_IPPHONEXML
             clsPhoneDevice phonedevice = new clsPhoneDevice();
 
             // Get saved configuration parameters
-            string cfg_username = m_objApp.ifHSApp.GetINISetting("phone", "username", "", "hspi_ipphonexml.ini");
-            string cfg_password = m_objApp.ifHSApp.GetINISetting("phone", "password", "", "hspi_ipphonexml.ini");
+            string cfg_username = m_objApp.ifHSApp.GetINISetting("phone", "username", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            string cfg_password = m_objApp.ifHSApp.GetINISetting("phone", "password", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
             p.Append("<form method=\"post\" s=\"form1\">");
 
@@ -466,7 +470,6 @@ namespace HSPI_IPPHONEXML
             string section = "screen-" + screen;  // Generate config section value
             string cfg_sScreenTitle = "";
             string cfg_sScreenType = "";
-            string cfg_sMessageText = "";
             string cfg_sExpireTime = "";
             string cfg_sExpireDest = "";
             string cfg_sCloseDest = "";
@@ -477,7 +480,6 @@ namespace HSPI_IPPHONEXML
             {
                 cfg_sScreenTitle = m_objApp.ifHSApp.GetINISetting("screens", screen, "", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sScreenType = m_objApp.ifHSApp.GetINISetting(section, "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
-                cfg_sMessageText = m_objApp.ifHSApp.GetINISetting(section, "MessageText", "", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sExpireTime = m_objApp.ifHSApp.GetINISetting(section, "ExpireTime", "", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sExpireDest = m_objApp.ifHSApp.GetINISetting(section, "ExpireDest", "", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sCloseDest = m_objApp.ifHSApp.GetINISetting(section, "CloseDest", "", clsIPPhoneXMLApp.CFG_FILENAME);
@@ -626,12 +628,9 @@ namespace HSPI_IPPHONEXML
                 p.Append("<input name=\"NewScreenTitle\" type=\"text\" maxlength=\"30\">");
             else
                 p.Append("<input name=\"" + screen + "\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sScreenTitle + "\">");
-
-            p.Append("</td></tr>\n<tr><td class=\"tablerowodd\">Default Message:</td>");
-            p.Append("<td class=\"tablerowodd\"><input name=\"MessageText\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sMessageText + "\"></td></tr>\n");
-
+            
             // Display expiration settings
-            p.Append("<tr><td class=\"tableroweven\" colspan=2>Expire screen after \n");
+            p.Append("<tr><td class=\"tablerowodd\" colspan=2>Expire screen after \n");
             p.Append("<select name=\"ExpireTime\">\n");
             p.Append("<option value=\"0\" " + (cfg_sExpireTime == "0" ? "selected" : "") + ">Disable</option>");
             p.Append("<option value=\"10\" " + (cfg_sExpireTime == "10" ? "selected" : "") + ">10 sec</option>");
@@ -675,8 +674,8 @@ namespace HSPI_IPPHONEXML
             p.Append("</select></td></tr>\n");
 
             // Exit softkey destination setting
-            p.Append("<tr><td class=\"tablerowodd\">Exit SoftKey</td>\n");
-            p.Append("<td class=\"tablerowodd\"><select name=\"CloseDest\">\n");
+            p.Append("<tr><td class=\"tableroweven\">Exit SoftKey</td>\n");
+            p.Append("<td class=\"tableroweven\"><select name=\"CloseDest\">\n");
             p.Append("<option value=\"^referer\" " + (cfg_sCloseDest == "^referer" ? "selected" : "") + ">(Go Back)</option>");
             p.Append("<option value=\"^close\" " + (cfg_sCloseDest == "^close" ? "selected" : "") + ">(Close Application)</option>");
             try
@@ -1017,6 +1016,7 @@ namespace HSPI_IPPHONEXML
 
             // Save settings submitted in requesting page
             SaveSettings(dctParams, "global", "loglevel");
+            SaveSettings(dctParams, "global", "AppTitle");
             SaveSettings(dctParams, "phonesystem0", "hosttype");
             SaveSettings(dctParams, "phonesystem0", "ipaddr");
             SaveSettings(dctParams, "phonesystem0", "username");
@@ -1149,7 +1149,6 @@ namespace HSPI_IPPHONEXML
                 // Save settings submitted in requesting page
                 SaveSettings(dctParams, "screens", screen);
                 SaveSettings(dctParams, "screen-" + screen, "ScreenType");
-                SaveSettings(dctParams, "screen-" + screen, "MessageText");
                 SaveSettings(dctParams, "screen-" + screen, "ExpireTime");
                 SaveSettings(dctParams, "screen-" + screen, "ExpireDest");
                 SaveSettings(dctParams, "screen-" + screen, "CloseDest");

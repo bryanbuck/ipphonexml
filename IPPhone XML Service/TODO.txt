@@ -3,9 +3,9 @@
 *******************
 * BUGS and ISSUES *
 *******************
-- 0.9: If submitting 1 temp, other temp goes to 0. Only set if a valid value exists!
-- 0.9: 
+- 0.9: Show Thermostat current run state somehow
 - 0.9: "Default message" parameter does not display for all screen types (IE: Lighting)
+- 1.0: Track when application closes to HS, and if a pushed alert is closed or expires return to application closed state instead of opening index
 - 1.0: Proliphix Therm set commands do not submit properly (ASP error on phone: Method 'HSPI_PROLIPHIX.HSPI.CmdSetXXX' not found)
 - 1.0: Still randomly getting "Error Processing ASP.NET page: Index was outside the bounds of the array." on random pages during auto-refresh [haven't seen in a while]
 - 1.0: Add function to refresh logging mechanism on configuration update (otherwise does not occur until HS restart when the plugin is re-initialized)
@@ -23,8 +23,12 @@ Documentation
 ********************
 * FEATURE REQUESTS *
 ********************
+System Core
+- 1.2: Option for automatic adding of devices when accessing IPPX. Plugin recognize non-existant device, gather details and automatically create HS item when enabled
 
 Screens / Display config
+- 1.0: Screen type "Menu" - position 6 menu items on screen as touch buttons with icons
+- 1.0: Sidebar (left bar) should be buttons / widgets: button (home, back, other screen), climate, weather, device status
 - 1.1: Add close on submit option for screens such as action (after running action, return to previous screen instead of remaining on Events)
 - 1.1: Screens page allows separate configuration per device - restrict pages to certain devices, or dedicate to a device
 - 1.1: Checkbox on screen definition for devices screen - "Only show devices with same location as the requesting device"

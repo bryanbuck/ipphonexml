@@ -245,7 +245,7 @@ namespace HSPI_IPPHONEXML
             StringBuilder sbAUI = new StringBuilder();
 
             string sAttributes = "0";
-            sbAUI.Append("IPPhoneXML Action\t");
+            sbAUI.Append("IP Phone Actions\t");
 
             //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Adding Control: Select Phone");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
@@ -267,7 +267,7 @@ namespace HSPI_IPPHONEXML
             //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "ActionUI: Display action controls");
             sbAUI.Append("\t\t");
             sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
-            sbAUI.Append("Select Action:\t");
+            sbAUI.Append("IP Phone Action:\t");
             sbAUI.Append("Push Screen\t");
             sbAUI.Append("Push Custom Alert\t");
             //sbAUI.Append("Speak Message\t");
@@ -322,7 +322,7 @@ namespace HSPI_IPPHONEXML
                     case "Push Screen":
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
-                        sbAUI.Append("Screen:\t");
+                        sbAUI.Append("named\t");
 
                         // Get INI section "screens" and list for event action drop list
                         string[] arrScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME).Split('\0');
@@ -336,7 +336,7 @@ namespace HSPI_IPPHONEXML
                     case "Set Backlight":
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
-                        sbAUI.Append("Backlight:\t");
+                        sbAUI.Append("to\t");
                         sbAUI.Append("Off\t");
                         sbAUI.Append("On\t");
                         sbAUI.Append("Default\t");
@@ -846,10 +846,17 @@ namespace HSPI_IPPHONEXML
                         {
                             case "temp":
                                 {
-                                    parameter[1] = Convert.ToInt32(QueryString.Get("cool"));
-                                    type.InvokeMember("CmdSetCool", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
-                                    parameter[1] = Convert.ToInt32(QueryString.Get("heat"));
-                                    type.InvokeMember("CmdSetHeat", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
+                                    // Set Cool temp if valid
+                                    int intCool = Convert.ToInt32(QueryString.Get("cool"));
+                                    parameter[1] = intCool;
+                                    if (intCool > 50 && intCool < 100)
+                                        type.InvokeMember("CmdSetCool", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
+
+                                    // Set Heat temp if valid
+                                    int intHeat = Convert.ToInt32(QueryString.Get("heat"));
+                                    parameter[1] = intHeat;
+                                    if (intHeat > 50 && intHeat < 100)
+                                        type.InvokeMember("CmdSetHeat", System.Reflection.BindingFlags.InvokeMethod, null, thermObj, parameter);
 
                                     break;
                                 }
