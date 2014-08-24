@@ -1022,13 +1022,32 @@ namespace HSPI_IPPHONEXML
                         /* CustomAlert() receives a parameter alert_text to be used to display a standard text
                          * message on the IP Phone screen with only a close button.  In the future, implement
                          * parameters to set the timeout before automatic closure, and possibly priority*/
+                        string[] arrParameters = new string[10];
+
+                        if (strParameters.Contains("|"))
+                            arrParameters = strParameters.Split('|');
+                        else
+                            arrParameters[0] = strParameters;
 
                         // Create XML root object
-                        XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneText");
+                        XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneGraphicFileMenu");
                         xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        //xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
                         //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                         //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
+
+                        // Add object properties
+                        XmlElement LocationX = xmlDoc.CreateElement("LocationX");
+                        LocationX.InnerText = "-1";
+                        xmlObject.AppendChild(LocationX);
+
+                        XmlElement LocationY = xmlDoc.CreateElement("LocationY");
+                        LocationY.InnerText = "-1";
+                        xmlObject.AppendChild(LocationY);
+
+                        XmlElement PNGurl = xmlDoc.CreateElement("URL");
+                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=^customalert&param=" + strDevInfo + "|" + strParameters;
+                        xmlObject.AppendChild(PNGurl);
 
                         // Add object properties
                         XmlElement Title = xmlDoc.CreateElement("Title");
@@ -1036,12 +1055,11 @@ namespace HSPI_IPPHONEXML
                         xmlObject.AppendChild(Title);
 
                         XmlElement Prompt = xmlDoc.CreateElement("Prompt");
-                        Prompt.InnerText = ScreenTitle;
+                        if (arrParameters[1] != null && arrParameters[1] != "")
+                            Prompt.InnerText = arrParameters[1];
+                        else
+                            Prompt.InnerText = "Alert";
                         xmlObject.AppendChild(Prompt);
-
-                        XmlElement Text = xmlDoc.CreateElement("Text");
-                        Text.InnerText = strParameters;
-                        xmlObject.AppendChild(Text);
 
                         // Add Exit Softkey
                         XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);

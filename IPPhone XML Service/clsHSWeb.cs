@@ -912,7 +912,7 @@ namespace HSPI_IPPHONEXML
             string strItem2 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item2", "|", "hspi_ipphonexml.ini");
             string strItem3 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item3", "|", "hspi_ipphonexml.ini");
 
-            // Sidebar Name / Value pairs
+            // Sidebar Details
             p.Append("<table border=\"0\" cellspacing = \"1\" cellpadding = \"8\">\n<tr>\n");
             p.Append("<tr><td class=\"tableheader\" align=center colspan=4>Default Sidebar</td></tr>\n");
 
@@ -946,11 +946,40 @@ namespace HSPI_IPPHONEXML
 
             p.Append("</table>");
 
+
+            /* NEW CODE
+            string[] arrSoftkeys = cfg_sSoftkeys.Split('|');
+            try
+            {
+                foreach (string softkey in arrSoftkeys)
+                {
+                    p.Append("<tr><td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_delete_" + i + "\" type=\"checkbox\"></td>" +
+                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_label_" + i + "\" type=\"text\" value=\"" + arrlistitem[0] + "\" maxlength=\"10\"></td>" +
+                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_action_" + i + "\" type=\"text\" value=\"" + arrlistitem[1] + "\"></td></tr>\n");
+
+                    i++;  // Increment i for formatting
+                }
+            }
+            catch { }
+
+            //foreach (string listitem in arrScreens)
+            //{
+            //    string[] arrlistitem = listitem.Split('=');
+            //    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
+            //}
+
+
+            p.Append("</table>\n");
+            p.Append("<a id=\"myLink\" title=\"Add a Custom Softkey\" href=\"#\" onclick=\"addRow('SoftkeyTable');return false;\">Add New Softkey</a>  | ");
+            p.Append("<a id=\"myLink\" title=\"Delete Checked Softkeys from the list\" href=\"#\" onclick=\"deleteRow('SoftkeyTable');return false;\">Delete Checked Softkeys</a><br><br>\n");
+
+
             // Configure the hidden data values      
             p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
             p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Submit\" s=\"Submit\"></p>\n");
             p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
             p.Append("</form>\n");
+            */
 
             return p.ToString();
         }

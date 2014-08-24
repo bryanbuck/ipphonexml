@@ -500,7 +500,7 @@ namespace HSPI_IPPHONEXML
                     }
                     catch (Exception ex)
                     {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Warning, "PushToCiscoPhone: Failed to send request: " + ex);
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PushToCiscoPhone: Failed to send request: " + ex);
                     }
                 }
             }

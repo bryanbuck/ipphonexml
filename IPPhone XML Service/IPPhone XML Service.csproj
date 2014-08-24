@@ -76,6 +76,9 @@
     <EmbeddedResource Include="Resources\heat.png" />
     <EmbeddedResource Include="Resources\fan_on.png" />
     <None Include="Resources\lock.png" />
+    <None Include="Resources\alert_icon.png" />
+    <None Include="Resources\error_icon.png" />
+    <None Include="Resources\information_icon.png" />
     <Content Include="TODO.txt" />
   </ItemGroup>
   <ItemGroup />

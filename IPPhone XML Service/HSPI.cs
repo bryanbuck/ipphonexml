@@ -317,6 +317,15 @@ namespace HSPI_IPPHONEXML
                         sbAUI.Append("\r\t\t");
                         sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
                         sbAUI.Append("Alert tone:\t");
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Title Text:\t");
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_DROP_LIST + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Alert Type:\t");
+                        sbAUI.Append("Information\t");
+                        sbAUI.Append("Notice\t");
+                        sbAUI.Append("Error\t");
                         break;
 
                     case "Push Screen":
@@ -498,6 +507,16 @@ namespace HSPI_IPPHONEXML
                 return;
             }
 
+            // NEW: Get remaining params
+            string[] arrParams = new string[10];
+            for (int x = 4, n = 0; x < values.Length; x++, n++)
+            {
+                arrParams[n] = values[x];
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param " + n.ToString() + "=" + arrParams[n]);
+            }
+
+            //OLD
+                /*
             string param1 = "";
             try
             {
@@ -530,6 +549,7 @@ namespace HSPI_IPPHONEXML
             {
                 m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: param3=NULL");
             }
+                 */
 
             // Process the results
             switch (device)
@@ -558,7 +578,7 @@ namespace HSPI_IPPHONEXML
             switch (action)
             {
                 case "Push Screen":
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + param1, "", 0);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + arrParams[0], "", 0);
                     //phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml-main", 0);  this function does not work as documented - cisco bug?
                     break;
 
@@ -566,16 +586,16 @@ namespace HSPI_IPPHONEXML
                     // Get previous screen for expiration / exit softkey
                     string strPrevScreen = m_objPhoneDev.GetDeviceStatus(device);
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: prevscr=" + strPrevScreen);
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=^customalert&amp;param=" + param1 + "&amp;prevscr=" + strPrevScreen + "&amp;refresh=" + param2, "Play:" + param3, 0);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=^customalert&amp;param=" + arrParams[0] + (arrParams[3] != null ? "|" + arrParams[3] : "") + (arrParams[4] != null ? "|" + arrParams[4] : "") + "&amp;prevscr=" + strPrevScreen + "&amp;refresh=" + arrParams[1], "Play:" + arrParams[2], 0);
                     break;
 
                 case "Speak Message":
-                    phonerequest.PushToCiscoPhone(device, "Play:" + param1, "", 0);
+                    phonerequest.PushToCiscoPhone(device, "Play:" + arrParams[0], "", 0);
                     //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Action->2");
                     break;
 
                 case "Set Backlight":
-                    phonerequest.PushToCiscoPhone(device, "Display:" + param1 + ":0", "", 0);
+                    phonerequest.PushToCiscoPhone(device, "Display:" + arrParams[0] + ":0", "", 0);
                     //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Action->2");
                     break;
 

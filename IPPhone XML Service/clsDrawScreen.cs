@@ -29,7 +29,7 @@ namespace HSPI_IPPHONEXML
         #endregion
 
         #region "  Public Methods  "
-        public Bitmap DrawScreen(string strScreen, string strDisplayParam)
+        public Bitmap DrawScreen(string strScreen, string strParameters)
         {
             // Look up screen parameters from INI
             string strINIsection = "screen-" + strScreen;
@@ -39,10 +39,16 @@ namespace HSPI_IPPHONEXML
             string strSideBar = m_objApp.ifHSApp.GetINISetting(strINIsection, "SideBar", "default", CFG_FILENAME);
             
             // Initialize variables
+            string[] arrParameters = strParameters.Split('|');
+            string strDisplayParam = arrParameters[0];
             int x, y, d;
-            int yOffset = 0;
+            int xOffset = 0, yOffset = 0, yScaleback = 0;
             bool color = false;
             Brush TextBrush;
+
+            // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
+            if (strScreen == "^customalert")
+                strScreenType = "CustomAlert";
 
             // Set parameters for display based on device model:
             //  x, y, d = size and color depth
@@ -67,11 +73,12 @@ namespace HSPI_IPPHONEXML
                 case "Cisco 7945":
                 case "Cisco 7965":
                     {
-                        x = 294;
-                        y = 152;
+                        x = 298;
+                        y = 156;
                         d = 16;
                         color = true;
                         TextBrush = Brushes.White;
+                        yScaleback = 16;
                         break;
                     }
 
@@ -141,9 +148,10 @@ namespace HSPI_IPPHONEXML
                    new Point(10, 159),
                    Color.DarkBlue,   // Opaque red
                    Color.RoyalBlue);  // Opaque blue
-                g.FillRectangle(linGrBrush, 71, 47, x - 82, y - 58);
+                g.FillRectangle(linGrBrush, 70, 47, x - 81, y - 58);
 
                 // Adjust y for text display
+                xOffset += 17;
                 yOffset += 17;
                 y = y - 15;
             }
@@ -285,9 +293,35 @@ namespace HSPI_IPPHONEXML
                         // Display current temp
                         RectangleF CurTempRect = new RectangleF(60, 35 + yOffset, 130, 60);
                         g.DrawString(CurTemp, new Font("Arial", 48), TextBrush, CurTempRect, fmtRight);
-                        RectangleF TempLabelRect = new RectangleF(180, 52, 50, 40);
+                        RectangleF TempLabelRect = new RectangleF(180, 35 + yOffset, 50, 40);
                         g.DrawString("Room" + (char)10 + "°F", new Font("Arial", 8), TextBrush, TempLabelRect, fmtLeft);
 
+                        // Display run state
+                        String strCurState = "Cannot read status";
+                        switch (CurMode)
+                        {
+                            case "0":
+                                strCurState = "System Idle";
+                                break;
+
+                            case "1":
+                                strCurState = "System is Heating";
+                                break;
+
+                            case "2":
+                                strCurState = "System is Cooling";
+                                break;
+
+                            case "4":
+                                strCurState = "Emergency Heat";
+                                break;
+                        }
+                        Rectangle RunStateRect = new Rectangle(75, 108 + yOffset - yScaleback, 190, 28);
+                        Rectangle RunStateShadow = new Rectangle(RunStateRect.X + 1, RunStateRect.Y + 1, RunStateRect.Width, RunStateRect.Height);
+                        g.DrawString(strCurState, new Font("Arial", 14), Brushes.Gray, RunStateShadow, fmtLeft);
+                        g.DrawString(strCurState, new Font("Arial", 14), TextBrush, RunStateRect, fmtLeft);
+
+                        // Display HOLD set
                         if (HoldSet == "1")
                         {
                             Rectangle HoldSetRect = new Rectangle(260, 110 + yOffset, 25, 28);
@@ -312,8 +346,8 @@ namespace HSPI_IPPHONEXML
                             g.DrawImageUnscaled(HeatLabel, HeatLabelRect);
 
                             //g.DrawString("HEAT", new Font("Arial", 10), TextBrush, HeatLabelRect, fmtCenter);
-                            RectangleF HeatSetRect = new RectangleF(245, 35 + yOffset, 40, 24);
-                            g.DrawString(HeatSet, new Font("Arial", 18), TextBrush, HeatSetRect, fmtLeft);
+                            RectangleF HeatSetRect = new RectangleF(242, 32 + yOffset, 44, 28);
+                            g.DrawString(HeatSet, new Font("Arial", 22), TextBrush, HeatSetRect, fmtLeft);
 
                             // Increment yOffset for next item
                             yOffset += 25;
@@ -324,8 +358,8 @@ namespace HSPI_IPPHONEXML
                             Bitmap CoolLabel = new Bitmap(Properties.Resources.cool);
                             g.DrawImageUnscaled(CoolLabel, CoolLabelRect);
 
-                            RectangleF CoolSetRect = new RectangleF(245, 35 + yOffset, 40, 24);
-                            g.DrawString(CoolSet, new Font("Arial", 18), TextBrush, CoolSetRect, fmtLeft);
+                            RectangleF CoolSetRect = new RectangleF(242, 32 + yOffset, 44, 28);
+                            g.DrawString(CoolSet, new Font("Arial", 22), TextBrush, CoolSetRect, fmtLeft);
 
                             // Increment yOffset for next item
                             yOffset += 25;
@@ -336,6 +370,79 @@ namespace HSPI_IPPHONEXML
                             Bitmap FanOn = new Bitmap(Properties.Resources.fan_on);
                             g.DrawImageUnscaled(FanOn, FanLabelRect);
                         }
+
+                        // Climate Break
+                        break;
+                    }
+
+                case "CustomAlert":
+                    {
+                        DrawNewFrame(b, x, y, d);
+
+                        // Process values
+                        Bitmap AlertIcon = new Bitmap(65, 65);
+                        if (arrParameters.Length < 3)
+                            AlertIcon = Properties.Resources.alert_icon;
+                        else
+                        {
+                            switch (arrParameters[3])
+                            {
+                                case "Notice":
+                                    AlertIcon = Properties.Resources.alert_icon;
+                                    break;
+                                case "Error":
+                                    AlertIcon = Properties.Resources.error_icon;
+                                    break;
+                                case "Information":
+                                    AlertIcon = Properties.Resources.information_icon;
+                                    break;
+                                default:
+                                    // In the future, this should attempt to read and scale a file input
+                                    break;
+                            }
+                        }
+
+                        // Set String Formatting
+                        StringFormat drawFormat = new StringFormat();
+                        drawFormat.Alignment = StringAlignment.Center;
+                        drawFormat.LineAlignment = StringAlignment.Near;
+                        //drawFormat.FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip;
+
+                        // Draw Alert Icon
+                        Rectangle AlertIconRect = new Rectangle(60 + xOffset, 40 + yOffset, 65, 65);
+                        g.DrawImageUnscaled(AlertIcon, AlertIconRect);
+
+                        // Setup Alert Text Rectangle
+                        Rectangle AlertTextRect = new Rectangle(124 + xOffset, 40 + yOffset, 150, 90);
+                        int intFontSize = 24;
+
+                        // Loop until value text fits in the rectangle
+                        bool fits = false;
+                        do
+                        {
+                            //Get a new font
+                            Font font = new Font("Arial", intFontSize);
+
+                            //Get the size of the text
+                            SizeF szText = g.MeasureString(arrParameters[1], font, AlertTextRect.Width, drawFormat);
+
+                            //If the size of text fits in the rectangle, then we'll stick with this font size
+                            if (szText.Height <= AlertTextRect.Height)
+                                fits = true;
+
+                            // Still too big, decrease font size
+                            if (!fits)
+                                --intFontSize;
+
+                            // Clean up font
+                            if (font != null)
+                                font.Dispose();
+                        } while (!fits);
+
+                        // Print Text (size and wrap)
+                        Font AlertFont = new Font("Arial", intFontSize);
+                        g.DrawString(arrParameters[1], AlertFont, TextBrush, AlertTextRect, drawFormat);
+                                                
                         break;
                     }
             }
@@ -440,6 +547,7 @@ namespace HSPI_IPPHONEXML
 
             try
             {
+                /*
                 // Look up screen parameters from INI
                 string strINIsection = "sidebar-" + strSideBar;
                 string strDev1 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Item1", "|", CFG_FILENAME);
@@ -479,6 +587,9 @@ namespace HSPI_IPPHONEXML
                         case "String":
                             strValue = m_objApp.ifHSApp.DeviceString(arrDev[0]);
                             break;
+
+                        case "Weather":
+                             if (arrDev[3] ==
 
                         default:
                             strValue = "ERROR";
@@ -540,6 +651,7 @@ namespace HSPI_IPPHONEXML
                     yl = yl + 48;
 
                 }
+                */
 
                 // Return Bitmap
                 return b;

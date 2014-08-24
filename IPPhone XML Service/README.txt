@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5343.31312 (2014-08-18) ~~~
+ ~~~ Current Beta is 0.9.5348.38262 (2014-08-23) ~~~
 
 
 Requirements
@@ -17,13 +17,11 @@ Requirements
 	
 New in this release
 -------------------
-- Appearance of color model phone screens has been improved (tested for 7975 and 9971 model layouts)
-- Climate softkeys now disabled while thermostat is in "Hold" mode since thermostat cannot be set
-- Resolved issue in climate screen where temperature would be set to 0 if a valid temperature is not provided
-- Exit softkey from within the Index screen now closes the application
-- Exit softkey now checks to ensure it is not re-loading the current page (found issue with pushed alerts where the Exit softkey would not function)
-- Resolved issue where pressing "Exit" from a Push Custom Alert would close the application instead of returning to previous screen
-- Removed MessageText aka "Default Message" parameter from config pages. Screen title is now the Prompt text and Title is now a global parameter
+- Pushed alerts now utilize the IPPhoneImageFile object to provide a better looking alert message, including alert graphics
+- Added Title Text and Alert Type options to the Push Custom Alert event action type
+- Climate control screen type now displays current run state of the equipment
+- Sidebar / buttons area on left side of screen has been disabled until this feature is complete
+- Minor various visual tweaks and improvements
 
 
 Known Issues / Limitations
@@ -38,15 +36,23 @@ Installation Instructions
 1. Verify HomeSeer is not currently running
 2. Extract the ZIP file to your HomeSeer installation directory.
 3. Verify the HSPI.IPPhoneXML.dll file exists within the HomeSeer base directory, and the ipphonexml.aspx file exists in the html\ directory.
-
-Note: If running HomeSeer as a service, ensure the HSPI.IPPhoneXML.dll file located in html\bin\ is also installed / updated.
+4. IF RUNNING HOMESEER AS A SERVICE: Overwrite the HSPI.IPPhoneXML.dll file located in html\bin\ with the new version. When running as a service, this file does not automatically update.
 
 Follow the instructions found within the Wiki guides to configure the plugin and your telephony system:
 https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Installation_and_Initial_Setup
 
-  
+
 Previous Releases
 -----------------
+0.9.5343.31312 (2014-08-18)
+- Appearance of color model phone screens has been improved (tested for 7975 and 9971 model layouts)
+- Climate softkeys now disabled while thermostat is in "Hold" mode since thermostat cannot be set
+- Resolved issue in climate screen where temperature would be set to 0 if a valid temperature is not provided
+- Exit softkey from within the Index screen now closes the application
+- Exit softkey now checks to ensure it is not re-loading the current page (found issue with pushed alerts where the Exit softkey would not function)
+- Resolved issue where pressing "Exit" from a Push Custom Alert would close the application instead of returning to previous screen
+- Removed MessageText aka "Default Message" parameter from config pages. Screen title is now the Prompt text and Title is now a global parameter
+
 0.9.5335.26311 (2014-08-10)
 - New ipphonexml.aspx (0.9.8.0) now passes expiration through to plugin in all cases to evaluate refresh vs expiration; plugin now properly expires all screens
 - Climate screen "Set Temp" function now only allows setting temperature for active mode(s), and provides a backspace softkey
