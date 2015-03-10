@@ -42,8 +42,15 @@ namespace HSPI_IPPHONEXML
             string[] arrParameters = strParameters.Split('|');
             string strDisplayParam = arrParameters[0];
             int x, y, d;
-            int xOffset = 0, yOffset = 0, yScaleback = 0;
-            bool color = false;
+            // Values to assist with positioning of text
+            int xOffset = 0, yOffset = 0;
+            // Values to determine where main display starts
+            int intDispOrigX = 60, intDispOrigY = 36;
+            // Font sizes
+            int intTextSml = 14, intTextMed = 22, intTextLrg = 48, intTextXlg = 60;
+            // Scaling (used to adjust positioning and image sizes, eg for 7925)
+            double Scaling = 1;
+            bool bolColor = false;
             Brush TextBrush;
 
             // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
@@ -65,7 +72,7 @@ namespace HSPI_IPPHONEXML
                         x = 294;
                         y = 140;
                         d = 4;
-                        color = false;
+                        bolColor = false;
                         TextBrush = Brushes.Black;
                         break;
                     }
@@ -76,9 +83,9 @@ namespace HSPI_IPPHONEXML
                         x = 298;
                         y = 156;
                         d = 16;
-                        color = true;
+                        xOffset = 13;
+                        bolColor = true;
                         TextBrush = Brushes.White;
-                        yScaleback = 16;
                         break;
                     }
 
@@ -89,7 +96,8 @@ namespace HSPI_IPPHONEXML
                         x = 298;
                         y = 168;
                         d = 16;
-                        color = true;
+                        xOffset = 13;
+                        bolColor = true;
                         TextBrush = Brushes.White;
                         break;
                     }
@@ -100,8 +108,15 @@ namespace HSPI_IPPHONEXML
                         x = 172;
                         y = 136;
                         d = 16;
-                        color = true;
+                        intDispOrigX = 0;
+                        //intDispOrigY = 0;
+                        bolColor = true;
                         TextBrush = Brushes.White;
+                        intTextSml = 10;
+                        intTextMed = 16;
+                        intTextLrg = 32;
+                        intTextXlg = 44;
+                        Scaling = 0.75;
                         break;
                     }
                 case "Cisco 9971":
@@ -113,7 +128,8 @@ namespace HSPI_IPPHONEXML
                         x = 298;
                         y = 168;
                         d = 24;
-                        color = true;
+                        xOffset = 13;
+                        bolColor = true;
                         TextBrush = Brushes.White;
                         break;
                     }
@@ -125,35 +141,62 @@ namespace HSPI_IPPHONEXML
             Graphics g = Graphics.FromImage(b);
 
             // Special image processing for color displays
-            if (color)
+            if (bolColor)
             {
                 // Setup Background (image or texture in future, for now just color)
                 GraphicsPath path = RoundedRectangle.Create(0, 0, x, y);
                 g.FillPath(Brushes.Gray, path);
                 g.FillRectangle(Brushes.Black, 0, 0, x + 4, y + 4);
-                
+
                 // Draw App frame
-                path = RoundedRectangle.Create(60, 36, x - 60, y - 36);
+                path = RoundedRectangle.Create(intDispOrigX, intDispOrigY, x - intDispOrigX, y - intDispOrigY);
                 g.FillPath(Brushes.White, path);
 
-                path = RoundedRectangle.Create(62, 38, x - 64, y - 40);
+                path = RoundedRectangle.Create(intDispOrigX + 2, intDispOrigY + 2, x - (intDispOrigX + 4), y - (intDispOrigY + 4));
                 g.FillPath(Brushes.Black, path);
 
-                path = RoundedRectangle.Create(63, 39, x - 66, y - 42);
+                path = RoundedRectangle.Create(intDispOrigX + 3, intDispOrigY + 3, x - (intDispOrigX + 6), y - (intDispOrigY + 6));
                 g.FillPath(Brushes.Silver, path);
 
                 // Draw inner display area
                 LinearGradientBrush linGrBrush = new LinearGradientBrush(
-                   new Point(10, 47),
-                   new Point(10, 159),
+                   new Point(10, intDispOrigY + 11),
+                   new Point(10, y - 9),
                    Color.DarkBlue,   // Opaque red
                    Color.RoyalBlue);  // Opaque blue
-                g.FillRectangle(linGrBrush, 70, 47, x - 81, y - 58);
+                g.FillRectangle(linGrBrush, intDispOrigX + 10, intDispOrigY + 11, x - (intDispOrigX + 21), y - (intDispOrigY + 22));
 
                 // Adjust y for text display
-                xOffset += 17;
                 yOffset += 17;
-                y = y - 15;
+                y = y - 20;
+                intDispOrigY += 8;
+            }
+            else
+            {
+                // Draw Frame
+                // Create a new pen
+                Pen blackMediumPen = new Pen(Brushes.Black);
+
+                // Set the thickness
+                blackMediumPen.Width = (2.0F);
+
+                // Set the LineJoin property.
+                blackMediumPen.LineJoin = System.Drawing.Drawing2D.LineJoin.Bevel;
+
+                // Begin DrawLine code, enable AntiAlias for all future calls
+                //g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+
+                // Draw screen lines
+                g.DrawLine(blackMediumPen, 55, 0, 55, y);
+                g.DrawLine(blackMediumPen, 55, 32, x, 32);
+
+                //Dispose of the pen.
+                blackMediumPen.Dispose();
+                
+                // Adjust y for text display
+                //xOffset += 17;
+                //yOffset += 17;
+                y = y - 8;
             }
 
             // Screen items dependent on type
@@ -163,7 +206,6 @@ namespace HSPI_IPPHONEXML
                         // Screen Specific INI parameters
                         string strTimeFormat = m_objApp.ifHSApp.GetINISetting(strINIsection, "TimeFormat", "0", CFG_FILENAME);
 
-                        DrawNewFrame(b, x, y, d);
                         // Initialize Variables
                         string month, day, datestr, timestr;
 
@@ -194,20 +236,23 @@ namespace HSPI_IPPHONEXML
                                 break;
                         }
 
+                        // Debug Time Output
+                        //timestr = "23:45";
+
                         // Set String Formatting
-                        StringFormat drawFormat = new StringFormat();
+                        StringFormat drawFormat = new StringFormat(StringFormatFlags.NoClip);
                         drawFormat.Alignment = StringAlignment.Center;
                         drawFormat.LineAlignment = StringAlignment.Center;
 
                         // Draw Clock and Date (draw shadow first so it's behind)
-                        RectangleF timeRect = new RectangleF(44, y-107, 264, 90);
-                        RectangleF dateRect = new RectangleF(44, y-26, 264, 26);
+                        RectangleF timeRect = new RectangleF(intDispOrigX - 8, intDispOrigY + 10, x - intDispOrigX + 16, Convert.ToSingle((y - intDispOrigY) * 0.67));
+                        RectangleF dateRect = new RectangleF(intDispOrigX, intDispOrigY + 10 + Convert.ToSingle((y - intDispOrigY) * 0.67), x - intDispOrigX, Convert.ToSingle((y - intDispOrigY) * 0.33));
                         RectangleF timeRectShadow = new RectangleF(timeRect.X + 3, timeRect.Y + 3, timeRect.Width, timeRect.Height);
                         RectangleF dateRectShadow = new RectangleF(dateRect.X + 1, dateRect.Y + 1, dateRect.Width, dateRect.Height);
-                        g.DrawString(timestr, new Font("Arial", 64), Brushes.Gray, timeRectShadow, drawFormat);
-                        g.DrawString(datestr, new Font("Arial", 14), Brushes.Gray, dateRectShadow, drawFormat);
-                        g.DrawString(timestr, new Font("Arial", 64), TextBrush, timeRect, drawFormat);
-                        g.DrawString(datestr, new Font("Arial", 14), TextBrush, dateRect, drawFormat);
+                        g.DrawString(timestr, new Font("Arial", intTextXlg), Brushes.Gray, timeRectShadow, drawFormat);
+                        g.DrawString(datestr, new Font("Arial", intTextSml), Brushes.Gray, dateRectShadow, drawFormat);
+                        g.DrawString(timestr, new Font("Arial", intTextXlg), TextBrush, timeRect, drawFormat);
+                        g.DrawString(datestr, new Font("Arial", intTextSml), TextBrush, dateRect, drawFormat);
 
                         //DEBUG: Test BUtton3D
                         //DrawButton3D(b, "Test");
@@ -221,8 +266,7 @@ namespace HSPI_IPPHONEXML
                         string strThermType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermType", "0", CFG_FILENAME);
                         string strThermDevice = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermDevice", "", CFG_FILENAME);
 
-                        DrawNewFrame(b, x, y, d);
-                        DrawSidebar(b, strSideBar);
+                        //DrawSidebar(b, strSideBar, bolColor);
 
                         // Initialize variables for thermostat data
                         string CurOper = "0", CurTemp = "0", CurMode = "0", HeatSet = "0", CoolSet = "0", ModeSet = "0", FanSet = "0", HoldSet = "0";
@@ -278,22 +322,25 @@ namespace HSPI_IPPHONEXML
                         }
 
                         // Set String Formatting
-                        StringFormat fmtCenter = new StringFormat();
+                        StringFormat fmtCenter = new StringFormat(StringFormatFlags.NoClip);
                         fmtCenter.Alignment = StringAlignment.Center;
                         fmtCenter.LineAlignment = StringAlignment.Center;
-                        StringFormat fmtLeft = new StringFormat();
+                        StringFormat fmtLeft = new StringFormat(StringFormatFlags.NoClip);
                         fmtLeft.Alignment = StringAlignment.Near;
                         fmtLeft.LineAlignment = StringAlignment.Near;
-                        StringFormat fmtRight = new StringFormat();
+                        StringFormat fmtBottom = new StringFormat(StringFormatFlags.NoClip);
+                        fmtBottom.Alignment = StringAlignment.Near;
+                        fmtBottom.LineAlignment = StringAlignment.Far;
+                        StringFormat fmtRight = new StringFormat(StringFormatFlags.NoClip);
                         fmtRight.Alignment = StringAlignment.Far;
-                        fmtRight.LineAlignment = StringAlignment.Center;
+                        fmtRight.LineAlignment = StringAlignment.Near;
 
                         
 
                         // Display current temp
-                        RectangleF CurTempRect = new RectangleF(60, 35 + yOffset, 130, 60);
-                        g.DrawString(CurTemp, new Font("Arial", 48), TextBrush, CurTempRect, fmtRight);
-                        RectangleF TempLabelRect = new RectangleF(180, 35 + yOffset, 50, 40);
+                        RectangleF CurTempRect = new RectangleF(intDispOrigX - 10, intDispOrigY, (x - intDispOrigX) / 2, (y - intDispOrigY) / 2);
+                        g.DrawString(CurTemp, new Font("Arial", intTextLrg), TextBrush, CurTempRect, fmtRight);
+                        RectangleF TempLabelRect = new RectangleF(intDispOrigX + (x - intDispOrigX) / 2 - 16, intDispOrigY + 8, 50, 40);
                         g.DrawString("Room" + (char)10 + "°F", new Font("Arial", 8), TextBrush, TempLabelRect, fmtLeft);
 
                         // Display run state
@@ -305,29 +352,71 @@ namespace HSPI_IPPHONEXML
                                 break;
 
                             case "1":
-                                strCurState = "System is Heating";
+                                strCurState = "System Heating";
                                 break;
 
                             case "2":
-                                strCurState = "System is Cooling";
+                                strCurState = "System Cooling";
                                 break;
 
                             case "4":
                                 strCurState = "Emergency Heat";
                                 break;
                         }
-                        Rectangle RunStateRect = new Rectangle(75, 108 + yOffset - yScaleback, 190, 28);
+                        Rectangle RunStateRect = new Rectangle(intDispOrigX + 15, intDispOrigY + (y - intDispOrigY) / 2 + 4, (x - intDispOrigX) / 2 + 50, (y - intDispOrigY) / 2);
                         Rectangle RunStateShadow = new Rectangle(RunStateRect.X + 1, RunStateRect.Y + 1, RunStateRect.Width, RunStateRect.Height);
-                        g.DrawString(strCurState, new Font("Arial", 14), Brushes.Gray, RunStateShadow, fmtLeft);
-                        g.DrawString(strCurState, new Font("Arial", 14), TextBrush, RunStateRect, fmtLeft);
+                        g.DrawString(strCurState, new Font("Arial", intTextSml), Brushes.Gray, RunStateShadow, fmtBottom);
+                        g.DrawString(strCurState, new Font("Arial", intTextSml), TextBrush, RunStateRect, fmtBottom);
+
+                        // Display temp set points for mode currently set
+                        if (ModeSet == "1" || ModeSet == "3")  // Heat
+                        {
+                            Rectangle HeatLabelRect = new Rectangle(x - xOffset - 50 - Convert.ToInt16(14 * Scaling), 35 + yOffset, 24, 24);
+                            Bitmap HeatLabel = new Bitmap(Properties.Resources.heat);
+                            if (Scaling != 1)
+                                HeatLabel = ResizeImage(HeatLabel, Convert.ToInt16(HeatLabel.Width * Scaling), Convert.ToInt16(HeatLabel.Height * Scaling));
+                            g.DrawImageUnscaled(HeatLabel, HeatLabelRect);
+
+                            //g.DrawString("HEAT", new Font("Arial", 10), TextBrush, HeatLabelRect, fmtCenter);
+                            RectangleF HeatSetRect = new RectangleF(x - xOffset - 44, 32 + yOffset, 44, 28);
+                            g.DrawString(HeatSet, new Font("Arial", intTextMed), TextBrush, HeatSetRect, fmtLeft);
+
+                            // Increment yOffset for next item
+                            yOffset += Convert.ToInt16(25 * Scaling);
+                        }
+                        if (ModeSet == "2" || ModeSet == "3")  // Cool
+                        {
+                            Rectangle CoolLabelRect = new Rectangle(x - xOffset - 50 - Convert.ToInt16(14 * Scaling), 35 + yOffset, 24, 24);
+                            Bitmap CoolLabel = new Bitmap(Properties.Resources.cool);
+                            if (Scaling != 1)
+                                CoolLabel = ResizeImage(CoolLabel, Convert.ToInt16(CoolLabel.Width * Scaling), Convert.ToInt16(CoolLabel.Height * Scaling));
+                            g.DrawImageUnscaled(CoolLabel, CoolLabelRect);
+
+                            RectangleF CoolSetRect = new RectangleF(x - xOffset - 44, 32 + yOffset, 44, 28);
+                            g.DrawString(CoolSet, new Font("Arial", intTextMed), TextBrush, CoolSetRect, fmtLeft);
+
+                            // Increment yOffset for next item
+                            yOffset += Convert.ToInt16(25 * Scaling);
+                        }
+                        if (FanSet == "1")
+                        {
+                            Rectangle FanLabelRect = new Rectangle(x - xOffset - 50 - Convert.ToInt16(24 * Scaling), 35 + yOffset, 64, 24);
+                            Bitmap FanOn = new Bitmap(Properties.Resources.fan_on);
+                            if (Scaling != 1)
+                                FanOn = ResizeImage(FanOn, Convert.ToInt16(FanOn.Width * Scaling), Convert.ToInt16(FanOn.Height * Scaling));
+                            g.DrawImageUnscaled(FanOn, FanLabelRect);
+                        }
 
                         // Display HOLD set
                         if (HoldSet == "1")
                         {
-                            Rectangle HoldSetRect = new Rectangle(260, 110 + yOffset, 25, 28);
-                            if (color)
+                            //Rectangle HoldSetRect = new Rectangle(x - xOffset - 24, 110 + (bolColor ? 17 : 0) - yScaleback, 25, 28);
+                            Rectangle HoldSetRect = new Rectangle(x - xOffset - Convert.ToInt16(24 * (2 - Scaling)), y - Convert.ToInt16(41 * Scaling) + (bolColor ? 17 : 0), 25, 28);
+                            if (bolColor)
                             {
                                 Bitmap HoldLabel = new Bitmap(Properties.Resources._lock);
+                                if (Scaling != 1)
+                                    HoldLabel = ResizeImage(HoldLabel, Convert.ToInt16(HoldLabel.Width * Scaling), Convert.ToInt16(HoldLabel.Height * Scaling));
                                 g.DrawImageUnscaled(HoldLabel, HoldSetRect);
                             }
                             else
@@ -338,47 +427,12 @@ namespace HSPI_IPPHONEXML
                             }
                         }
 
-                        // Display temp set points for mode currently set
-                        if (ModeSet == "1" || ModeSet == "3")  // Heat
-                        {
-                            Rectangle HeatLabelRect = new Rectangle(220, 35 + yOffset, 24, 24);
-                            Bitmap HeatLabel = new Bitmap(Properties.Resources.heat);
-                            g.DrawImageUnscaled(HeatLabel, HeatLabelRect);
-
-                            //g.DrawString("HEAT", new Font("Arial", 10), TextBrush, HeatLabelRect, fmtCenter);
-                            RectangleF HeatSetRect = new RectangleF(242, 32 + yOffset, 44, 28);
-                            g.DrawString(HeatSet, new Font("Arial", 22), TextBrush, HeatSetRect, fmtLeft);
-
-                            // Increment yOffset for next item
-                            yOffset += 25;
-                        }
-                        if (ModeSet == "2" || ModeSet == "3")  // Cool
-                        {
-                            Rectangle CoolLabelRect = new Rectangle(220, 35 + yOffset, 24, 24);
-                            Bitmap CoolLabel = new Bitmap(Properties.Resources.cool);
-                            g.DrawImageUnscaled(CoolLabel, CoolLabelRect);
-
-                            RectangleF CoolSetRect = new RectangleF(242, 32 + yOffset, 44, 28);
-                            g.DrawString(CoolSet, new Font("Arial", 22), TextBrush, CoolSetRect, fmtLeft);
-
-                            // Increment yOffset for next item
-                            yOffset += 25;
-                        }
-                        if (FanSet == "1")
-                        {
-                            Rectangle FanLabelRect = new Rectangle(220, 35 + yOffset, 64, 24);
-                            Bitmap FanOn = new Bitmap(Properties.Resources.fan_on);
-                            g.DrawImageUnscaled(FanOn, FanLabelRect);
-                        }
-
                         // Climate Break
                         break;
                     }
 
                 case "CustomAlert":
                     {
-                        DrawNewFrame(b, x, y, d);
-
                         // Process values
                         Bitmap AlertIcon = new Bitmap(65, 65);
                         if (arrParameters.Length < 3)
@@ -402,18 +456,22 @@ namespace HSPI_IPPHONEXML
                             }
                         }
 
+                        // Scale Image
+                        if (Scaling != 1)
+                            AlertIcon = ResizeImage(AlertIcon, Convert.ToInt16(AlertIcon.Width * Scaling), Convert.ToInt16(AlertIcon.Height * Scaling));
+
+                        // Draw Alert Icon
+                        Rectangle AlertIconRect = new Rectangle(intDispOrigX + xOffset, 40 + yOffset, 65, 65);
+                        g.DrawImageUnscaled(AlertIcon, AlertIconRect);
+
                         // Set String Formatting
                         StringFormat drawFormat = new StringFormat();
                         drawFormat.Alignment = StringAlignment.Center;
                         drawFormat.LineAlignment = StringAlignment.Near;
                         //drawFormat.FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip;
 
-                        // Draw Alert Icon
-                        Rectangle AlertIconRect = new Rectangle(60 + xOffset, 40 + yOffset, 65, 65);
-                        g.DrawImageUnscaled(AlertIcon, AlertIconRect);
-
                         // Setup Alert Text Rectangle
-                        Rectangle AlertTextRect = new Rectangle(124 + xOffset, 40 + yOffset, 150, 90);
+                        Rectangle AlertTextRect = new Rectangle(intDispOrigX + Convert.ToInt16(64 * Scaling) + xOffset, 40 + yOffset, x - intDispOrigX - Convert.ToInt16(88 * Scaling), 90);
                         int intFontSize = 24;
 
                         // Loop until value text fits in the rectangle
@@ -455,72 +513,6 @@ namespace HSPI_IPPHONEXML
 
 
         #region "  Private Methods  "
-        private Bitmap DrawNewFrame(Bitmap b, int x, int y, int d)
-        {
-            // Initialize Graphics
-            Graphics g = Graphics.FromImage(b);
-
-            //string text = String.Format("Slate Blue has these ARGB values: Alpha:{0}, " + "red:{1}, green: {2}, blue {3}", new object[] { a, r, g, b });
-            
-            //g.DrawString(text, new Font(this.Font, FontStyle.Italic), new SolidBrush(slateBlue), new RectangleF(new PointF(0.0F, 0.0F), this.Size));
-
-            if (y > 150 && d > 5)
-            {
-
-                // Draw left side pane
-                GraphicsPath path = RoundedRectangle.Create(4, 4, 54, y - 4);
-                g.FillPath(Brushes.Gray, path);
-
-                path = RoundedRectangle.Create(2, 2, 54, y - 4);
-                g.FillPath(Brushes.White, path);
-                
-            }
-
-            else
-            {
-
-                // Create a new pen
-                Pen blackMediumPen = new Pen(Brushes.Black);
-
-                // Set the thickness
-                blackMediumPen.Width = (2.0F);
-
-                // Set the LineJoin property.
-                blackMediumPen.LineJoin = System.Drawing.Drawing2D.LineJoin.Bevel;
-
-                // Begin DrawLine code, enable AntiAlias for all future calls
-                //g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-
-                // Draw screen lines
-                g.DrawLine(blackMediumPen, 55, 0, 55, y);
-                g.DrawLine(blackMediumPen, 55, 32, x, 32);
-
-                //Dispose of the pen.
-                blackMediumPen.Dispose();
-
-            }
-
-            // Draw a rectangle.
-            //g.DrawRectangle(blackMediumPen, new Rectangle(40, 40, 150, 200));
-
-            // Draw Status Icons
-            // Sound Enabled
-
-            // Security Warning
-
-            // HVAC Warning
-
-            
-
-            
-            
-            // DEBUG: Save Bitmap data to file
-            //b.Save("test.png", ImageFormat.Png);
-
-            // Return Bitmap
-            return b;
-        }
-
         private Bitmap DrawClock(Bitmap b, String strTimeFormat)
         {
 
@@ -540,23 +532,25 @@ namespace HSPI_IPPHONEXML
 
         }
 
-        private Bitmap DrawSidebar(Bitmap b, string strSideBar)
+        private Bitmap DrawSidebar(Bitmap b, string strSideBar, bool color)
         {
             // Initialize Graphics
             Graphics g = Graphics.FromImage(b);
 
             try
             {
-                /*
+                /*  sidebar=button1_button2_button3
+                 *  button1 = { name[0] | plugin[1] | target[2] | param[3] }
+                 *  
+                 * plugin: navigation, device, climate, weather
+                 * param1:
+                 *  navigation - link, back
+                 *  device - device
+                 *  
+                 */
+
                 // Look up screen parameters from INI
-                string strINIsection = "sidebar-" + strSideBar;
-                string strDev1 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Item1", "|", CFG_FILENAME);
-                string[] arrDev1 = strDev1.Split('|');
-                string strDev2 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Item2", "|", CFG_FILENAME);
-                string[] arrDev2 = strDev2.Split('|');
-                string strDev3 = m_objApp.ifHSApp.GetINISetting(strINIsection, "Item3", "|", CFG_FILENAME);
-                string[] arrDev3 = strDev3.Split('|');
-                Array[] arrDevs = { arrDev1, arrDev2, arrDev3 };
+                string[] arrSideBar = m_objApp.ifHSApp.GetINISetting("sidebars", strSideBar, "|", CFG_FILENAME).Split('\t');
 
                 int xv = 0, yv = 0, wv = 55, hv = 34;
                 int xl = 0, yl = 34, wl = 55, hl = 14;
@@ -570,34 +564,41 @@ namespace HSPI_IPPHONEXML
                 fmtLabel.Alignment = StringAlignment.Center;
                 fmtLabel.LineAlignment = StringAlignment.Near;
 
-                foreach (string[] arrDev in arrDevs)
+                foreach (string strButton in arrSideBar)
                 {
+                    // Split Button Params
+                    string[] arrButton = strButton.Split('|');
+
                     // Setup value parameters
                     int intFontSzV = 24;
                     string strValue;
                     RectangleF rectValue = new RectangleF(xv, yv, wv, hv);
 
                     // Get string from HS based on value type specified
-                    switch (arrDev[2])
+                    switch (arrButton[1])
                     {
                         case "Value":
-                            strValue = m_objApp.ifHSApp.DeviceValue(arrDev[0]).ToString();
+                            strValue = m_objApp.ifHSApp.DeviceValue(arrButton[2]).ToString();
+
+                            // Add suffix string to end of value string
+                            strValue = strValue + arrButton[3];
                             break;
 
                         case "String":
-                            strValue = m_objApp.ifHSApp.DeviceString(arrDev[0]);
+                            strValue = m_objApp.ifHSApp.DeviceString(arrButton[2]);
+
+                            // Add suffix string to end of value string
+                            strValue = strValue + arrButton[3];
                             break;
 
-                        case "Weather":
-                             if (arrDev[3] ==
+                        //case "Weather":
+                        //     if (arrButton[3] ==
 
                         default:
                             strValue = "ERROR";
                             break;
                     }
 
-                    // Add suffix string to end of value string
-                    strValue = strValue + arrDev[3];
 
                     // Loop until value text fits in the rectangle
                     while (true)
@@ -616,6 +617,19 @@ namespace HSPI_IPPHONEXML
                         --intFontSzV;
                     }
 
+                    // Draw button for color display
+                    if (color)
+                    {
+
+                        // Draw left side pane
+                        GraphicsPath path = RoundedRectangle.Create(xv+4, yv+4, wv, hv+hl);
+                        g.FillPath(Brushes.Gray, path);
+
+                        path = RoundedRectangle.Create(xv+2, yv+2, wv, hv+hl);
+                        g.FillPath(Brushes.White, path);
+                
+                    }
+
                     // Draw value string
                     Font fntValue = new Font("Arial", intFontSzV);
                     g.DrawString(strValue, fntValue, Brushes.Black, rectValue, fmtValue);
@@ -623,7 +637,7 @@ namespace HSPI_IPPHONEXML
                     // Setup label parameters
                     int intFontSzL = 11;
                     RectangleF rectLabel = new RectangleF(xl, yl, wl, hl);
-                    string strLabel = arrDev[1];
+                    string strLabel = arrButton[0];
 
                     // Loop until label text fits in the rectangle
                     while (true)
@@ -651,7 +665,6 @@ namespace HSPI_IPPHONEXML
                     yl = yl + 48;
 
                 }
-                */
 
                 // Return Bitmap
                 return b;
@@ -701,6 +714,28 @@ namespace HSPI_IPPHONEXML
             // Return Bitmap
             return b;
 
+        }
+
+        private static System.Drawing.Bitmap ResizeImage(System.Drawing.Image image, int width, int height)
+        {
+            //a holder for the result
+            Bitmap result = new Bitmap(width, height);
+            //set the resolutions the same to avoid cropping due to resolution differences
+            result.SetResolution(image.HorizontalResolution, image.VerticalResolution);
+
+            //use a graphics object to draw the resized image into the bitmap
+            using (Graphics graphics = Graphics.FromImage(result))
+            {
+                //set the resize quality modes to high quality
+                graphics.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
+                graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                //draw the image into the target bitmap
+                graphics.DrawImage(image, 0, 0, result.Width, result.Height);
+            }
+
+            //return the resulting bitmap
+            return result;
         }
 
         private Bitmap DrawButton3D(Bitmap b, string text)

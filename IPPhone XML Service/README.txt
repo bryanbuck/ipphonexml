@@ -1,14 +1,14 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5348.38262 (2014-08-23) ~~~
+ ~~~ Current Beta is 0.9.5546.38753 (2015-03-09) ~~~
 
 
 Requirements
 ------------
 - Cisco IP Phone firmware 8.3(2) or higher
-    * The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, 7962, 7975 and 9971
-    * The plugin should also work with models 7945, 7965, 7970, 7971, 8961 and 9951 series phones may work as well.
+    * The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, 7962, 7975, 7921 and 9971
+    * The plugin should also work with models 7945, 7965, 7970, 7971, 7925, 8961, and 9951, however these have not been tested
 
 - One of the following backend systems is required:
     * Cisco Communications Manager Express (CME) 7.1 or later
@@ -17,11 +17,14 @@ Requirements
 	
 New in this release
 -------------------
-- Pushed alerts now utilize the IPPhoneImageFile object to provide a better looking alert message, including alert graphics
-- Added Title Text and Alert Type options to the Push Custom Alert event action type
-- Climate control screen type now displays current run state of the equipment
-- Sidebar / buttons area on left side of screen has been disabled until this feature is complete
-- Minor various visual tweaks and improvements
+- NEW: Added support for Cisco Wireless IP Phone models 7921 and 7925
+- Device screen type now supports Values and Button device controls in addition to Status
+- Resolved issue where when a Cisco CME type phone system was unavailable the XML application ceased to function
+- When creating a new screen in HomeSeer the plugin now verifies that an existing screen does not exist with the same name first
+- Fixed bug where when creating the first Screen the default close and expire destinations allowed and defaulted to a blank option
+- Changing logging level now takes effect immediately instead of the next time HomeSeer was restarted
+- On a new installation, the default logging level shown in setup (WARNING) is now honored within HomeSeer prior to configuration
+- Optimized WriteXML code and added encoding parameter to resolve issue with special characters not displaying properly
 
 
 Known Issues / Limitations
@@ -44,6 +47,13 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
 
 Previous Releases
 -----------------
+0.9.5348.38262 (2014-08-23)
+- Pushed alerts now utilize the IPPhoneImageFile object to provide a better looking alert message, including alert graphics
+- Added Title Text and Alert Type options to the Push Custom Alert event action type
+- Climate control screen type now displays current run state of the equipment
+- Sidebar / buttons area on left side of screen has been disabled until this feature is complete
+- Minor various visual tweaks and improvements
+
 0.9.5343.31312 (2014-08-18)
 - Appearance of color model phone screens has been improved (tested for 7975 and 9971 model layouts)
 - Climate softkeys now disabled while thermostat is in "Hold" mode since thermostat cannot be set

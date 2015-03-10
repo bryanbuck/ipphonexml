@@ -39,9 +39,13 @@ namespace HSPI_IPPHONEXML
             string CloseDest = m_objApp.ifHSApp.GetINISetting(strINIsection, "CloseDest", "^close", CFG_FILENAME);
             string Softkeys = m_objApp.ifHSApp.GetINISetting(strINIsection, "Softkeys", "", CFG_FILENAME);
             string ipaddr = m_objApp.ifHSApp.GetIPAddress();
-            XmlDocument xmlDoc = new XmlDocument();
             int skeyIndex = 1;
             bool bolExit;
+
+            // Create XML Document
+            XmlDocument xmlDoc = new XmlDocument();
+            XmlDeclaration declaration = xmlDoc.CreateXmlDeclaration("1.0", "UTF-8", null);
+            xmlDoc.AppendChild(declaration);
 
             // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
             if (strScreen == "Index")
@@ -123,25 +127,18 @@ namespace HSPI_IPPHONEXML
                             }
 
                             // Add Select Softkey
-                            XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
-                            XmlElement Name1 = xmlDoc.CreateElement("Name");
-                            Name1.InnerText = "Select";
-                            SoftkeyTemp.AppendChild(Name1);
-                            XmlElement URL1 = xmlDoc.CreateElement("URL");
-                            URL1.InnerText = "SoftKey:Select";
-                            SoftkeyTemp.AppendChild(URL1);
-                            XmlElement Position1 = xmlDoc.CreateElement("Position");
-                            Position1.InnerText = "1";
-                            SoftkeyTemp.AppendChild(Position1);
-                            xmlObject.AppendChild(SoftkeyTemp);
+                            XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
+                            xmlObject.AppendChild(SelectSoftkey);
                             skeyIndex++;
 
                             // Add Exit Softkey
                             XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
                             XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
                             xmlObject.AppendChild(ExitKey);
-
-                            return xmlObject.OuterXml;
+                            
+                            // Add this context's XML Object to XML Document and Exit
+                            xmlDoc.AppendChild(xmlObject);
+                            break;
                         }
                         catch
                         {
@@ -328,32 +325,14 @@ namespace HSPI_IPPHONEXML
                                     xmlObject.AppendChild(x_MenuItem_cool);
                                 }
 
-                                // Add Select Softkey
-                                XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
-                                XmlElement Name1 = xmlDoc.CreateElement("Name");
-                                Name1.InnerText = "Submit";
-                                SoftkeyTemp.AppendChild(Name1);
-                                XmlElement URL1 = xmlDoc.CreateElement("URL");
-                                URL1.InnerText = "SoftKey:Submit";
-                                SoftkeyTemp.AppendChild(URL1);
-                                XmlElement Position1 = xmlDoc.CreateElement("Position");
-                                Position1.InnerText = "1";
-                                SoftkeyTemp.AppendChild(Position1);
-                                xmlObject.AppendChild(SoftkeyTemp);
+                                // Add Submit Softkey
+                                XmlNode SubmitSoftkey = xmlDoc.ImportNode(NativeSoftKey("Submit", "1"), true).FirstChild;
+                                xmlObject.AppendChild(SubmitSoftkey);
                                 skeyIndex++;
 
-                                // Add backspace Softkey
-                                XmlElement SoftkeyBkspc = xmlDoc.CreateElement("SoftKeyItem");
-                                XmlElement Name2 = xmlDoc.CreateElement("Name");
-                                Name2.InnerText = "<<";
-                                SoftkeyBkspc.AppendChild(Name2);
-                                XmlElement URL2 = xmlDoc.CreateElement("URL");
-                                URL2.InnerText = "SoftKey:<<";
-                                SoftkeyBkspc.AppendChild(URL2);
-                                XmlElement Position2 = xmlDoc.CreateElement("Position");
-                                Position2.InnerText = "2";
-                                SoftkeyBkspc.AppendChild(Position2);
-                                xmlObject.AppendChild(SoftkeyBkspc);
+                                // Add Backspace Softkey
+                                XmlNode BackspaceSoftkey = xmlDoc.ImportNode(NativeSoftKey("<<", "2"), true).FirstChild;
+                                xmlObject.AppendChild(BackspaceSoftkey);
                                 skeyIndex++;
 
                                 // Set Close destination to screen
@@ -417,17 +396,8 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(x_MenuItem_auto);
 
                                 // Add Select Softkey
-                                XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
-                                XmlElement Name1 = xmlDoc.CreateElement("Name");
-                                Name1.InnerText = "Select";
-                                SoftkeyTemp.AppendChild(Name1);
-                                XmlElement URL1 = xmlDoc.CreateElement("URL");
-                                URL1.InnerText = "SoftKey:Select";
-                                SoftkeyTemp.AppendChild(URL1);
-                                XmlElement Position1 = xmlDoc.CreateElement("Position");
-                                Position1.InnerText = "1";
-                                SoftkeyTemp.AppendChild(Position1);
-                                xmlObject.AppendChild(SoftkeyTemp);
+                                XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
+                                xmlObject.AppendChild(SelectSoftkey);
                                 skeyIndex++;
 
                                 // Set Close destination to screen
@@ -591,6 +561,9 @@ namespace HSPI_IPPHONEXML
                         // If we have a device specified in parameters, display device screen
                         if (arrParameters.Length > 2)
                         {
+                            // Set Close destination to deepest layer of device selection
+                            CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0] + "|" + arrParameters[1];
+                            
                             // Get CAPI Controls VB Collection (this requires a Microsoft.VisualBasic.dll reference!)
                             int devref = Convert.ToInt32(arrParameters[2]);
                             Microsoft.VisualBasic.Collection col = m_objApp.ifHSApp.CAPIGetControl(devref);
@@ -606,6 +579,7 @@ namespace HSPI_IPPHONEXML
                             xmlObject.AppendChild(Prompt);
 
                             // Print each CAPI control as menu item
+                            int n = 0;
                             foreach (CAPIControl cc in col)
                             {
                                 string t = cc.ControlType.ToString();
@@ -620,7 +594,7 @@ namespace HSPI_IPPHONEXML
                                 else
                                     d = cc.ControlData.ToString();
 
-                                if (t == "Status") // Only display item if control type is "Status"
+                                if (t == "Status" || t == "Values" || t == "Button") // Only display item if control type is "Status"
                                 {
                                     XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
 
@@ -629,29 +603,40 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + t + "&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + l + "|" + t + "&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
                                 }
+                                n++;
                             }
 
-                            // Add Select Softkey
-                            XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
-                            XmlElement Name1 = xmlDoc.CreateElement("Name");
-                            Name1.InnerText = "Select";
-                            SoftkeyTemp.AppendChild(Name1);
-                            XmlElement URL1 = xmlDoc.CreateElement("URL");
-                            URL1.InnerText = "SoftKey:Select";
-                            SoftkeyTemp.AppendChild(URL1);
-                            XmlElement Position1 = xmlDoc.CreateElement("Position");
-                            Position1.InnerText = "1";
-                            SoftkeyTemp.AppendChild(Position1);
-                            xmlObject.AppendChild(SoftkeyTemp);
-                            skeyIndex++;
+                            // If There were items to select, add the select softkey
+                            if (n > 0)
+                            {
+                                // Add Select Softkey
+                                XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
+                                xmlObject.AppendChild(SelectSoftkey);
+                                skeyIndex++;
+                            }
 
-                            // Set Close destination to deepest layer of device selection
-                            CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0] + "|" + arrParameters[1];
+                            // Otherwise, print a "no functions available message"
+                            else
+                            {
+                                XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
+
+                                XmlElement Name = xmlDoc.CreateElement("Name");
+                                Name.InnerText = "No functions available for this device";
+                                x_MenuItem.AppendChild(Name);
+
+                                XmlElement URL = xmlDoc.CreateElement("URL");
+                                URL.InnerText = CloseDest;
+                                x_MenuItem.AppendChild(URL);
+
+                                xmlObject.AppendChild(x_MenuItem);
+                            }
+                            
+                            // Write the Exit softkey in either case
                             XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
                             XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
                             xmlObject.AppendChild(ExitKey);
@@ -843,17 +828,8 @@ namespace HSPI_IPPHONEXML
                             }
 
                             // Add Select Softkey
-                            XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
-                            XmlElement Name1 = xmlDoc.CreateElement("Name");
-                            Name1.InnerText = "Select";
-                            SoftkeyTemp.AppendChild(Name1);
-                            XmlElement URL1 = xmlDoc.CreateElement("URL");
-                            URL1.InnerText = "SoftKey:Select";
-                            SoftkeyTemp.AppendChild(URL1);
-                            XmlElement Position1 = xmlDoc.CreateElement("Position");
-                            Position1.InnerText = "1";
-                            SoftkeyTemp.AppendChild(Position1);
-                            xmlObject.AppendChild(SoftkeyTemp);
+                            XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
+                            xmlObject.AppendChild(SelectSoftkey);
                             skeyIndex++;
                             
                             // Set Close destination based on how many parameters
@@ -875,7 +851,9 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(xmlDoc.ImportNode(CustomSoftkey, true));
                         }
 
-                        return xmlObject.OuterXml;
+                        // Add this context's XML Object to XML Document and Exit
+                        xmlDoc.AppendChild(xmlObject);
+                        break;
                     }
 
                 case "Events":
@@ -926,17 +904,8 @@ namespace HSPI_IPPHONEXML
                         }
 
                         // Add Select Softkey
-                        XmlElement SoftkeyTemp = xmlDoc.CreateElement("SoftKeyItem");
-                        XmlElement Name1 = xmlDoc.CreateElement("Name");
-                        Name1.InnerText = "Select";
-                        SoftkeyTemp.AppendChild(Name1);
-                        XmlElement URL1 = xmlDoc.CreateElement("URL");
-                        URL1.InnerText = "SoftKey:Select";
-                        SoftkeyTemp.AppendChild(URL1);
-                        XmlElement Position1 = xmlDoc.CreateElement("Position");
-                        Position1.InnerText = "1";
-                        SoftkeyTemp.AppendChild(Position1);
-                        xmlObject.AppendChild(SoftkeyTemp);
+                        XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
+                        xmlObject.AppendChild(SelectSoftkey);
                         skeyIndex++;
 
                         // Add Exit Softkey
@@ -951,7 +920,9 @@ namespace HSPI_IPPHONEXML
                         foreach (XmlNode CustomSoftkey in CustomSoftKeys(Softkeys, skeyIndex, bolExit, strScreen))
                             xmlObject.AppendChild(xmlDoc.ImportNode(CustomSoftkey, true));
 
-                        return xmlObject.OuterXml;
+                        // Add this context's XML Object to XML Document and Exit
+                        xmlDoc.AppendChild(xmlObject);
+                        break;
                     }
 
                         /*case "Climate":
@@ -1066,7 +1037,9 @@ namespace HSPI_IPPHONEXML
                         XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
                         xmlObject.AppendChild(ExitKey);
 
-                        return xmlObject.OuterXml;
+                        // Add this context's XML Object to XML Document and Exit
+                        xmlDoc.AppendChild(xmlObject);
+                        break;
 
                         /*try
                         {
@@ -1131,7 +1104,9 @@ namespace HSPI_IPPHONEXML
                         ExecuteRefresh.SetAttribute("URL", "Play:chime.raw");
                         xmlObject.AppendChild(ExecuteRefresh);
 
-                        return xmlObject.OuterXml;
+                        // Add this context's XML Object to XML Document and Exit
+                        xmlDoc.AppendChild(xmlObject);
+                        break;
                     }
 
                 default:
@@ -1143,44 +1118,11 @@ namespace HSPI_IPPHONEXML
                             "<Text>Unable to locate screen! Please check configuration</Text>\n" +
                             "</CiscoIPPhoneText>";
                     }
+
             }
 
-            // Add Custom SoftKeys
-            /*
-            int p = 1;
-            string[] arrSoftkeys = Softkeys.Split('|');
-            try
-            {
-                foreach (string softkey in arrSoftkeys)
-                {
-                    string[] arrlistitem = softkey.Split('_');
-
-                    // If URL starts with '?' prepend path to self
-                    if (arrlistitem[1].StartsWith("?"))
-                        arrlistitem[1] = "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx" + arrlistitem[1];
-
-                    // Construct softkey xml
-                    XmlElement x_SoftKeyItem = xmlDoc.CreateElement("SoftKeyItem");
-
-                    XmlElement Name = xmlDoc.CreateElement("Name");
-                    Name.InnerText = arrlistitem[0];
-                    x_SoftKeyItem.AppendChild(Name);
-
-                    XmlElement URL = xmlDoc.CreateElement("URL");
-                    URL.InnerText = arrlistitem[1];
-                    x_SoftKeyItem.AppendChild(URL);
-
-                    XmlElement Position = xmlDoc.CreateElement("Position");
-                    Position.InnerText = p.ToString();
-                    x_SoftKeyItem.AppendChild(Position);
-
-                    xmlObject.AppendChild(x_SoftKeyItem);
-                    p++;
-                }
-            }
-            catch { }
-            */
-
+            // Return XML to requester
+            return xmlDoc.OuterXml;
         }
 
         #endregion
@@ -1188,18 +1130,36 @@ namespace HSPI_IPPHONEXML
         
         #region "  Private Methods  "
 
+        private XmlElement NativeSoftKey(string Type, string Position)
+        {
+            XmlDocument sk_doc = new XmlDocument();
+            XmlElement sk_root = sk_doc.CreateElement("root");
+            XmlElement Softkey = sk_doc.CreateElement("SoftKeyItem");
+            XmlElement Name1 = sk_doc.CreateElement("Name");
+            Name1.InnerText = Type;
+            Softkey.AppendChild(Name1);
+            XmlElement URL1 = sk_doc.CreateElement("URL");
+            URL1.InnerText = "SoftKey:" + Type;
+            Softkey.AppendChild(URL1);
+            XmlElement Position1 = sk_doc.CreateElement("Position");
+            Position1.InnerText = Position;
+            Softkey.AppendChild(Position1);
+            sk_root.AppendChild(Softkey);
+            return sk_root;
+        }
+        
         private XmlElement ExitSoftKey(string CloseDest)
         {
-            XmlDocument SoftKey = new XmlDocument();
-            XmlElement sk_root = SoftKey.CreateElement("root");
-            XmlElement SoftkeyExit = SoftKey.CreateElement("SoftKeyItem");
-            XmlElement ExitName = SoftKey.CreateElement("Name");
+            XmlDocument sk_doc = new XmlDocument();
+            XmlElement sk_root = sk_doc.CreateElement("root");
+            XmlElement SoftkeyExit = sk_doc.CreateElement("SoftKeyItem");
+            XmlElement ExitName = sk_doc.CreateElement("Name");
             ExitName.InnerText = "Exit";
             SoftkeyExit.AppendChild(ExitName);
-            XmlElement ExitURL = SoftKey.CreateElement("URL");
+            XmlElement ExitURL = sk_doc.CreateElement("URL");
             ExitURL.InnerText = CloseDest;
             SoftkeyExit.AppendChild(ExitURL);
-            XmlElement Position3 = SoftKey.CreateElement("Position");
+            XmlElement Position3 = sk_doc.CreateElement("Position");
             Position3.InnerText = "3";
             SoftkeyExit.AppendChild(Position3);
             sk_root.AppendChild(SoftkeyExit);

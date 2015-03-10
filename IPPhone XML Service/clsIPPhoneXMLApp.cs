@@ -1024,7 +1024,7 @@ namespace HSPI_IPPHONEXML
 		private void InitTrace()
 		{
 			//	Load configuration for logging level, and initialize logging mechanism
-            string cfg_loglevel = ifHSApp.GetINISetting("global", CFG_KEY_LOGLEVEL, CFG_LOGLEVEL_VERBOSE, CFG_FILENAME);
+            string cfg_loglevel = ifHSApp.GetINISetting("global", CFG_KEY_LOGLEVEL, CFG_LOGLEVEL_WARNING, CFG_FILENAME);
             SetTraceLevel(cfg_loglevel);
 		}
 

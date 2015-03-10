@@ -818,7 +818,28 @@ namespace HSPI_IPPHONEXML
                 {
                     int intActionItemRef = Convert.ToInt32(arrAction[1]);
                     DeviceClass deviceItem = m_objApp.ifHSApp.GetDeviceByRef(intActionItemRef);
-                    m_objApp.ifHSApp.CAPIHandleStatus(intActionItemRef, arrAction[2], Convert.ToInt32(arrAction[3]));
+
+                    // Run control based on type
+                    switch (arrAction[5])
+                    {
+                        case "Status":
+                            {
+                                m_objApp.ifHSApp.CAPIHandleStatus(intActionItemRef, arrAction[2], Convert.ToInt32(arrAction[3]));
+                                break;
+                            }
+
+                        case "Values":
+                            {
+                                m_objApp.ifHSApp.SetDeviceValue(deviceItem.hc + deviceItem.dc, Convert.ToInt32(arrAction[2]));
+                                break;
+                            }
+
+                        case "Button":
+                            {
+                                m_objApp.ifHSApp.CAPIHandleButton(arrAction[4], arrAction[3]);
+                                break;
+                            }
+                    }
                     break;
                 }
 
@@ -907,7 +928,6 @@ namespace HSPI_IPPHONEXML
                                 }
                         }
                     }
-
                     break;
                 }
             }

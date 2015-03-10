@@ -78,7 +78,10 @@ namespace HSPI_IPPHONEXML
                         break;
 
                     case "5":
-                        p.Append(BuildSidebarPage());
+                        string sidebar = "";
+                        if (!dctParams.TryGetValue("sidebar", out sidebar))
+                            sidebar = "";
+                        p.Append(BuildSidebarPage(sidebar));
                         break;
 
                     default:
@@ -474,6 +477,7 @@ namespace HSPI_IPPHONEXML
             string cfg_sExpireDest = "";
             string cfg_sCloseDest = "";
             string cfg_sSoftkeys = "";
+            string[] arrScreens = null;
 
             // Get configuration data from HS if screen exists, or populate default values if new
             if (screen != "" && screen != null)
@@ -486,8 +490,29 @@ namespace HSPI_IPPHONEXML
                 cfg_sSoftkeys = m_objApp.ifHSApp.GetINISetting(section, "Softkeys", "", clsIPPhoneXMLApp.CFG_FILENAME);
             }
 
+            // Get list of existing screens for various uses on this page
+            try
+            {
+                string strScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME);
+                arrScreens = strScreens.Split('\0');
+            }
+            catch
+            {
+                // Can't setup array of screens if no screens exist!
+            }
+            
             // Initialze StringBuilder
             StringBuilder p = new StringBuilder();
+
+            // Convert list of sceens to comma separated list for Javascript use
+            string strScreenList = "";
+            foreach (string listitem in arrScreens)
+            {
+                string[] arrlistitem = listitem.Split('=');
+                if (strScreenList != "")
+                    strScreenList += ",";
+                strScreenList += "\"" + arrlistitem[0] + "\"";
+            }
 
             // JavaScript
             string js;
@@ -562,7 +587,7 @@ namespace HSPI_IPPHONEXML
  
                 if (fld.value.length == 0) {
                     fld.style.background = 'Yellow'; 
-                    error = fld.name + "" cannot be blank\n""
+                    error = ""Screen name cannot be blank\n""
                 }
                 return error;  
             }
@@ -573,7 +598,17 @@ namespace HSPI_IPPHONEXML
  
                 if (illegalChars.test(fld.value)) {
                     fld.style.background = 'Yellow'; 
-                    error = fld.name + "" contains illegal characters.\n"";
+                    error = ""Screen name contains illegal characters.\n"";
+                }
+                return error;
+            }
+
+            function validateExisting(fld) {
+                var error = """";
+
+                if ([" + strScreenList + @"].indexOf(fld.value) > -1) {
+                    fld.style.background = 'Yellow'; 
+                    error = ""A screen with this name already exists.\n"";
                 }
                 return error;
             }
@@ -583,6 +618,7 @@ namespace HSPI_IPPHONEXML
               
               reason += validateEmpty(theForm.NewScreenName);
               reason += validateIllegalChars(theForm.NewScreenName);
+              reason += validateExisting(theForm.NewScreenName);
       
               if (reason != """") {
                 alert(""Errors on Page:\n"" + reason);
@@ -652,38 +688,25 @@ namespace HSPI_IPPHONEXML
             p.Append("</select>\n");
             p.Append(" and go to \n");
             p.Append("<select name=\"ExpireDest\">\n");
-            p.Append("<option value=\"^referer\" " + (cfg_sExpireDest == "^referer" ? "selected" : "") + ">(Go Back)</option>");
-            p.Append("<option value=\"^close\" " + (cfg_sExpireDest == "^close" ? "selected" : "") + ">(Close Application)</option>");
-            try
+            p.Append("<option value=\"^referer\" " + (cfg_sExpireDest == "^referer" ? "selected" : "") + ">--Go Back--</option>");
+            p.Append("<option value=\"^close\" " + (cfg_sExpireDest == "^close" ? "selected" : "") + ">--Close Application--</option>");
+            if (arrScreens != null && arrScreens[0] != "")
             {
-                // Get list of screens for expiration list (used code from GetScreensPage)
-                string strScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME);
-                string[] arrScreens = strScreens.Split('\0');
-                
                 foreach (string listitem in arrScreens)
                 {
                     string[] arrlistitem = listitem.Split('=');
                     p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[0] + "</option>");
                 }
-            
-            }
-            catch
-            {
-                // Can't setup array of screens if no screens exist!
             }
             p.Append("</select></td></tr>\n");
 
             // Exit softkey destination setting
             p.Append("<tr><td class=\"tableroweven\">Exit SoftKey</td>\n");
             p.Append("<td class=\"tableroweven\"><select name=\"CloseDest\">\n");
-            p.Append("<option value=\"^referer\" " + (cfg_sCloseDest == "^referer" ? "selected" : "") + ">(Go Back)</option>");
-            p.Append("<option value=\"^close\" " + (cfg_sCloseDest == "^close" ? "selected" : "") + ">(Close Application)</option>");
-            try
+            p.Append("<option value=\"^referer\" " + (cfg_sCloseDest == "^referer" ? "selected" : "") + ">--Go Back--</option>");
+            p.Append("<option value=\"^close\" " + (cfg_sCloseDest == "^close" ? "selected" : "") + ">--Close Application--</option>");
+            if (arrScreens != null && arrScreens[0] != "")
             {
-                // Get list of screens for expiration list (used code from GetScreensPage)
-                string strScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME);
-                string[] arrScreens = strScreens.Split('\0');
-                
                 foreach (string listitem in arrScreens)
                 {
                     string[] arrlistitem = listitem.Split('=');
@@ -691,11 +714,7 @@ namespace HSPI_IPPHONEXML
                 }
             
             }
-            catch
-            {
-                // Can't setup array of screens if no screens exist!
-            }
-            p.Append("<option value=\"^disable\" " + (cfg_sCloseDest == "^disable" ? "selected" : "") + ">(Disable)</option>");
+            p.Append("<option value=\"^disable\" " + (cfg_sCloseDest == "^disable" ? "selected" : "") + ">--Disable--</option>");
             p.Append("</select></td></tr>\n");
 
             // Screen type specific options
@@ -902,65 +921,222 @@ namespace HSPI_IPPHONEXML
             return p.ToString();
         }
 
-        public string BuildSidebarPage()
+        public string BuildSidebarPage(string strSelectedSidebar)
         {
+            // Initialze StringBuilder
             StringBuilder p = new StringBuilder();
-            p.Append("<form method=\"post\" s=\"form1\">");
 
-            // Get Sidebar Configurations
-            string strItem1 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item1", "|", "hspi_ipphonexml.ini");
-            string strItem2 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item2", "|", "hspi_ipphonexml.ini");
-            string strItem3 = m_objApp.ifHSApp.GetINISetting("sidebar-default", "Item3", "|", "hspi_ipphonexml.ini");
+            // JavaScript
+            string js;
+            js = @"<SCRIPT language=""javascript"">
+            function addRow(tableID) {
+ 
+                var table = document.getElementById(tableID);
+ 
+                var rowCount = table.rows.length;
+                var row = table.insertRow(rowCount);
+                var index = rowCount - 2;
 
-            // Sidebar Details
-            p.Append("<table border=\"0\" cellspacing = \"1\" cellpadding = \"8\">\n<tr>\n");
-            p.Append("<tr><td class=\"tableheader\" align=center colspan=4>Default Sidebar</td></tr>\n");
+                if (index > 3) {
+                    alert(""Cannot add more than 3 sidebar buttons"");
+                    return;
+                }
+ 
+                var cell1 = row.insertCell(0);
+                if ((index % 2) == 1)
+                    cell1.className = ""tableroweven"";
+                else
+                    cell1.className = ""tablerowodd"";
+                var element1 = document.createElement(""input"");
+                element1.type = ""checkbox"";
+                element1.name = ""Delete"" + index;
+                cell1.appendChild(element1);
+     
+                var cell2 = row.insertCell(1);
+                if ((index % 2) == 1)
+                    cell2.className = ""tableroweven"";
+                else
+                    cell2.className = ""tablerowodd"";
+                var element2 = document.createElement(""input"");
+                element2.type = ""text"";
+                element2.name = ""Name"" + index;
+                cell2.appendChild(element2);
+     
+                var cell3 = row.insertCell(2);
+                if ((index % 2) == 1)
+                    cell3.className = ""tableroweven"";
+                else
+                    cell3.className = ""tablerowodd"";
+                var element3 = document.createElement(""input"");
+                element3.type = ""select"";
+                element3.name = ""Type"" + index;
+                cell3.appendChild(element3);
+     
+                var cell4 = row.insertCell(3);
+                if ((index % 2) == 1)
+                    cell4.className = ""tableroweven"";
+                else
+                    cell4.className = ""tablerowodd"";
+                var element4 = document.createElement(""input"");
+                element4.type = ""text"";
+                element4.name = ""Name"" + index;
+                cell4.appendChild(element4);
+     
+                var cell5 = row.insertCell(4);
+                if ((index % 2) == 1)
+                    cell5.className = ""tableroweven"";
+                else
+                    cell5.className = ""tablerowodd"";
+                var element5 = document.createElement(""input"");
+                element5.type = ""text"";
+                element5.name = ""Name"" + index;
+                cell5.appendChild(element5);
 
-            p.Append("<tr><td class=\"tablecolumn\">Device</td>\n");
-            p.Append("<td class=\"tablecolumn\">Label</td>\n");
-            p.Append("<td class=\"tablecolumn\">Type</td>\n");
-            p.Append("<td class=\"tablecolumn\">Suffix</td></tr>\n");
-
-            string[] arrItem1 = strItem1.Split('|');
-            string[] arrItem2 = strItem2.Split('|');
-            string[] arrItem3 = strItem3.Split('|');
-            Array[] arrItems = { arrItem1, arrItem2, arrItem3 };
-
-            int i = 1;
-            foreach (string[] arrItem in arrItems)
-            {
-                p.Append("<tr><td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Device" + i + " type=text size=2 maxlength=3 value=\"" + arrItem[0] + "\"></td>\n");
-                p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Name" + i + " type=text value=\"" + ((arrItem.Length > 1) ? arrItem[1] : "") + "\"></td>\n");
-                p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><select name=Type" + i + ">\n");
-                string strOptVal;
-                if (arrItem.Length > 2) strOptVal = arrItem[2];
-                else strOptVal = "";
-                p.Append("<option " + (strOptVal == "Value" ? "selected" : "") + ">Value</option>\n");
-                p.Append("<option " + (strOptVal == "String" ? "selected" : "") + ">String</option>\n");
-                p.Append("<option " + (strOptVal == "Device" ? "selected" : "") + ">Device</option>\n");
-                p.Append("<option " + (strOptVal == "Thermostat" ? "selected" : "") + ">Thermostat</option>\n");
-                p.Append("</select></td>\n");
-                p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Suffix" + i + " type=text size=3 maxlength=5 value=\"" + ((arrItem.Length > 3) ? arrItem[3] : "") + "\"></td></tr>\n");
-                i++;
             }
-
-            p.Append("</table>");
-
-
-            /* NEW CODE
-            string[] arrSoftkeys = cfg_sSoftkeys.Split('|');
-            try
-            {
-                foreach (string softkey in arrSoftkeys)
-                {
-                    p.Append("<tr><td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_delete_" + i + "\" type=\"checkbox\"></td>" +
-                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_label_" + i + "\" type=\"text\" value=\"" + arrlistitem[0] + "\" maxlength=\"10\"></td>" +
-                    "<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"softkey_action_" + i + "\" type=\"text\" value=\"" + arrlistitem[1] + "\"></td></tr>\n");
-
-                    i++;  // Increment i for formatting
+ 
+            function deleteRow(tableID) {
+                try {
+                    var table = document.getElementById(tableID);
+                    var rowCount = table.rows.length;
+ 
+                    for(var i=2; i<rowCount; i++) {
+                        var row = table.rows[i];
+                        var chkbox = row.cells[0].childNodes[0];
+                        if(null != chkbox && true == chkbox.checked) {
+                            table.deleteRow(i);
+                            rowCount--;
+                                i--;
+                        }
+                    }
+                }
+                catch(e) {
+                    alert(e);
                 }
             }
-            catch { }
+
+            function validateEmpty(fld) {
+                var error = """";
+ 
+                if (fld.value.length == 0) {
+                    fld.style.background = 'Yellow'; 
+                    error = fld.name + "" cannot be blank\n""
+                }
+                return error;  
+            }
+
+            function validateIllegalChars(fld) {
+                var error = """";
+                var illegalChars = /\W/;  // allow letters, numbers, and underscores
+ 
+                if (illegalChars.test(fld.value)) {
+                    fld.style.background = 'Yellow'; 
+                    error = fld.name + "" contains illegal characters.\n"";
+                }
+                return error;
+            }
+
+            function validateFormOnSubmit(theForm) {
+            var reason = """";
+              
+              reason += validateEmpty(theForm.NewScreenName);
+              reason += validateIllegalChars(theForm.NewScreenName);
+      
+              if (reason != """") {
+                alert(""Errors on Page:\n"" + reason);
+                return false;
+              }
+
+              return true;
+            }
+
+            </SCRIPT>";
+            p.Append(js);
+
+            // Get Sidebar Configurations
+            string[] arrSidebars = m_objApp.ifHSApp.GetINISection("sidebars", clsIPPhoneXMLApp.CFG_FILENAME).Split('\0');
+
+            if (strSelectedSidebar == "")
+            {
+                // Build the table for configured screens 
+                p.Append("<table border=\"0\" cellspacing=\"1\" cellpadding=\"8\">\n<tr>\n");
+                p.Append("<td class=\"tableheader\" colspan=2>Configure Sidebars</td></tr>\n<tr>\n");
+                p.Append("<td class=\"tablecolumn\" align=center>Sidebar</td>\n");
+                p.Append("<td class=\"tablecolumn\" align=center>Used By</td>\n");
+                p.Append("</tr>\n");
+
+                // List sidebars one per row
+                int i = 0;
+                foreach (string strNextSidebar in arrSidebars)
+                {
+                    // Get details for this sidebar
+                    string[] sidebarSplit = strNextSidebar.Split('=');
+                    p.Append("<tr>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><a href=\"/" + link + @"?page=5&sidebar=" + sidebarSplit[0] + "\">" + sidebarSplit[0] + "</td>\n");
+                    p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"></td>\n");
+                    p.Append("</tr>\n");
+                    i++;
+                }
+                // New Sidebar Form
+                p.Append("<form method=\"post\" s=\"form1\">\n");
+                p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
+                p.Append("<table><tr><td><input name=\"NewSidebar\" type=\"text\"></td><td><input class=\"formbutton\" type=\"submit\" value=\"Add New\" s=\"Submit\"></td></tr></table>\n");
+                p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
+                p.Append("</form>\n");
+            }
+            else
+            {
+                // Get Sidebar Details
+                string strSidebar = m_objApp.ifHSApp.GetINISetting("sidebars", strSelectedSidebar, "", clsIPPhoneXMLApp.CFG_FILENAME);
+
+                // Sidebar Details Form
+                p.Append("<form method=\"post\" s=\"form1\">\n");
+                p.Append("<table id=\"SidebarTable\" border=\"0\" cellspacing = \"1\" cellpadding = \"8\">\n<tr>\n");
+                p.Append("<tr><td class=\"tableheader\" align=center colspan=4>Sidebar Setup: " + strSelectedSidebar + "</td></tr>\n");
+
+                p.Append("<tr><td class=\"tablecolumn\">Name</td>\n");
+                p.Append("<td class=\"tablecolumn\">Type</td>\n");
+                p.Append("<td class=\"tablecolumn\">Target</td>\n");
+                p.Append("<td class=\"tablecolumn\">Parameter</td></tr>\n");
+
+                string[] arrSidebar = strSidebar.Split('\t');
+
+                int i = 1;
+                foreach (string strItem in arrSidebar)
+                {
+                    string[] arrItem = strItem.Split('|');
+                    p.Append("<tr>\n");
+                    p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Name" + i + " type=text value=\"" + arrItem[0] + "\"></td>\n");
+                    p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><select name=Type" + i + ">\n");
+                    string strOptVal;
+                    if (arrItem.Length > 2) strOptVal = arrItem[2];
+                    else strOptVal = "";
+                    p.Append("<option " + (strOptVal == "Value" ? "selected" : "") + ">Value</option>\n");
+                    p.Append("<option " + (strOptVal == "String" ? "selected" : "") + ">String</option>\n");
+                    p.Append("<option " + (strOptVal == "Device" ? "selected" : "") + ">Device</option>\n");
+                    p.Append("<option " + (strOptVal == "Thermostat" ? "selected" : "") + ">Thermostat</option>\n");
+                    p.Append("</select></td>\n");
+                    p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Target" + i + " type=text value=\"" + ((arrItem.Length > 2) ? arrItem[2] : "") + "\"></td>\n");
+                    p.Append("<td class=" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "><input name=Param" + i + " type=text value=\"" + ((arrItem.Length > 3) ? arrItem[3] : "") + "\"></td></tr>\n");
+                    i++;
+                }
+
+                p.Append("</table>");
+                p.Append("<a id=\"myLink\" title=\"Add a new button\" href=\"#\" onclick=\"addRow('SidebarTable');return false;\">Add New Button</a>  | ");
+                p.Append("<a id=\"myLink\" title=\"Delete selected buttons from the list\" href=\"#\" onclick=\"deleteRow('SidebarTable');return false;\">Delete Selected Buttons</a><br><br>\n");
+
+                p.Append("<input type=\"hidden\" name=\"Sidebar\" value=\"" + strSidebar + "\">\n");
+                p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
+                p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Save\" s=\"Submit\"></p>\n");
+                p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
+                p.Append("</form>\n");
+
+                // Delete screen button
+                p.Append("<form method=\"post\" s=\"form2\" onsubmit=\"return confirm('Are you sure you want to delete " + strSelectedSidebar + "?');\">");
+                p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
+                p.Append("<input type=\"hidden\" name=\"action\" value=\"delete\">\n");
+                p.Append("<td><input class=\"formbutton\" type=\"submit\" value=\"Delete\" s=\"Submit\"></td></tr></table>\n");
+                p.Append("</form>\n");
+            }
 
             //foreach (string listitem in arrScreens)
             //{
@@ -968,18 +1144,6 @@ namespace HSPI_IPPHONEXML
             //    p.Append("<option value=\"" + arrlistitem[0] + "\" " + (cfg_sExpireDest == arrlistitem[0] ? "selected" : "") + ">" + arrlistitem[1] + "</option>");
             //}
 
-
-            p.Append("</table>\n");
-            p.Append("<a id=\"myLink\" title=\"Add a Custom Softkey\" href=\"#\" onclick=\"addRow('SoftkeyTable');return false;\">Add New Softkey</a>  | ");
-            p.Append("<a id=\"myLink\" title=\"Delete Checked Softkeys from the list\" href=\"#\" onclick=\"deleteRow('SoftkeyTable');return false;\">Delete Checked Softkeys</a><br><br>\n");
-
-
-            // Configure the hidden data values      
-            p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
-            p.Append("<p><input class=\"formbutton\" type=\"submit\" value=\"Submit\" s=\"Submit\"></p>\n");
-            p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
-            p.Append("</form>\n");
-            */
 
             return p.ToString();
         }
@@ -1050,6 +1214,9 @@ namespace HSPI_IPPHONEXML
             SaveSettings(dctParams, "phonesystem0", "ipaddr");
             SaveSettings(dctParams, "phonesystem0", "username");
             SaveSettings(dctParams, "phonesystem0", "password");
+
+            // Reload settings
+            m_objApp.Initialize();
 
             // Redraw requesting page
             //BuildSetupPage();
@@ -1202,23 +1369,47 @@ namespace HSPI_IPPHONEXML
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Executing: PutSidebarPage(" + dctParams.ToString() + ")");
 
-            // Format config strings from submission
-            string strDevice,strName,strType,strSuffix;
-            for (int i = 1; i <= 3; i++)
+            string strNewSidebar = "", strSidebar, action;
+            dctParams.TryGetValue("action", out action);
+            dctParams.TryGetValue("NewSidebar", out strNewSidebar);
+
+            // Check to see if 'delete' action was requested
+            if (action == "delete")
             {
-                dctParams.TryGetValue("Device" + i, out strDevice);
-                dctParams.TryGetValue("Name" + i, out strName);
-                dctParams.TryGetValue("Type" + i, out strType);
-                dctParams.TryGetValue("Suffix" + i, out strSuffix);
-
-                string strSidebar = strDevice + "|" + strName + "|" + strType + "|" + strSuffix;
-                dctParams.Add("Item" + i, strSidebar);
+                dctParams.TryGetValue("Sidebar", out strSidebar);
+                // Convert inival to Object for HS
+                object inival_null = (object)null;
+                // Delete INI setting by passing Null as save value
+                m_objApp.ifHSApp.SaveINISetting("sidebars", strSidebar, ref inival_null, clsIPPhoneXMLApp.CFG_FILENAME);
             }
+            else
+            {
+                if (strNewSidebar == "")
+                {
+                    // Format config strings from submission
+                    string strName, strType, strTarget, strParam;
+                    string strConfig = "";
+                    dctParams.TryGetValue("Sidebar", out strSidebar);
+                    for (int i = 1; i <= 3; i++)
+                    {
+                        dctParams.TryGetValue("Name" + i, out strName);
+                        dctParams.TryGetValue("Type" + i, out strType);
+                        dctParams.TryGetValue("Target" + i, out strTarget);
+                        dctParams.TryGetValue("Param" + i, out strParam);
 
-            // Save settings submitted in requesting page
-            SaveSettings(dctParams, "sidebar-default", "Item1");
-            SaveSettings(dctParams, "sidebar-default", "Item2");
-            SaveSettings(dctParams, "sidebar-default", "Item3");
+                        strConfig += strConfig + strName + "|" + strType + "|" + strTarget + "|" + strParam + "\t";
+                        dctParams.Add(strSidebar, strConfig);
+                    }
+                }
+                else
+                {
+                    strSidebar = strNewSidebar;
+                    dctParams.Add(strSidebar, "");
+                }
+
+                // Save settings submitted in requesting page
+                SaveSettings(dctParams, "sidebars", strSidebar);
+            }
 
             // Redraw requesting page
             //BuildSetupPage();
@@ -1234,7 +1425,7 @@ namespace HSPI_IPPHONEXML
             p.Append(@"<A href=""/" + link + @"?page=1"">System Setup</A>");
             p.Append(@"&nbsp;| <A href=""/" + link + @"?page=2"">Device Management</A>");
             p.Append(@"&nbsp;| <A href=""/" + link + @"?page=3"">Configure Screens</A>");
-            p.Append(@"&nbsp;| <A href=""/" + link + @"?page=5"">Sidebar Items</A>");
+            //p.Append(@"&nbsp;| <A href=""/" + link + @"?page=5"">Sidebar Items</A>");
             p.Append(@"</p>");
 
             return p.ToString();

@@ -287,20 +287,40 @@ namespace HSPI_IPPHONEXML
             {
                 case "CME":
                     {
+                        // Define XML Document
                         XmlDocument xmlDoc = new XmlDocument();
-                        // Get XML Document for processing
-                        string xmldata = CME_AXLgetDeviceRequest(query);
-                        xmlDoc.LoadXml(xmldata);
+                        
+                        // Submit request for XML Document to CME
+                        try
+                        {
+                            string xmldata = CME_AXLgetDeviceRequest(query);
+                            xmlDoc.LoadXml(xmldata);
+                        }
+                        catch (Exception e)
+                        {
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetDeviceDetails: Error in response from CME AXL, query was \"" + query + "\"");
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails: Exception is: " + e);
+                        }
+
+                        // Store XML values in phone object (using only first result)
+                        try
+                        {
+                            phone.DevName = xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText;
+                            phone.Model = xmlDoc.GetElementsByTagName("ISDevType")[0].InnerText;
+                            phone.IPAddress = xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText;
+                            phone.Status = xmlDoc.GetElementsByTagName("ISDevStatus")[0].InnerText;
+                        }
+                        catch
+                        {
+                            phone.DevName = query;
+                            phone.Model = "";
+                            phone.IPAddress = " ";
+                            phone.Status = "Unknown";
+                        }
 
                         // DEBUG: Display results of API Request
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned device is " + xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText);
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned IP is " + xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText);
-
-                        // Extract XML values from XMLNodeList (using only first result)
-                        phone.DevName = xmlDoc.GetElementsByTagName("ISDevName")[0].InnerText;
-                        phone.Model = xmlDoc.GetElementsByTagName("ISDevType")[0].InnerText;
-                        phone.IPAddress = xmlDoc.GetElementsByTagName("Xipv4Address")[0].InnerText;
-                        phone.Status = xmlDoc.GetElementsByTagName("ISDevStatus")[0].InnerText;
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned device is " + phone.DevName);
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned IP is " + phone.IPAddress);
                     }
                     break;
 
