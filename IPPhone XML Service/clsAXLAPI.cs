@@ -107,6 +107,8 @@ namespace HSPI_IPPHONEXML
         #region "  Public Methods  "
         public List<string> GetCiscoPhoneIPs(string DevQuery)
         {
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetCiscoPhoneIPs: Requesting IP address(es) for " + DevQuery);
+
             // Initialize IP Address List
             List<string> ipList = new List<string>();
 
@@ -116,14 +118,15 @@ namespace HSPI_IPPHONEXML
                 // Get Complete list of phones
                 List<String> DevList = GetDeviceList();
 
-                // For each phone device, get the IP address
+                // Run through DevList and query each device for it's IP address
                 foreach (string device in DevList)
                 {
-                    // Get phone object for device query
+                    // Get phone object for device
                     AXLPhone phone = GetDeviceDetails(device);
 
-                    // Get Phone IP address from Object and store in list
-                    ipList.Add(phone.IPAddress);
+                    // If IP address exists for object, store it in the list
+                    if (phone.IPAddress.Length > 2)
+                        ipList.Add(phone.IPAddress);
                 }
             }
             else
@@ -134,6 +137,9 @@ namespace HSPI_IPPHONEXML
                 // Get Phone IP address from Object and store in list
                 ipList.Add(phone.IPAddress);
             }
+
+            // Return list of IP addresses
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetCiscoPhoneIPs: " + ipList.Count.ToString() + " IP addresses returned.");
             return ipList;
         }
 
@@ -219,7 +225,7 @@ namespace HSPI_IPPHONEXML
 
                         // Get XML Document for processing
                         m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Calling CME_AXLgetDeviceRequest(\"all\")...");
-                        string xmldata = CME_AXLgetDeviceRequest("all");
+                        string xmldata = SubmitCMEReq("all");
                         xmlDoc.LoadXml(xmldata);
                         axltagname = "ISDevName";
                                                 
@@ -260,7 +266,6 @@ namespace HSPI_IPPHONEXML
                     break;
             }
             // Convert resulting XML data into XmlNodeList for processing
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceList: Compiling results into XmlNodeList...");
             XmlNodeList axlnodelist = xmlDoc.GetElementsByTagName(axltagname);
 
             // Run through each XmlNode in NodeList and add the contained device names into a List object
@@ -275,14 +280,12 @@ namespace HSPI_IPPHONEXML
 
         public AXLPhone GetDeviceDetails (string query)  // Returns all information for a single device, in future let's support multiple devices
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: Querying for \"" + query + "\"");
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Querying for \"" + query + "\"");
 
             // Initialize Variables
             AXLPhone phone = new AXLPhone();
 
             // Based on host type, perform requested lookup
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: Configured host type is " + AxlHostType);
-
             switch (AxlHostType)
             {
                 case "CME":
@@ -293,13 +296,13 @@ namespace HSPI_IPPHONEXML
                         // Submit request for XML Document to CME
                         try
                         {
-                            string xmldata = CME_AXLgetDeviceRequest(query);
+                            string xmldata = SubmitCMEReq(query);
                             xmlDoc.LoadXml(xmldata);
                         }
                         catch (Exception e)
                         {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetDeviceDetails: Error in response from CME AXL, query was \"" + query + "\"");
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails: Exception is: " + e);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetDeviceDetails: Error in response from CME AXL, query was \"" + query + "\"");
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsAXLAPI.GetDeviceDetails: Exception is: " + e);
                         }
 
                         // Store XML values in phone object (using only first result)
@@ -317,10 +320,6 @@ namespace HSPI_IPPHONEXML
                             phone.IPAddress = " ";
                             phone.Status = "Unknown";
                         }
-
-                        // DEBUG: Display results of API Request
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned device is " + phone.DevName);
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned IP is " + phone.IPAddress);
                     }
                     break;
 
@@ -377,8 +376,8 @@ namespace HSPI_IPPHONEXML
                         }
                         catch (Exception e)
                         {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetDeviceDetails: Error in response from RisPort, query was \"" + query + "\"");
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails: Exception is: " + e);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetDeviceDetails: Error in response from RisPort, query was \"" + query + "\"");
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsAXLAPI.GetDeviceDetails: Exception is: " + e);
                         }
 
                         // Store RIS values in phone object
@@ -434,13 +433,9 @@ namespace HSPI_IPPHONEXML
                         }
                         catch (Exception e)
                         {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "GetDeviceDetails: Error in response from AXL, query was \"" + query + "\"");
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "GetDeviceDetails: Exception is: " + e);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetDeviceDetails: Error in response from AXL, query was \"" + query + "\"");
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsAXLAPI.GetDeviceDetails: Exception is: " + e);
                         }
-
-                        // DEBUG: Display results of API Request
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned device is " + phone.DevName);
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "GetDeviceDetails: returned IP is " + phone.IPAddress);
 
                         // Store AXL values in phone object
                         try
@@ -458,6 +453,13 @@ namespace HSPI_IPPHONEXML
                     break;
             }
 
+            // Log results of API Request
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned device is " + phone.DevName);
+            if (phone.IPAddress.Length > 2)
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: returned IP is " + phone.IPAddress);
+            else
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: no IP address returned, the device is likely offline");
+
             return phone;
         }
 
@@ -469,11 +471,11 @@ namespace HSPI_IPPHONEXML
                 clsAXLAPI axlrequest = new clsAXLAPI();
 
                 // Get list of phones to send request to
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PushToCiscoPhone: Retrieving list of Phones");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.PushToCiscoPhone: Retrieving list of Phones");
                 List<string> ipaddrlist = axlrequest.GetCiscoPhoneIPs(Device);
 
                 // Build XML Request to send to IP Phones via Push
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PushToCiscoPhone: Building XML Execute Request");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.PushToCiscoPhone: Building XML Execute Request");
                 string ciscoxmlrequest = "";
                 ciscoxmlrequest += "<CiscoIPPhoneExecute>\n";
                 ciscoxmlrequest += "<ExecuteItem Priority=\"" + Priority + "\" URL=\"" + DestUrl + "\"/>\n";
@@ -500,15 +502,16 @@ namespace HSPI_IPPHONEXML
                     request.ProtocolVersion = System.Net.HttpVersion.Version10;
                     request.ContentLength = buffer.Length;
 
-                    Stream post = request.GetRequestStream();
-
-                    post.Write(buffer, 0, buffer.Length);
-                    post.Close();
-
                     // Send request to device
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "PushToCiscoPhone: Sending request to device at " + ipAddr);
+                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.PushToCiscoPhone: Sending request to device at " + ipAddr);
                     try
                     {
+                        // Post request
+                        Stream post = request.GetRequestStream();
+                        post.Write(buffer, 0, buffer.Length);
+                        post.Close();
+
+                        // Read response
                         HttpWebResponse response = request.GetResponse() as HttpWebResponse;
                         Stream responsedata = response.GetResponseStream();
                         StreamReader responsereader = new StreamReader(responsedata);
@@ -520,13 +523,13 @@ namespace HSPI_IPPHONEXML
                     }
                     catch (Exception ex)
                     {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PushToCiscoPhone: Failed to send request: " + ex);
+                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.PushToCiscoPhone: Failed to send request: " + ex);
                     }
                 }
             }
             catch (Exception e)
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PushToCiscoPhone: Exception Occured: " + e.ToString());
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Critical, "clsAXLAPI.PushToCiscoPhone: Exception Occured: " + e.ToString());
             }
         }
 
@@ -567,13 +570,15 @@ namespace HSPI_IPPHONEXML
                 return true;
             }
         }*/
-        
-        private string CME_AXLgetDeviceRequest(string query)
+
+        private string SubmitCMEReq(string query)
         {
             // Build SOAP Request to send to CME
             string soaprequest = "";
             string url = "http://" + AxlIPAddr + "/ios_xml_app/cme";
             string response2 = "";
+
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.SubmitCMEReq: Posting request to " + url);
 
             //soaprequest += "<SOAP-ENV:Envelope>\n";
             //soaprequest += "<SOAP-ENV:Body>\n";
@@ -622,18 +627,19 @@ namespace HSPI_IPPHONEXML
                 response2 += "</data>\n";
 
                 // Create XmlDocument Object from raw XML Response data
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.SubmitCMEReq: Received " + response2.Length + " bytes in response");
                 return response2;
             }
             catch (Exception e)
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI::CME_AXLReuqest::Error is " + e);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.SubmitCMEReq: Error is " + e);
                 return null;
             }
         }
 
         private string SubmitUCMReq(string strRequestXml, string strUrl)
         {
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "SubmitUCMReq: Posting request to " + strUrl);
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.SubmitUCMReq: Posting request to " + strUrl);
             string strXmlResponse = "";
 
             /* RAW SQL METHOD
@@ -703,12 +709,12 @@ namespace HSPI_IPPHONEXML
                 strXmlResponse += responsereader.ReadToEnd();
 
                 // Create XmlDocument Object from raw XML Response data
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "SubmitUCMReq: Received " + strXmlResponse.Length + " bytes in response");
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.SubmitUCMReq: Received " + strXmlResponse.Length + " bytes in response");
                 return strXmlResponse;
             }
             catch (Exception e)
             {
-                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "SubmitUCMReq: Error is " + e);
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.SubmitUCMReq: Error is " + e);
                 return null;
             }
         }

@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5546.38753 (2015-03-09) ~~~
+ ~~~ Current Beta is 0.9.5559.33332 (2015-03-22) ~~~
 
 
 Requirements
@@ -17,14 +17,10 @@ Requirements
 	
 New in this release
 -------------------
-- NEW: Added support for Cisco Wireless IP Phone models 7921 and 7925
-- Device screen type now supports Values and Button device controls in addition to Status
-- Resolved issue where when a Cisco CME type phone system was unavailable the XML application ceased to function
-- When creating a new screen in HomeSeer the plugin now verifies that an existing screen does not exist with the same name first
-- Fixed bug where when creating the first Screen the default close and expire destinations allowed and defaulted to a blank option
-- Changing logging level now takes effect immediately instead of the next time HomeSeer was restarted
-- On a new installation, the default logging level shown in setup (WARNING) is now honored within HomeSeer prior to configuration
-- Optimized WriteXML code and added encoding parameter to resolve issue with special characters not displaying properly
+- Resolved issue wehere using "--All Phones--" in Event Actions was not working proplery
+- Removed TriggerUI support as IP Phone related Event Triggers are not supported yet
+- Improved application title consistency across device types and incorporated default application title
+- Log message enhancements: removed extraneous logging and added verbose messages for some functions
 
 
 Known Issues / Limitations
@@ -47,6 +43,16 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
 
 Previous Releases
 -----------------
+0.9.5546.38753 (2015-03-09)
+- NEW: Added support for Cisco Wireless IP Phone models 7921 and 7925
+- Device screen type now supports Values and Button device controls in addition to Status
+- Resolved issue where when a Cisco CME type phone system was unavailable the XML application ceased to function
+- When creating a new screen in HomeSeer the plugin now verifies that an existing screen does not exist with the same name first
+- Fixed bug where when creating the first Screen the default close and expire destinations allowed and defaulted to a blank option
+- Changing logging level now takes effect immediately instead of the next time HomeSeer was restarted
+- On a new installation, the default logging level shown in setup (WARNING) is now honored within HomeSeer prior to configuration
+- Optimized WriteXML code and added encoding parameter to resolve issue with special characters not displaying properly
+
 0.9.5348.38262 (2014-08-23)
 - Pushed alerts now utilize the IPPhoneImageFile object to provide a better looking alert message, including alert graphics
 - Added Title Text and Alert Type options to the Push Custom Alert event action type

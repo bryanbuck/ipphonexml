@@ -3,7 +3,6 @@
 *******************
 * BUGS and ISSUES *
 *******************
-- 1.0: Push Alerts: Title does not pull from configuration (on 79xx shows "services", on 99xx shows "BCSTech/ipphonexml")
 - 1.0: Push Alerts: Is using screen shown in HS status, so if phone has not been used it goes to error screen
 - 1.0: Push Alerts: Formatting not compatibile with 7925
 - 1.1: Track within HomeSeer when the XML application closes so that we can return to closed state after a pushed alert is closed or expires
@@ -14,6 +13,7 @@ Documentation
 - 0.9: CUCM Common Device Config setting should be set (or on each phone) to allow HTTP Connections
 - 0.9: Address this: Error 0 can occur if the phone's configured authentication URL is not reachable (from the phone.)  Commonly this can happen if the authentication URL (see CCMAdmin
   enterprise service parameters) includes a hostname for the UCM instead of an IP address.
+- 1.0: Note that when configured as a Phone Service in CUCM, the phone service title will override the HS application title
 
 ********************
 * FEATURE REQUESTS *

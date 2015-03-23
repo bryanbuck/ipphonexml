@@ -168,7 +168,7 @@ namespace HSPI_IPPHONEXML
 
 
             p.Append("<tr><td class=\"tableroweven\">Application Title:</td>");
-            p.Append("<td class=\"tableroweven\"><input name=\"AppTitle\" type=\"text\" maxlength=\"30\" value=\"" + cfg_sAppTitle + "\"></td></tr>\n"); 
+            p.Append("<td class=\"tableroweven\"><input name=\"AppTitle\" type=\"text\" maxlength=\"30\" placeholder=\"HomeSeer for IP Phone\" value=\"" + cfg_sAppTitle + "\"></td></tr>\n"); 
             p.Append("<tr><td class=\"tablerowodd\">Logging Level</td>\n");
             p.Append("<td class=\"tablerowodd\"><select name=\"loglevel\">\n");
             p.Append("<option value=\"0\""+ (cfg_loglevel == "0" ? "selected" : "") +">NONE</option>");

@@ -107,7 +107,7 @@ namespace HSPI_IPPHONEXML
         {
             // Return True from this procedure to indicate to HomeSeer that your plug-in has
             // custom triggers, and thus has a TriggerUI procedure.
-            return true;
+            return false;
         }
 
         public string TriggerUI(string sTrigger)
@@ -409,7 +409,10 @@ namespace HSPI_IPPHONEXML
                 }
             }
 
-            if ( devname == "" )
+            // Handle cases where device is not present in HS DB
+            if (values[2] == "--All Phones--")
+                devname = values[2];
+            else if (devname == "")
                 devname = values[2] + " <font color=\"red\"><i>(MISSING)</i></font>";
 
             switch (values[3])
@@ -421,27 +424,27 @@ namespace HSPI_IPPHONEXML
                 case "Push Custom Alert":
                     switch (values[5])
                     {
-                        case "0": sbAUIFmt.Append("Push alert to " + devname);
+                        case "0": sbAUIFmt.Append("Push custom alert to " + devname);
                             break;
-                        case "120": sbAUIFmt.Append("Push alert to " + devname + " for 2 minutes");
+                        case "120": sbAUIFmt.Append("Push custom alert to " + devname + " for 2 minutes");
                             break;
-                        case "180": sbAUIFmt.Append("Push alert to " + devname + " for 3 minutes");
+                        case "180": sbAUIFmt.Append("Push custom alert to " + devname + " for 3 minutes");
                             break;
-                        case "300": sbAUIFmt.Append("Push alert to " + devname + " for 5 minutes");
+                        case "300": sbAUIFmt.Append("Push custom alert to " + devname + " for 5 minutes");
                             break;
-                        case "600": sbAUIFmt.Append("Push alert to " + devname + " for 10 minutes");
+                        case "600": sbAUIFmt.Append("Push custom alert to " + devname + " for 10 minutes");
                             break;
-                        case "900": sbAUIFmt.Append("Push alert to " + devname + " for 15 minutes");
+                        case "900": sbAUIFmt.Append("Push custom alert to " + devname + " for 15 minutes");
                             break;
-                        case "1200": sbAUIFmt.Append("Push alert to " + devname + " for 20 minutes");
+                        case "1200": sbAUIFmt.Append("Push custom alert to " + devname + " for 20 minutes");
                             break;
-                        case "1800": sbAUIFmt.Append("Push alert to " + devname + " for 30 minutes");
+                        case "1800": sbAUIFmt.Append("Push custom alert to " + devname + " for 30 minutes");
                             break;
-                        case "2700": sbAUIFmt.Append("Push alert to " + devname + " for 45 minutes");
+                        case "2700": sbAUIFmt.Append("Push custom alert to " + devname + " for 45 minutes");
                             break;
-                        case "3600": sbAUIFmt.Append("Push alert to " + devname + " for 60 minutes");
+                        case "3600": sbAUIFmt.Append("Push custom alert to " + devname + " for 60 minutes");
                             break;
-                        default: sbAUIFmt.Append("Push alert to " + devname + " for " + values[5] + " seconds");
+                        default: sbAUIFmt.Append("Push custom alert to " + devname + " for " + values[5] + " seconds");
                             break;
                     }                        
                     break;
@@ -579,7 +582,7 @@ namespace HSPI_IPPHONEXML
             {
                 case "Push Screen":
                     phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=" + arrParams[0], "", 0);
-                    //phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml-main", 0);  this function does not work as documented - cisco bug?
+                    //phonerequest.PushToCiscoPhone("App:RequestFocus:0:BCSTech/ipphonexml", 0);  this function does not work as documented - cisco bug?
                     break;
 
                 case "Push Custom Alert":
