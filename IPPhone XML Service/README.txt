@@ -1,37 +1,40 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5559.33332 (2015-03-22) ~~~
+ ~~~ Current Beta is 0.9.5615.30504 (2015-05-07) ~~~
 
 
-Requirements
-------------
-- Cisco IP Phone firmware 8.3(2) or higher
-    * The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, 7962, 7975, 7921 and 9971
-    * The plugin should also work with models 7945, 7965, 7970, 7971, 7925, 8961, and 9951, however these have not been tested
+ Requirements
+--------------
+- Support for Cisco IP Phone 79xx with firmware 8.3(2) or higher
+    * The plugin has been tested with Cisco IP Phone models 7941, 7961, 7942, 7962, 7975, and 9971
+    * The plugin should also work with models 7945, 7965, 7970, 7971, 8961, and 9951, however these have not been tested
+
+- Support for Cisco Wireless IP Phone 7921, 7925, and 7926 with firmware 1.4(3) or higher
+	* Issues related to the XML API have been found in versions earlier than 1.4(3)
 
 - One of the following backend systems is required:
     * Cisco Communications Manager Express (CME) 7.1 or later
     * Cisco Communications Manager (CallManager) 8.0 or later
 
 	
-New in this release
--------------------
-- Resolved issue wehere using "--All Phones--" in Event Actions was not working proplery
-- Removed TriggerUI support as IP Phone related Event Triggers are not supported yet
-- Improved application title consistency across device types and incorporated default application title
-- Log message enhancements: removed extraneous logging and added verbose messages for some functions
+ New in this release
+---------------------
+- Implemented threading for execution of push to phone events to allow simultaneous alerting on multiple devices and ensuring other HomeSeer events are not delayed
+- Event action "push custom alert" now supports HomeSeer replacement variables allowing inclusion of device status and value text in the alert
+- Discontinue use of Administrative XML query during normal operation to significantly increase responsiveness. AXL is still used within configuration screens
+- Update "Devices" screen types to have separate "Back" and "Exit" softkeys. Back navigates up through selections in screen, while Exit returns to previous screen 
+- Further logging message improvements throughout the plugin
 
 
-Known Issues / Limitations
---------------------------
+ Caveats / Limitations
+-----------------------
 - Automatic link handling assumes HTTP port 80, plugin will not function properly if HomeSeer Setup "Web Server" is configured with a custom Web Server Port or SSL Secure Server is enabled.
-- When using the "Go Back" Exit softkey option for a screen only 1 screen of history is kept. It is recommended to build a heirarchy for the Exit key navigation instead of using "Go Back" to prevent Exit key loops.
-- After a pushed alert is received, we can only go back to the screen immediately before the pushed alert. Pressing Exit from that screen results in the Index screen.
+- Only 1 screen of history is kept for "Go Back" Exit softkey option. If "Go Back" is used within more than 1 level of navigation, the Screen Index will be displayed on the 2nd Exit press.
 
 
-Installation Instructions
--------------------------
+ Installation Instructions
+---------------------------
 1. Verify HomeSeer is not currently running
 2. Extract the ZIP file to your HomeSeer installation directory.
 3. Verify the HSPI.IPPhoneXML.dll file exists within the HomeSeer base directory, and the ipphonexml.aspx file exists in the html\ directory.
@@ -41,8 +44,21 @@ Follow the instructions found within the Wiki guides to configure the plugin and
 https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Installation_and_Initial_Setup
 
 
-Previous Releases
------------------
+ Previous Releases
+-------------------
+0.9.5588.33769 (2015-04-20)
+- Updated ipphonexml.aspx (version 0.9.8.1) to add a screen expiration parameter. This will improve user experience while using Exit softkeys
+- Updated Exit softkey and Expiration destination for Alert screens to use SoftKey:Exit to improve experience when closing
+- Implemented a working refresh using onAppFocusGained, which will be used to update app screens when returning from use of "Exit" key
+- Resolved issue where long location / device names and screen titles were causing a "Parse Error" on certain phone models
+- Resolved issue where Device screens with Group By set to both location fields were not filtering based on first group choice
+
+0.9.5559.33332 (2015-03-22)
+- Resolved issue wehere using "--All Phones--" in Event Actions was not working proplery
+- Removed TriggerUI support as IP Phone related Event Triggers are not supported yet
+- Improved application title consistency across device types and incorporated default application title
+- Log message enhancements: removed extraneous logging and added verbose messages for some functions
+
 0.9.5546.38753 (2015-03-09)
 - NEW: Added support for Cisco Wireless IP Phone models 7921 and 7925
 - Device screen type now supports Values and Button device controls in addition to Status
@@ -116,7 +132,7 @@ Previous Releases
 - Added support for wildcard (*) in Limit to Location and Location 2 fields for Devices screen type
 
 0.9.5120.40169 (2014-01-07)
-- IMPORTANT: As of version 0.9.5115, event actions using IPPX that exsited prior to this release may need to be re-configured
+- IMPORTANT: As of version 0.9.5115, event actions using IPPX that existed prior to this release may need to be re-configured
 - Resolved bug when adding phones from a CME phone system where the ephone ID was used instead of the SEP device name
 - Resolved issue with Custom Alert event action not working properly due to invalid URL formatting
 - Fixed problem with defined screen refresh / expirations, re-added URL-based refresh parameters for push functions in ipphonexml.aspx

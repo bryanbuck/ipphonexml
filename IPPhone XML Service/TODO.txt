@@ -3,9 +3,8 @@
 *******************
 * BUGS and ISSUES *
 *******************
-- 1.0: Push Alerts: Is using screen shown in HS status, so if phone has not been used it goes to error screen
+- 1.0: If Application is run via Idle URL and the Application Title setting is blank (default), "Services" shows instead of default
 - 1.0: Push Alerts: Formatting not compatibile with 7925
-- 1.1: Track within HomeSeer when the XML application closes so that we can return to closed state after a pushed alert is closed or expires
 - 1.2: Proliphix Therm set commands do not submit properly (ASP error on phone: Method 'HSPI_PROLIPHIX.HSPI.CmdSetXXX' not found)
 - 1.2: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
 
@@ -18,8 +17,17 @@ Documentation
 ********************
 * FEATURE REQUESTS *
 ********************
+Questions for help
+- How can I load data into phone object and access from there unless it hasn't been loaded yet?
+- Simultaneous requests from web server - HS doesn't like?
+
+
 System Core
 - 2.0: Add option to "recover hung phones" that checks for the last time each phone checked in if the status is not "Inactive" and pushes the last known screen
+	- "Refresh Watchdog": when a screen with a refresh is loaded, start a subroutine to wait for that time and push screen referenced
+		- Cancel subroutine if a notify (or other mechanism) is received because the application was closed by user. Need to consdier exit button and Services key
+		- What happens if another application is open, call is active or phone directory is open?
+		- If screen refreshes automatically, we need to cancel the subroutine when we see a request from that device come in
 - 2.1: Option for automatic adding of devices when accessing IPPX. Plugin recognize non-existant device, gather details and automatically create HS item when enabled
 
 Screens / Display config

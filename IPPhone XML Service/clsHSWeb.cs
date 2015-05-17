@@ -308,7 +308,7 @@ namespace HSPI_IPPHONEXML
                 // List Phones, one per row, and check to see if they are alreaday in HS
                 foreach (string device in PhoneList)
                 {
-                    clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device);
+                    clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device, true);
                     p.Append("<tr>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + device
                         + "\" type=\"checkbox\" value=\"" + device + "\"");
@@ -476,6 +476,7 @@ namespace HSPI_IPPHONEXML
             string cfg_sExpireTime = "";
             string cfg_sExpireDest = "";
             string cfg_sCloseDest = "";
+            string cfg_sKeypadFunction = "";
             string cfg_sSoftkeys = "";
             string[] arrScreens = null;
 
@@ -487,6 +488,7 @@ namespace HSPI_IPPHONEXML
                 cfg_sExpireTime = m_objApp.ifHSApp.GetINISetting(section, "ExpireTime", "", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sExpireDest = m_objApp.ifHSApp.GetINISetting(section, "ExpireDest", "", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sCloseDest = m_objApp.ifHSApp.GetINISetting(section, "CloseDest", "", clsIPPhoneXMLApp.CFG_FILENAME);
+                cfg_sKeypadFunction = m_objApp.ifHSApp.GetINISetting(section, "KeypadFunction", "hs", clsIPPhoneXMLApp.CFG_FILENAME);
                 cfg_sSoftkeys = m_objApp.ifHSApp.GetINISetting(section, "Softkeys", "", clsIPPhoneXMLApp.CFG_FILENAME);
             }
 
@@ -641,7 +643,7 @@ namespace HSPI_IPPHONEXML
 
             p.Append("<tr><td class=\"tableroweven\">Screen Name:</td>");
             if (screen == "")
-                p.Append("<td class=\"tableroweven\"><input name=\"NewScreenName\" type=\"text\" maxlength=\"30\">");
+                p.Append("<td class=\"tableroweven\"><input name=\"NewScreenName\" type=\"text\" maxlength=\"16\">");
             else
                 p.Append("<td class=\"tableroweven\">" + screen);
 
@@ -701,7 +703,7 @@ namespace HSPI_IPPHONEXML
             p.Append("</select></td></tr>\n");
 
             // Exit softkey destination setting
-            p.Append("<tr><td class=\"tableroweven\">Exit SoftKey</td>\n");
+            p.Append("<tr><td class=\"tableroweven\">Exit SoftKey:</td>\n");
             p.Append("<td class=\"tableroweven\"><select name=\"CloseDest\">\n");
             p.Append("<option value=\"^referer\" " + (cfg_sCloseDest == "^referer" ? "selected" : "") + ">--Go Back--</option>");
             p.Append("<option value=\"^close\" " + (cfg_sCloseDest == "^close" ? "selected" : "") + ">--Close Application--</option>");
@@ -730,7 +732,7 @@ namespace HSPI_IPPHONEXML
                     DateTime dt = DateTime.Now;
 
                     // Display additional setting options
-                    p.Append("<tr><td class=\"tableroweven\">Time Format</td>\n");
+                    p.Append("<tr><td class=\"tableroweven\">Time Format:</td>\n");
                     p.Append("<td class=\"tableroweven\"><select name=\"TimeFormat\">\n");
                     p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">12 Hour</option>");
                     p.Append("<option value=\"1\"" + (cfg_sTimeFormat == "1" ? "selected" : "") + ">24 Hour</option>");
@@ -739,6 +741,12 @@ namespace HSPI_IPPHONEXML
                     p.Append("<tr><td class=\"tablerowodd\">Date Format:</td>\n");
                     p.Append("<td class=\"tablerowodd\"><select name=\"DateFormat\">\n");
                     p.Append("<option value=\"0\"" + (cfg_sTimeFormat == "0" ? "selected" : "") + ">" + dt.ToString("dddd") + ", " + dt.ToString("MMMM") + " " + dt.ToString("%d") + "</option>");
+                    p.Append("</select></td></tr>\n");
+
+                    p.Append("<tr><td class=\"tableroweven\">Keypad Function:</td>\n");
+                    p.Append("<td class=\"tableroweven\"><select name=\"KeypadFunction\">\n");
+                    p.Append("<option value=\"hs\"" + (cfg_sKeypadFunction == "hs" ? "selected" : "") + ">HS Options</option>");
+                    p.Append("<option value=\"phone\"" + (cfg_sKeypadFunction == "phone" ? "selected" : "") + ">Dial Phone</option>");
                     p.Append("</select></td></tr>\n");
                     break;
 
@@ -771,6 +779,12 @@ namespace HSPI_IPPHONEXML
                     p.Append("<option value=\"15\"" + (cfg_sRefresh == "15" ? "selected" : "") + ">15 seconds</option>");
                     p.Append("<option value=\"30\"" + (cfg_sRefresh == "30" ? "selected" : "") + ">30 seconds</option>");
                     p.Append("<option value=\"60\"" + (cfg_sRefresh == "60" ? "selected" : "") + ">60 seconds</option>");
+                    p.Append("</select></td></tr>\n");
+
+                    p.Append("<tr><td class=\"tablerowodd\">Keypad Function:</td>\n");
+                    p.Append("<td class=\"tablerowodd\"><select name=\"KeypadFunction\">\n");
+                    p.Append("<option value=\"hs\"" + (cfg_sKeypadFunction == "hs" ? "selected" : "") + ">HS Options</option>");
+                    p.Append("<option value=\"phone\"" + (cfg_sKeypadFunction == "phone" ? "selected" : "") + ">Dial Phone</option>");
                     p.Append("</select></td></tr>\n");
                     break;
 

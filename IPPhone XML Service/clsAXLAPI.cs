@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Configuration;
 using System.Diagnostics;
 using System.Text;
+using System.Threading;
 using System.Xml;
 using System.Xml.XPath;
 using System.Web;
@@ -122,7 +124,7 @@ namespace HSPI_IPPHONEXML
                 foreach (string device in DevList)
                 {
                     // Get phone object for device
-                    AXLPhone phone = GetDeviceDetails(device);
+                    AXLPhone phone = GetDeviceDetails(device, false);
 
                     // If IP address exists for object, store it in the list
                     if (phone.IPAddress.Length > 2)
@@ -132,7 +134,7 @@ namespace HSPI_IPPHONEXML
             else
             {
                 // Get phone object for device query
-                AXLPhone phone = GetDeviceDetails(DevQuery);
+                AXLPhone phone = GetDeviceDetails(DevQuery, false);
 
                 // Get Phone IP address from Object and store in list
                 ipList.Add(phone.IPAddress);
@@ -278,7 +280,7 @@ namespace HSPI_IPPHONEXML
             return itemList;
         }
 
-        public AXLPhone GetDeviceDetails (string query)  // Returns all information for a single device, in future let's support multiple devices
+        public AXLPhone GetDeviceDetails (string query, bool config)  // Returns all information for a single device, in future let's support multiple devices
         {
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.GetDeviceDetails: Querying for \"" + query + "\"");
 
@@ -380,18 +382,83 @@ namespace HSPI_IPPHONEXML
                             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsAXLAPI.GetDeviceDetails: Exception is: " + e);
                         }
 
-                        // Store RIS values in phone object
+                        // Store RisPort values in phone object
                         try
                         {
                             phone.DevName = risDoc.GetElementsByTagName("Name")[1].InnerText;
                             phone.Status = risDoc.GetElementsByTagName("Status")[0].InnerText;
                             phone.IPAddress = risDoc.GetElementsByTagName("IpAddress")[0].InnerText;
+                            phone.Description = risDoc.GetElementsByTagName("Description")[0].InnerText;
+
+                            // Convert RisPort device model codes to actual model names
+                            switch (risDoc.GetElementsByTagName("Model")[0].InnerText)
+                            {
+                                case "115":
+                                    phone.Model = "Cisco 7941";
+                                    break;
+                                case "119":
+                                    phone.Model = "Cisco 7971";
+                                    break;
+                                case "308":
+                                    phone.Model = "Cisco 7961";  // G-GE
+                                    break;
+                                case "309":
+                                    phone.Model = "Cisco 7941";  // G-GE
+                                    break;
+                                case "365":
+                                    phone.Model = "Cisco 7921";
+                                    break;
+                                case "404":
+                                    phone.Model = "Cisco 7962";
+                                    break;
+                                case "434":
+                                    phone.Model = "Cisco 7942";
+                                    break;
+                                case "435":
+                                    phone.Model = "Cisco 7945";
+                                    break;
+                                case "436":
+                                    phone.Model = "Cisco 7965";
+                                    break;
+                                case "437":
+                                    phone.Model = "Cisco 7975";
+                                    break;
+                                case "484":
+                                    phone.Model = "Cisco 7925";
+                                    break;
+                                case "493":
+                                    phone.Model = "Cisco 9971";
+                                    break;
+                                case "537":
+                                    phone.Model = "Cisco 9951";
+                                    break;
+                                case "540":
+                                    phone.Model = "Cisco 8961";
+                                    break;
+                                case "577":
+                                    phone.Model = "Cisco 7926";
+                                    break;
+                                case "30006":
+                                    phone.Model = "Cisco 7970";
+                                    break;
+                                case "30016":
+                                    phone.Model = "Cisco IP Communicator";
+                                    break;
+                                case "30018":
+                                    phone.Model = "Cisco 7961";
+                                    break;
+                                default:
+                                    phone.Model = "Unsupported (" + risDoc.GetElementsByTagName("Model")[0].InnerText + ")";
+                                    break;
+                            }
                         }
                         catch
                         {
                             phone.DevName = query;
                             phone.Status = "Unknown";
                             phone.IPAddress = " ";
+                            phone.Description = "";
+                            phone.Model = "";
                         }
 
                         // Format *AXL* Request
@@ -424,29 +491,32 @@ namespace HSPI_IPPHONEXML
 
                         string strAxlUrl = "https://" + AxlIPAddr + ":8443/axl/";
 
-                        // Submit request to CUCM
-                        try
+                        // Submit AXL request to CUCM - only if we are requested by config page, and dev is not registered
+                        if (config && phone.IPAddress == " ")
                         {
-                            string axldata = SubmitUCMReq(strRequestXml, strAxlUrl);
-                            axlDoc.LoadXml(axldata);
+                            try
+                            {
+                                string axldata = SubmitUCMReq(strRequestXml, strAxlUrl);
+                                axlDoc.LoadXml(axldata);
 
-                        }
-                        catch (Exception e)
-                        {
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetDeviceDetails: Error in response from AXL, query was \"" + query + "\"");
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsAXLAPI.GetDeviceDetails: Exception is: " + e);
-                        }
+                            }
+                            catch (Exception e)
+                            {
+                                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.GetDeviceDetails: Error in response from AXL, query was \"" + query + "\"");
+                                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "clsAXLAPI.GetDeviceDetails: Exception is: " + e);
+                            }
 
-                        // Store AXL values in phone object
-                        try
-                        {
-                            phone.Description = axlDoc.GetElementsByTagName("description")[0].InnerText;
-                            phone.Model = axlDoc.GetElementsByTagName("model")[0].InnerText;
-                        }
-                        catch
-                        {
-                            phone.Description = "";
-                            phone.Model = "";
+                            // Store AXL values in phone object
+                            try
+                            {
+                                phone.Description = axlDoc.GetElementsByTagName("description")[0].InnerText;
+                                phone.Model = axlDoc.GetElementsByTagName("model")[0].InnerText;
+                            }
+                            catch
+                            {
+                                phone.Description = "";
+                                phone.Model = "";
+                            }
                         }
 
                     }
@@ -489,42 +559,12 @@ namespace HSPI_IPPHONEXML
 
                 foreach (string ipAddr in ipaddrlist)
                 {
-                    // Override SSL Errors to https
-                    System.Net.ServicePointManager.CertificatePolicy = new BruteForcePolicy();
+                    // Create an AsyncOperation for taskId.
+                    AsyncOperation asyncOp =
+                        AsyncOperationManager.CreateOperation(ipAddr);
 
-                    // Build Unique Request
-                    string url = "https://" + ipAddr + "/CGI/Execute";
-                    HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
-                    request.Credentials = new NetworkCredential(AxlUsername, AxlPassword);
-                    request.Method = "POST";
-                    request.ContentType = "application/x-www-form-urlencoded";
-                    request.Accept = "text/xml";
-                    request.ProtocolVersion = System.Net.HttpVersion.Version10;
-                    request.ContentLength = buffer.Length;
-
-                    // Send request to device
-                    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.PushToCiscoPhone: Sending request to device at " + ipAddr);
-                    try
-                    {
-                        // Post request
-                        Stream post = request.GetRequestStream();
-                        post.Write(buffer, 0, buffer.Length);
-                        post.Close();
-
-                        // Read response
-                        HttpWebResponse response = request.GetResponse() as HttpWebResponse;
-                        Stream responsedata = response.GetResponseStream();
-                        StreamReader responsereader = new StreamReader(responsedata);
-
-                        // Close open streams
-                        response.Close();
-                        responsedata.Close();
-                        responsereader.Close();
-                    }
-                    catch (Exception ex)
-                    {
-                        m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.PushToCiscoPhone: Failed to send request: " + ex);
-                    }
+                    PushEventHandler workerDelegate = new PushEventHandler(ExecutePush);
+                    workerDelegate.BeginInvoke(ipAddr, DestUrl, DestUri1, Priority, buffer, asyncOp, null, null);
                 }
             }
             catch (Exception e)
@@ -718,6 +758,49 @@ namespace HSPI_IPPHONEXML
                 return null;
             }
         }
+
+        private void ExecutePush(string ipAddr, string DestUrl, string DestUri1, int Priority, byte[] buffer, AsyncOperation asyncOp)
+        {
+            // Override SSL Errors to https
+            System.Net.ServicePointManager.CertificatePolicy = new BruteForcePolicy();
+
+            // Build Unique Request
+            string url = "https://" + ipAddr + "/CGI/Execute";
+            HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
+            request.Credentials = new NetworkCredential(AxlUsername, AxlPassword);
+            request.Method = "POST";
+            request.ContentType = "application/x-www-form-urlencoded";
+            request.Accept = "text/xml";
+            request.ProtocolVersion = System.Net.HttpVersion.Version10;
+            request.ContentLength = buffer.Length;
+
+            // Send request to device
+            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsAXLAPI.ExecutePush: Sending request to device at " + ipAddr);
+            try
+            {
+                // Post request
+                Stream post = request.GetRequestStream();
+                post.Write(buffer, 0, buffer.Length);
+                post.Close();
+
+                // Read response
+                HttpWebResponse response = request.GetResponse() as HttpWebResponse;
+                Stream responsedata = response.GetResponseStream();
+                StreamReader responsereader = new StreamReader(responsedata);
+
+                // Close open streams
+                response.Close();
+                responsedata.Close();
+                responsereader.Close();
+            }
+            catch (Exception ex)
+            {
+                m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsAXLAPI.ExecutePush: Failed to send request to device at " + ipAddr + ": " + ex);
+            }
+        }
+
+        private delegate void PushEventHandler(string ipAddr, string DestUrl, string DestUri1, int Priority, byte[] buffer, AsyncOperation asyncOp);
+
         #endregion
         
     }

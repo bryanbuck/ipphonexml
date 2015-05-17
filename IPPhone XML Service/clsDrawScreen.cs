@@ -92,6 +92,7 @@ namespace HSPI_IPPHONEXML
                 case "Cisco 7975":
                 case "Cisco 7970":
                 case "Cisco 7971":
+                case "Cisco IP Communicator":
                     {
                         x = 298;
                         y = 168;
@@ -104,6 +105,7 @@ namespace HSPI_IPPHONEXML
 
                 case "Cisco 7921":
                 case "Cisco 7925":
+                case "Cisco 7926":
                     {
                         x = 172;
                         y = 136;

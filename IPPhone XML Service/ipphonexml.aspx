@@ -23,7 +23,7 @@ End Try
 
 
 ' ### DECLARATIONS ###
-Dim web_version As String = "0.9.8.0"
+Dim web_version As String = "0.9.8.1"
 Dim server_addr As String = hs.GetIPAddress
 Dim source_addr As String = Request.ServerVariables("REMOTE_ADDR")
 Dim action As String = Request.QueryString("action")
@@ -34,6 +34,7 @@ Dim value As String = Request.QueryString("value")
 Dim refresh As String = Request.QueryString("refresh")
 Dim notify As String = Request.QueryString("notify")
 Dim prevscr As String = Request.QueryString("prevscr")
+Dim expire As String = Request.QueryString("expire")
 
 ' Set default values
 If screen Is Nothing Or screen = "" Then screen = "Index"
@@ -78,7 +79,9 @@ If png IsNot Nothing Then
 Else
 	' Set Headers
     Response.ContentType = "text/xml"
-	Response.Expires = -1
+	If expire = "true" Then
+		Response.Expires = -1
+	End If
 
 	' Get Refresh Parameters
 	Dim refresh_arr() As String = ippx.GetRefresh(screen,prevscr,refresh)

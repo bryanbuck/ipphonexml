@@ -315,15 +315,15 @@ namespace HSPI_IPPHONEXML
         //    }
 
         //}
-        //public void SendTestMessageToAllPhones()
-        //{
-        //        send the message to the correct unit
-        //    foreach (clsPhoneDevice objPhone in m_objPhoneList)
-        //    {
-        //        if (objPhone.Enabled)
-        //            objPhone.SendTestMessageToUnit();
-        //    }
-        //}
+        /*public void SendTestMessageToAllPhones()
+        {
+            //    send the message to the correct unit
+            foreach (clsPhoneDevice objPhone in m_objPhoneList)
+            {
+                if (objPhone.Enabled)
+                    objPhone.SendTestMessageToUnit();
+            }
+        }*/
         #endregion
 
 		#region "    Tracing and Diagnostics  "

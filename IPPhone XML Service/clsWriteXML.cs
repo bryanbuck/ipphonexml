@@ -29,7 +29,7 @@ namespace HSPI_IPPHONEXML
 
         #region "  Public Methods  "
 
-        public string WriteScreen(String strScreen, String strParameters, String strDevInfo, String strPrevScreen)
+        public string WriteScreen(String strScreen, String strParameters, String strDevModel, String strPrevScreen)
         {
             // Look up screen parameters from INI
             string AppTitle = m_objApp.ifHSApp.GetINISetting("global", "AppTitle", "HomeSeer for IP Phone", CFG_FILENAME);
@@ -50,15 +50,13 @@ namespace HSPI_IPPHONEXML
             // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
             if (strScreen == "Index")
                 ScreenType = "Index";
-            if (strScreen == "refresh")
-                ScreenType = "Refresh";
             if (strScreen == "^customalert")
             {
                 ScreenType = "CustomAlert";
-                CloseDest = "^referer";
+                CloseDest = "^exit";
             }
 
-            // Determine whether or not we need an Exit softkey prior to screen type specific stuff
+            // Determine Exit softkey functionality
             if (CloseDest == "^disable")
                 bolExit = false;
             else
@@ -73,10 +71,12 @@ namespace HSPI_IPPHONEXML
                     else
                         CloseDest = "Init:Services";
                 }
+                else if (CloseDest == "^close")
+                    CloseDest = "Init:Services";
                 else if (!CloseDest.StartsWith("^"))
                     CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + CloseDest;
-                else
-                    CloseDest = "Init:Services";
+                else  // Includes "^exit" and someday "^referer" requests
+                    CloseDest = "SoftKey:Exit";
             }
 
             // Compile XML based on screen type
@@ -93,7 +93,7 @@ namespace HSPI_IPPHONEXML
                             // Create XML root object
                             XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneMenu");
                             xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                            //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                            //xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");  <-- No need to refresh index
                             //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                             //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
@@ -153,10 +153,13 @@ namespace HSPI_IPPHONEXML
 
                 case "Clock":
                     {
+                        // Load elements specific to this screen type
+                        string cfg_sKeypadFunction = m_objApp.ifHSApp.GetINISetting(strINIsection, "KeypadFunction", "hs", CFG_FILENAME);
+
                         // Create XML root object
                         XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneGraphicFileMenu");
                         xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                        //xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
+                        xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
                         //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                         //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
@@ -170,7 +173,7 @@ namespace HSPI_IPPHONEXML
                         xmlObject.AppendChild(LocationY);
 
                         XmlElement PNGurl = xmlDoc.CreateElement("URL");
-                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=" + strScreen + "&param=" + strDevInfo;
+                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=" + strScreen + "&param=" + strDevModel;
                         xmlObject.AppendChild(PNGurl);
 
                         XmlElement Title = xmlDoc.CreateElement("Title");
@@ -217,8 +220,9 @@ namespace HSPI_IPPHONEXML
                 case "Climate":
                     {
                         // Load elements specific to this screen type
-                        string strThermType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermType", "0", CFG_FILENAME);
-                        string strThermDevice = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermDevice", "", CFG_FILENAME);
+                        string cfg_sThermType = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermType", "0", CFG_FILENAME);
+                        string cfg_sThermDevice = m_objApp.ifHSApp.GetINISetting(strINIsection, "ThermDevice", "", CFG_FILENAME);
+                        string cfg_sKeypadFunction = m_objApp.ifHSApp.GetINISetting(strINIsection, "KeypadFunction", "hs", CFG_FILENAME);
 
                         // Initialize variables for thermostat data
                         string CurOper = "0", CurTemp = "0", CurMode = "0", HeatSet = "0", CoolSet = "0", ModeSet = "0", FanSet = "0", HoldSet = "0";
@@ -226,7 +230,7 @@ namespace HSPI_IPPHONEXML
                         // Retreive data and validate for Thermostat
                         try
                         {
-                            if (strThermType == "Homeseer")
+                            if (cfg_sThermType == "Homeseer")
                             {
                                 // Satisfy crazy HS requirement to use ref for command to send
                                 string GetCurrentMode = "GetCurrentMode";
@@ -238,21 +242,21 @@ namespace HSPI_IPPHONEXML
                                 string GetHoldMode = "GetHoldMode";
 
                                 // Read values from HS
-                                CurOper = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCurrentMode, 0);
-                                CurTemp = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetTemp, 0);
-                                HeatSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHeatSet, 0);
-                                CoolSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetCoolSet, 0);
-                                ModeSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetModeSet, 0);
-                                FanSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetFanMode, 0);
-                                HoldSet = m_objApp.ifHSApp.ControlThermostat(strThermDevice, ref GetHoldMode, 0);
+                                CurOper = m_objApp.ifHSApp.ControlThermostat(cfg_sThermDevice, ref GetCurrentMode, 0);
+                                CurTemp = m_objApp.ifHSApp.ControlThermostat(cfg_sThermDevice, ref GetTemp, 0);
+                                HeatSet = m_objApp.ifHSApp.ControlThermostat(cfg_sThermDevice, ref GetHeatSet, 0);
+                                CoolSet = m_objApp.ifHSApp.ControlThermostat(cfg_sThermDevice, ref GetCoolSet, 0);
+                                ModeSet = m_objApp.ifHSApp.ControlThermostat(cfg_sThermDevice, ref GetModeSet, 0);
+                                FanSet = m_objApp.ifHSApp.ControlThermostat(cfg_sThermDevice, ref GetFanMode, 0);
+                                HoldSet = m_objApp.ifHSApp.ControlThermostat(cfg_sThermDevice, ref GetHoldMode, 0);
                             }
                             else
                             {
-                                int thermID = Convert.ToInt32(strThermDevice);
+                                int thermID = Convert.ToInt32(cfg_sThermDevice);
                                 object[] parameter = new object[2];
                                 parameter[0] = thermID;
                                 parameter[1] = 1;
-                                Object thermObj = m_objApp.ifHSApp.Plugin(strThermType);
+                                Object thermObj = m_objApp.ifHSApp.Plugin(cfg_sThermType);
                                 Type type = thermObj.GetType();
 
                                 // Read values from HS
@@ -288,11 +292,13 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(Title);
 
                                 XmlElement Prompt = xmlDoc.CreateElement("Prompt");
-                                Prompt.InnerText = ScreenTitle + ": Set Temperature";
+                                if (ScreenTitle.Length > 22)
+                                    ScreenTitle = ScreenTitle.Remove(22);
+                                Prompt.InnerText = ScreenTitle + ": Set Temp";
                                 xmlObject.AppendChild(Prompt);
 
                                 XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|temp&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|temp&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 xmlObject.AppendChild(URL);
 
                                 XmlElement x_MenuItem_heat = xmlDoc.CreateElement("InputItem");
@@ -335,9 +341,8 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(BackspaceSoftkey);
                                 skeyIndex++;
 
-                                // Set Close destination to screen
-                                CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen;
-                                XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
+                                // Set Exit Softkey to default
+                                XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey("SoftKey:Exit"), true);
                                 XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
                                 xmlObject.AppendChild(ExitKey);
 
@@ -356,6 +361,8 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(Title);
 
                                 XmlElement Prompt = xmlDoc.CreateElement("Prompt");
+                                if (ScreenTitle.Length > 22)
+                                    ScreenTitle = ScreenTitle.Remove(22);
                                 Prompt.InnerText = ScreenTitle + ": Set Mode";
                                 xmlObject.AppendChild(Prompt);
 
@@ -364,7 +371,7 @@ namespace HSPI_IPPHONEXML
                                 Name_off.InnerText = "Off";
                                 x_MenuItem_off.AppendChild(Name_off);
                                 XmlElement URL_off = xmlDoc.CreateElement("URL");
-                                URL_off.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|mode&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_off.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_off.AppendChild(URL_off);
                                 xmlObject.AppendChild(x_MenuItem_off);
 
@@ -373,7 +380,7 @@ namespace HSPI_IPPHONEXML
                                 Name_heat.InnerText = "Heat";
                                 x_MenuItem_heat.AppendChild(Name_heat);
                                 XmlElement URL_heat = xmlDoc.CreateElement("URL");
-                                URL_heat.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|mode&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_heat.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_heat.AppendChild(URL_heat);
                                 xmlObject.AppendChild(x_MenuItem_heat);
 
@@ -382,7 +389,7 @@ namespace HSPI_IPPHONEXML
                                 Name_cool.InnerText = "Cool";
                                 x_MenuItem_cool.AppendChild(Name_cool);
                                 XmlElement URL_cool = xmlDoc.CreateElement("URL");
-                                URL_cool.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|mode&set=2&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_cool.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=2&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_cool.AppendChild(URL_cool);
                                 xmlObject.AppendChild(x_MenuItem_cool);
 
@@ -391,7 +398,7 @@ namespace HSPI_IPPHONEXML
                                 Name_auto.InnerText = "Auto";
                                 x_MenuItem_auto.AppendChild(Name_auto);
                                 XmlElement URL_auto = xmlDoc.CreateElement("URL");
-                                URL_auto.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|mode&set=3&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_auto.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=3&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_auto.AppendChild(URL_auto);
                                 xmlObject.AppendChild(x_MenuItem_auto);
 
@@ -400,9 +407,8 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(SelectSoftkey);
                                 skeyIndex++;
 
-                                // Set Close destination to screen
-                                CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen;
-                                XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
+                                // Set Exit Softkey to default
+                                XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey("SoftKey:Exit"), true);
                                 XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
                                 xmlObject.AppendChild(ExitKey);
 
@@ -414,7 +420,7 @@ namespace HSPI_IPPHONEXML
                                 // Create XML root object
                                 XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneGraphicFileMenu");
                                 xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                                //xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
+                                xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
                                 //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                                 //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
@@ -428,7 +434,7 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(LocationY);
 
                                 XmlElement PNGurl = xmlDoc.CreateElement("URL");
-                                PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=" + strScreen + "&param=" + strDevInfo;
+                                PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=" + strScreen + "&param=" + strDevModel;
                                 xmlObject.AppendChild(PNGurl);
 
                                 XmlElement Title = xmlDoc.CreateElement("Title");
@@ -446,7 +452,7 @@ namespace HSPI_IPPHONEXML
                                 SoftkeyTemp.AppendChild(Name1);
                                 XmlElement URL1 = xmlDoc.CreateElement("URL");
                                 if (ModeSet != "0" && HoldSet == "0")  // Only allow temp set if mode active
-                                    URL1.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=temp&prevscr=" + strPrevScreen;
+                                    URL1.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=temp&expire=true&prevscr=" + strPrevScreen;
                                 else
                                     URL1.InnerText = "";
                                 SoftkeyTemp.AppendChild(URL1);
@@ -463,12 +469,12 @@ namespace HSPI_IPPHONEXML
                                 if (FanSet == "0")
                                 {
                                     Name2.InnerText = "Fan On";
-                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|fan&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|fan&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 else
                                 {
                                     Name2.InnerText = "Fan Off";
-                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|fan&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|fan&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 if (HoldSet == "1")
                                     URL2.InnerText = "";
@@ -490,7 +496,7 @@ namespace HSPI_IPPHONEXML
                                 Name3.InnerText = "Mode";
                                 SoftkeyMode.AppendChild(Name3);
                                 XmlElement URL3 = xmlDoc.CreateElement("URL");
-                                URL3.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=mode&prevscr=" + strPrevScreen;
+                                URL3.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=mode&expire=true&prevscr=" + strPrevScreen;
                                 if (HoldSet == "1")
                                     URL3.InnerText = "";
                                 SoftkeyMode.AppendChild(URL3);
@@ -507,12 +513,14 @@ namespace HSPI_IPPHONEXML
                                 if (HoldSet == "0")
                                 {
                                     Name4.InnerText = "Hold On";
-                                    URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|hold&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL4.InnerText = "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?action=climate|" + Uri.EscapeDataString(cfg_sThermType) + "|" + cfg_sThermDevice + "|hold&set=1";
+                                    //URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|hold&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 else
                                 {
                                     Name4.InnerText = "Hold Off";
-                                    URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + strThermType + "|" + strThermDevice + "|hold&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL4.InnerText = "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?action=climate|" + Uri.EscapeDataString(cfg_sThermType) + "|" + cfg_sThermDevice + "|hold&set=0";
+                                    //URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|hold&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 SoftKeyHold.AppendChild(Name4);
                                 SoftKeyHold.AppendChild(URL4);
@@ -554,16 +562,14 @@ namespace HSPI_IPPHONEXML
                         // Create XML root object
                         XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneMenu");
                         xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
                         //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                         //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
                         // If we have a device specified in parameters, display device screen
+                        bool bolSelectKey = true;
                         if (arrParameters.Length > 2)
                         {
-                            // Set Close destination to deepest layer of device selection
-                            CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0] + "|" + arrParameters[1];
-                            
                             // Get CAPI Controls VB Collection (this requires a Microsoft.VisualBasic.dll reference!)
                             int devref = Convert.ToInt32(arrParameters[2]);
                             Microsoft.VisualBasic.Collection col = m_objApp.ifHSApp.CAPIGetControl(devref);
@@ -575,7 +581,10 @@ namespace HSPI_IPPHONEXML
                             xmlObject.AppendChild(Title);
 
                             XmlElement Prompt = xmlDoc.CreateElement("Prompt");
-                            Prompt.InnerText = deviceItem.location + " " + deviceItem.Name + " controls";
+                            string strDevDisplayName = deviceItem.location + " " + deviceItem.Name;
+                            if (strDevDisplayName.Length > 23)
+                                strDevDisplayName = strDevDisplayName.Remove(23);
+                            Prompt.InnerText = strDevDisplayName + " controls";
                             xmlObject.AppendChild(Prompt);
 
                             // Print each CAPI control as menu item
@@ -612,12 +621,9 @@ namespace HSPI_IPPHONEXML
                             }
 
                             // If There were items to select, add the select softkey
-                            if (n > 0)
+                            if (n == 0)
                             {
-                                // Add Select Softkey
-                                XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
-                                xmlObject.AppendChild(SelectSoftkey);
-                                skeyIndex++;
+                                bolSelectKey = false;
                             }
 
                             // Otherwise, print a "no functions available message"
@@ -630,16 +636,11 @@ namespace HSPI_IPPHONEXML
                                 x_MenuItem.AppendChild(Name);
 
                                 XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = CloseDest;
+                                URL.InnerText = "";
                                 x_MenuItem.AppendChild(URL);
 
                                 xmlObject.AppendChild(x_MenuItem);
                             }
-                            
-                            // Write the Exit softkey in either case
-                            XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
-                            XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
-                            xmlObject.AppendChild(ExitKey);
                         }
 
                         // Otherwise, Make a list of devices or groups to display
@@ -698,7 +699,7 @@ namespace HSPI_IPPHONEXML
                                         case "Loc1":
                                             if (arrParameters[0] == "")
                                             {
-                                                if (!groupList.Contains(deviceItem.location))
+                                                if (!groupList.Contains(deviceItem.location) && deviceItem.location != "")
                                                     groupList.Add(deviceItem.location);
                                             }
                                             else if (deviceItem.location.Contains(arrParameters[0]))
@@ -708,7 +709,7 @@ namespace HSPI_IPPHONEXML
                                         case "Loc2":
                                             if (arrParameters[0] == "")
                                             {
-                                                if (!groupList.Contains(deviceItem.location2))
+                                                if (!groupList.Contains(deviceItem.location2) && deviceItem.location2 != "")
                                                     groupList.Add(deviceItem.location2);
                                             }
                                             else if (deviceItem.location2.Contains(arrParameters[0]))
@@ -716,49 +717,33 @@ namespace HSPI_IPPHONEXML
                                             break;
 
                                         case "Loc12":
-                                            if (arrParameters.Length == 2)
+                                            if (arrParameters[0] == "")
                                             {
-                                                if (arrParameters[1] == "")
-                                                {
-                                                    if (!groupList.Contains(deviceItem.location2))
-                                                        groupList.Add(deviceItem.location2);
-                                                }
-                                                else if (deviceItem.location.Contains(arrParameters[0]) && deviceItem.location2.Contains(arrParameters[1]))
-                                                    deviceList.Add(deviceItem);
-                                            }
-                                            else if (arrParameters[0] == "")
-                                            {
-                                                if (!groupList.Contains(deviceItem.location))
+                                                if (!groupList.Contains(deviceItem.location) && deviceItem.location != "")
                                                     groupList.Add(deviceItem.location);
                                             }
-                                            else
+                                            else if (arrParameters.Length == 1 || arrParameters[1] == "")
                                             {
-                                                if (!groupList.Contains(deviceItem.location2))
+                                                if (!groupList.Contains(deviceItem.location2) && deviceItem.location2 != "" && deviceItem.location == arrParameters[0])
                                                     groupList.Add(deviceItem.location2);
                                             }
+                                            else if (deviceItem.location.Contains(arrParameters[0]) && deviceItem.location2.Contains(arrParameters[1]))
+                                                    deviceList.Add(deviceItem);
                                             break;
 
                                         case "Loc21":
-                                            if (arrParameters.Length == 2)
+                                            if (arrParameters[0] == "")
                                             {
-                                                if (arrParameters[1] == "")
-                                                {
-                                                    if (!groupList.Contains(deviceItem.location))
-                                                        groupList.Add(deviceItem.location);
-                                                }
-                                                else if (deviceItem.location2.Contains(arrParameters[0]) && deviceItem.location.Contains(arrParameters[1]))
-                                                    deviceList.Add(deviceItem);
-                                            }
-                                            else if (arrParameters[0] == "")
-                                            {
-                                                if (!groupList.Contains(deviceItem.location2))
+                                                if (!groupList.Contains(deviceItem.location2) && deviceItem.location2 != "")
                                                     groupList.Add(deviceItem.location2);
                                             }
-                                            else
+                                            else if (arrParameters.Length == 1 || arrParameters[1] == "")
                                             {
-                                                if (!groupList.Contains(deviceItem.location))
+                                                if (!groupList.Contains(deviceItem.location) && deviceItem.location != "" && deviceItem.location2 == arrParameters[0])
                                                     groupList.Add(deviceItem.location);
                                             }
+                                            else if (deviceItem.location2.Contains(arrParameters[0]) && deviceItem.location.Contains(arrParameters[1]))
+                                                deviceList.Add(deviceItem);
                                             break;
 
                                         default:
@@ -774,10 +759,16 @@ namespace HSPI_IPPHONEXML
                             xmlObject.AppendChild(Title);
                             
                             XmlElement x_Prompt = xmlDoc.CreateElement("Prompt");
+                            if (arrParameters.Length == 1 && arrParameters[0] != "")
+                                x_Prompt.InnerText = (arrParameters[0].Length > 32) ? arrParameters[0].Remove(32) : arrParameters[0];
+                            else if (arrParameters.Length == 2 && arrParameters[1] != "")
+                                x_Prompt.InnerText = (arrParameters[1].Length > 32) ? arrParameters[1].Remove(32) : arrParameters[1];
+                            else
+                                x_Prompt.InnerText = ScreenTitle;
+                            xmlObject.AppendChild(x_Prompt);
+                                
                             if (groupList.Count > 0)
                             {
-                                x_Prompt.InnerText = ScreenTitle + ((arrParameters.Length > 0) ? ": " + arrParameters[0] : "") + ((arrParameters.Length > 1) ? ", " + arrParameters[1] : "");
-                                xmlObject.AppendChild(x_Prompt);
                                 foreach (string s in groupList)
                                 {
                                     XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
@@ -788,9 +779,9 @@ namespace HSPI_IPPHONEXML
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
                                     if (arrParameters[0] == "")
-                                        URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + s;
+                                        URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=" + s + "&prevscr=" + strPrevScreen;
                                     else
-                                        URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0] + "|" + s;
+                                        URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=" + arrParameters[0] + "|" + s + "&prevscr=" + strPrevScreen;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
@@ -798,13 +789,6 @@ namespace HSPI_IPPHONEXML
                             }
                             else
                             {
-                                x_Prompt.InnerText = ScreenTitle + ((arrParameters.Length > 0) ? ": " + arrParameters[0] : "") + ((arrParameters.Length > 1) ? ", " + arrParameters[1] : "");
-                                //"<SoftKeyItem>\n" +
-                                //"	<Name>Adjust</Name>\n" +
-                                //"	<URL>QueryStringParam:message=1</URL>\n" +
-                                //"	<Position>2</Position>\n" +
-                                //"</SoftKeyItem>\n";
-                                xmlObject.AppendChild(x_Prompt);
                                 foreach (DeviceClass dev in deviceList)
                                 {
                                     CAPIStatus objStatus = m_objApp.ifHSApp.CAPIGetStatus(dev.@ref);
@@ -820,36 +804,49 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0] + "|" + ((arrParameters.Length > 1) ? arrParameters[1] : "") + "|" + dev.@ref;
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&param=" + arrParameters[0] + "|" + ((arrParameters.Length > 1) ? arrParameters[1] : "") + "|" + dev.@ref + "&prevscr=" + strPrevScreen + "&expire=true";
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
                                 }
                             }
+                        }
 
-                            // Add Select Softkey
+                        skeyIndex = 3;
+                        // Add Select Softkey, if we have items to select
+                        if (bolSelectKey)
+                        {
                             XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
                             xmlObject.AppendChild(SelectSoftkey);
-                            skeyIndex++;
-                            
-                            // Set Close destination based on how many parameters
-                            if (arrParameters.Length > 1 && arrParameters[1] != "")
-                                CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0];
-                            else if (arrParameters.Length > 0 && arrParameters[0] != "")
-                                CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen;
-
-                            // Add Exit Softkey
-                            if (bolExit)
-                            {
-                                XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
-                                XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
-                                xmlObject.AppendChild(ExitKey);
-                            }
-
-                            // Add Custom Softkeys
-                            foreach (XmlNode CustomSoftkey in CustomSoftKeys(Softkeys, skeyIndex, bolExit, strScreen))
-                                xmlObject.AppendChild(xmlDoc.ImportNode(CustomSoftkey, true));
                         }
+
+                        // Add Back softkey, if we are at least 1 layer deep in submenu
+                        XmlElement BackSoftKey = xmlDoc.CreateElement("SoftKeyItem");
+                        XmlElement sk_Name = xmlDoc.CreateElement("Name");
+                        sk_Name.InnerText = "Back";
+                        BackSoftKey.AppendChild(sk_Name);
+                        XmlElement sk_URL = xmlDoc.CreateElement("URL");
+                        if (arrParameters.Length > 0 && arrParameters[0] != "")
+                            sk_URL.InnerText = "SoftKey:Exit";
+                        else
+                            sk_URL.InnerText = "";
+                        BackSoftKey.AppendChild(sk_URL);
+                        XmlElement Position = xmlDoc.CreateElement("Position");
+                        Position.InnerText = "2";
+                        BackSoftKey.AppendChild(Position);
+                        xmlObject.AppendChild(BackSoftKey);
+                        
+                        // Add Exit Softkey
+                        if (bolExit)
+                        {
+                            XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
+                            XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
+                            xmlObject.AppendChild(ExitKey);
+                        }
+
+                        // Add Custom Softkeys
+                        foreach (XmlNode CustomSoftkey in CustomSoftKeys(Softkeys, skeyIndex, bolExit, strScreen))
+                            xmlObject.AppendChild(xmlDoc.ImportNode(CustomSoftkey, true));
 
                         // Add this context's XML Object to XML Document and Exit
                         xmlDoc.AppendChild(xmlObject);
@@ -868,7 +865,7 @@ namespace HSPI_IPPHONEXML
                         // Create XML root object
                         XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneMenu");
                         xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        //xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");  <--No reason to refresh
                         //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                         //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
@@ -896,7 +893,7 @@ namespace HSPI_IPPHONEXML
                                 x_MenuItem.AppendChild(Name);
 
                                 XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=event|" + eventItem.evref + "&screen=" + strScreen;
+                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=event|" + eventItem.evref + "&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem.AppendChild(URL);
 
                                 xmlObject.AppendChild(x_MenuItem);
@@ -940,7 +937,7 @@ namespace HSPI_IPPHONEXML
                         // Create XML root object
                         XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneGraphicFileMenu");
                         xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                        //xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
+                        xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
                         //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                         //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
@@ -954,7 +951,7 @@ namespace HSPI_IPPHONEXML
                         xmlObject.AppendChild(LocationY);
 
                         XmlElement PNGurl = xmlDoc.CreateElement("URL");
-                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=^customalert&param=" + strDevInfo + "|" + strParameters;
+                        PNGurl.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?png=^customalert&param=" + strDevModel + "|" + strParameters;
                         xmlObject.AppendChild(PNGurl);
 
                         // Add object properties
@@ -1023,7 +1020,7 @@ namespace HSPI_IPPHONEXML
                         // Create XML root object
                         XmlElement xmlObject = xmlDoc.CreateElement("CiscoIPPhoneExecute");
                         xmlObject.SetAttribute("appId", "BCSTech/ipphonexml");
-                        //xmlObject.SetAttribute("onAppFocusGained", "http://" + ipaddr + "/ipphonexml.aspx");
+                        xmlObject.SetAttribute("onAppFocusGained", "SoftKey:Update");
                         //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                         //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
