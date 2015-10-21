@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5615.30504 (2015-05-07) ~~~
+ ~~~ Current Beta is 0.9.5771.40058 (2015-10-20) ~~~
 
 
  Requirements
@@ -20,11 +20,12 @@ HSPI_IPPhoneXML Beta README
 	
  New in this release
 ---------------------
-- Implemented threading for execution of push to phone events to allow simultaneous alerting on multiple devices and ensuring other HomeSeer events are not delayed
-- Event action "push custom alert" now supports HomeSeer replacement variables allowing inclusion of device status and value text in the alert
-- Discontinue use of Administrative XML query during normal operation to significantly increase responsiveness. AXL is still used within configuration screens
-- Update "Devices" screen types to have separate "Back" and "Exit" softkeys. Back navigates up through selections in screen, while Exit returns to previous screen 
-- Further logging message improvements throughout the plugin
+- After a control selection is made from a Devices screen, display the last device list/location rather than going to the top level
+- Improvements to Back key functionality within Devices screens
+- Resolve recent issue in Devices screen type where "No functions available for this device" option was displaying along with available functions
+- Fix icon and text positioning of Custom Alert screen for Cisco 7921/25/26 Wireless IP Phones
+- Resolve issue with title text too long causing parse error in Event action Custom Alert
+- Custom Alert event action now supports adding a user-defined softkey to the alert (uses same syntax as Custom Softkey option in screen definitions)
 
 
  Caveats / Limitations
@@ -46,6 +47,13 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
 
  Previous Releases
 -------------------
+0.9.5615.30504 (2015-05-17)
+- Implemented threading for execution of push to phone events to allow simultaneous alerting on multiple devices and ensuring other HomeSeer events are not delayed
+- Event action "push custom alert" now supports HomeSeer replacement variables allowing inclusion of device status and value text in the alert
+- Discontinue use of Administrative XML query during normal operation to significantly increase responsiveness. AXL is still used within configuration screens
+- Update "Devices" screen types to have separate "Back" and "Exit" softkeys. Back navigates up through selections in screen, while Exit returns to previous screen 
+- Further logging message improvements throughout the plugin
+
 0.9.5588.33769 (2015-04-20)
 - Updated ipphonexml.aspx (version 0.9.8.1) to add a screen expiration parameter. This will improve user experience while using Exit softkeys
 - Updated Exit softkey and Expiration destination for Alert screens to use SoftKey:Exit to improve experience when closing

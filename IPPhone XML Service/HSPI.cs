@@ -327,6 +327,18 @@ namespace HSPI_IPPHONEXML
                         sbAUI.Append("Information\t");
                         sbAUI.Append("Notice\t");
                         sbAUI.Append("Error\t");
+                        sbAUI.Append("\r\t\t");
+                        sbAUI.Append(HomeSeer.TRIG_UI_CHECK_BOX + "\t" + sAttributes + "\t");
+                        sbAUI.Append("Custom Softkey:\t");
+                        if (values[9] == "1")
+                        {
+                            sbAUI.Append("\r\t\t");
+                            sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
+                            sbAUI.Append("Label:\t");
+                            sbAUI.Append("\r\t\t");
+                            sbAUI.Append(HomeSeer.TRIG_UI_TEXT + "\t" + sAttributes + "\t");
+                            sbAUI.Append("Action:\t");
+                        }
                         break;
 
                     case "Push Screen":
@@ -468,11 +480,7 @@ namespace HSPI_IPPHONEXML
         }
 
         public void TriggerAction(String sAction)
-        {
-            // Write the debug message
-            //m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "Entering TriggerAction(" + sAction + ")");
-            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: Triggered!  Starting...");
-                
+        {                
             // Initialize device for accessing Phone Internal URIs
             clsAXLAPI phonerequest = new clsAXLAPI();
 
@@ -511,7 +519,7 @@ namespace HSPI_IPPHONEXML
                 return;
             }
 
-            // NEW: Get remaining params
+            // Get parameters for Phone Action details
             string[] arrParams = new string[10];
             for (int x = 4, n = 0; x < values.Length; x++, n++)
             {
@@ -586,7 +594,15 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Push Custom Alert":
-                    /* No longer needed as we now use native 'Exit' key functionality  // Get previous screen for expiration / exit softkey
+                    /* Push a CustomAlert() screen using parameters from Event Action. Parameter definition:
+                     * [0] Alert text
+                     * [1] Expire in
+                     * [2] Alert tone
+                     * [3] Title text
+                     * [4] Alert type
+                     * [5] Custom SK enable (0 or 1)
+                     * [6] Custom SK Label (if enabled)
+                     * [7] Custom SK Action (if enabled)
                     string strPrevScreen = m_objPhoneDev.GetDeviceStatus(device);
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "TriggerAction: prevscr=" + strPrevScreen); */
                     
@@ -594,7 +610,7 @@ namespace HSPI_IPPHONEXML
                     arrParams[0] = m_objApp.ifHSApp.ReplaceVariables(arrParams[0]);
                     arrParams[3] = m_objApp.ifHSApp.ReplaceVariables(arrParams[3]);
 
-                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=^customalert&amp;param=" + arrParams[0] + (arrParams[3] != null ? "|" + arrParams[3] : "") + (arrParams[4] != null ? "|" + arrParams[4] : "") + "&amp;refresh=" + arrParams[1], "Play:" + arrParams[2], 0);
+                    phonerequest.PushToCiscoPhone(device, "http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx?screen=^customalert&amp;param=" + (arrParams[0] != null ? arrParams[0] : "") + "|" + (arrParams[3] != null ? arrParams[3] : "") + "|" + (arrParams[4] != null ? arrParams[4] : "") + "|" + (arrParams[5] != null ? (arrParams[5] == "1" ? arrParams[6] + "_" + arrParams[7] : "") : "") + "&amp;refresh=" + arrParams[1], "Play:" + arrParams[2], 0);
                     break;
 
                 case "Speak Message":
@@ -697,7 +713,7 @@ namespace HSPI_IPPHONEXML
             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "HSPI.GetXMLOutput: Loading screen \"" + strScreen + "\" for " + device_ip);
             
             // Get phone details based on connecting client IP address
-            clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip, false);
+            AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip, false);
 
             // Use name of phone to tell HS what screen is open on device
             if (!strScreen.StartsWith("^"))
@@ -962,7 +978,7 @@ namespace HSPI_IPPHONEXML
                 case "AppEvent":
                     // Get AXL Device information for updating the HS device (IP -> DevName)
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Calling axlrequest.GetDeviceDetails(devByIP, " + device_ip + ")...");
-                    clsAXLAPI.AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip, false);
+                    AXLPhone phoneDetail = m_objAXL.GetDeviceDetails(device_ip, false);
                     m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "HSPI.SubmitNotify: Device name returned is " + phoneDetail.DevName);
 
                     // Update HS Device status based on Notify received

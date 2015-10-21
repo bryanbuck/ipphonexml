@@ -77,17 +77,19 @@ namespace HSPI_IPPHONEXML
 
         #region "  Accessor Methods for Members  "
 
-        public int PhoneDeviceNum
-		{
-			get
-			{
-				return m_iPhoneDeviceNum;
-			}
-			set
-			{
-				m_iPhoneDeviceNum = value;
-			}
-		}
+        public int PhoneDeviceNum { get; set; }
+
+        public clsPhoneDevice (int devNum, string givenName)
+	{
+        this.PhoneDeviceNum = devNum;
+        this.Phone = givenName;
+	}
+
+        public clsPhoneDevice()
+        {
+
+        }
+		
         public string Phone
 		{
 			get

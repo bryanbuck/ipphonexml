@@ -308,7 +308,7 @@ namespace HSPI_IPPHONEXML
                 // List Phones, one per row, and check to see if they are alreaday in HS
                 foreach (string device in PhoneList)
                 {
-                    clsAXLAPI.AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device, true);
+                    AXLPhone phoneDetail = axlrequest.GetDeviceDetails(device, true);
                     p.Append("<tr>\n");
                     p.Append("<td class=\"" + ((i % 2) == 1 ? "tableroweven" : "tablerowodd") + "\"><input name=\"device" + device
                         + "\" type=\"checkbox\" value=\"" + device + "\"");

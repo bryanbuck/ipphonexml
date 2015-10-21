@@ -458,6 +458,13 @@ namespace HSPI_IPPHONEXML
                             }
                         }
 
+                        // Custom values for wireless phones (need to fix it so we don't need this!)
+                        if (x < 200)
+                        {
+                            Scaling = 0.5;
+                            intDispOrigX = 16;
+                        }
+
                         // Scale Image
                         if (Scaling != 1)
                             AlertIcon = ResizeImage(AlertIcon, Convert.ToInt16(AlertIcon.Width * Scaling), Convert.ToInt16(AlertIcon.Height * Scaling));

@@ -27,24 +27,7 @@ namespace HSPI_IPPHONEXML
 
         #region "  Structures  "
         // Define AXLPhones
-        public struct AXLPhone
-        {
-            public int DevID;
-            public string DevName;
-            public string Description;
-            public string Model;
-            public string IPAddress;
-            public string Status;
-            public AXLPhone(int devID, string devname, string description, string model, string ipaddress, string status)
-            {
-                DevID = devID;
-                DevName = devname;
-                Description = description;
-                Model = model;
-                IPAddress = ipaddress;
-                Status = status;
-            }
-        }
+
         #endregion
 
         #region "  Members  "
@@ -803,5 +786,29 @@ namespace HSPI_IPPHONEXML
 
         #endregion
         
+    }
+
+    public class AXLPhone
+    {
+        public int DevID;
+        public string DevName;
+        public string Description;
+        public string Model;
+        public string IPAddress;
+        public string Status;
+        public AXLPhone(int devID, string devname, string description, string model, string ipaddress, string status)
+        {
+            DevID = devID;
+            DevName = devname;
+            Description = description;
+            Model = model;
+            IPAddress = ipaddress;
+            Status = status;
+        }
+
+        public AXLPhone()
+        {
+
+        }
     }
 }

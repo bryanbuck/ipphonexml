@@ -47,7 +47,7 @@ namespace HSPI_IPPHONEXML
             XmlDeclaration declaration = xmlDoc.CreateXmlDeclaration("1.0", "UTF-8", null);
             xmlDoc.AppendChild(declaration);
 
-            // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in ini
+            // If screen name is an internal screen, then populate appropriate ScreenType since it doesn't exist in INI
             if (strScreen == "Index")
                 ScreenType = "Index";
             if (strScreen == "^customalert")
@@ -274,7 +274,7 @@ namespace HSPI_IPPHONEXML
                         catch (Exception ex)
                         {
                             // There was an error getting the thermostat data from Homeseer
-                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "DrawScreen(Climate): " + ex);
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "clsWriteXML.WriteScreen: " + ex);
                         }
 
                         // See if we are responding to user action request
@@ -566,8 +566,10 @@ namespace HSPI_IPPHONEXML
                         //xmlObject.SetAttribute("onAppFocusLost", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Background");
                         //xmlObject.SetAttribute("onAppClosed", "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?response_type=notify&param=AppEvent&value=Closed");
 
+                        // Initialize variable to count items and disable select if none
+                        int intItemCount = 0;
+
                         // If we have a device specified in parameters, display device screen
-                        bool bolSelectKey = true;
                         if (arrParameters.Length > 2)
                         {
                             // Get CAPI Controls VB Collection (this requires a Microsoft.VisualBasic.dll reference!)
@@ -588,7 +590,6 @@ namespace HSPI_IPPHONEXML
                             xmlObject.AppendChild(Prompt);
 
                             // Print each CAPI control as menu item
-                            int n = 0;
                             foreach (CAPIControl cc in col)
                             {
                                 string t = cc.ControlType.ToString();
@@ -603,7 +604,7 @@ namespace HSPI_IPPHONEXML
                                 else
                                     d = cc.ControlData.ToString();
 
-                                if (t == "Status" || t == "Values" || t == "Button") // Only display item if control type is "Status"
+                                if (t == "Status" || t == "Values" || t == "Button") // Only display item if control type is valid
                                 {
                                     XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
 
@@ -612,34 +613,12 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + l + "|" + t + "&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + l + "|" + t + "&screen=" + strScreen + "&param=" + arrParameters[0] + ((arrParameters.Length > 1) ? "|" + arrParameters[1] : "") + "&prevscr=" + strPrevScreen;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
+                                    intItemCount++;
                                 }
-                                n++;
-                            }
-
-                            // If There were items to select, add the select softkey
-                            if (n == 0)
-                            {
-                                bolSelectKey = false;
-                            }
-
-                            // Otherwise, print a "no functions available message"
-                            else
-                            {
-                                XmlElement x_MenuItem = xmlDoc.CreateElement("MenuItem");
-
-                                XmlElement Name = xmlDoc.CreateElement("Name");
-                                Name.InnerText = "No functions available for this device";
-                                x_MenuItem.AppendChild(Name);
-
-                                XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = "";
-                                x_MenuItem.AppendChild(URL);
-
-                                xmlObject.AppendChild(x_MenuItem);
                             }
                         }
 
@@ -785,6 +764,7 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
+                                    intItemCount++;
                                 }
                             }
                             else
@@ -808,35 +788,40 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
+                                    intItemCount++;
                                 }
                             }
                         }
 
-                        skeyIndex = 3;
-                        // Add Select Softkey, if we have items to select
-                        if (bolSelectKey)
+                        // Add Select Softkey if we have items to select
+                        if (intItemCount > 0)
                         {
                             XmlNode SelectSoftkey = xmlDoc.ImportNode(NativeSoftKey("Select", "1"), true).FirstChild;
                             xmlObject.AppendChild(SelectSoftkey);
                         }
-
-                        // Add Back softkey, if we are at least 1 layer deep in submenu
+                        
+                        // Set Back destination based on how many parameters
                         XmlElement BackSoftKey = xmlDoc.CreateElement("SoftKeyItem");
                         XmlElement sk_Name = xmlDoc.CreateElement("Name");
                         sk_Name.InnerText = "Back";
                         BackSoftKey.AppendChild(sk_Name);
                         XmlElement sk_URL = xmlDoc.CreateElement("URL");
-                        if (arrParameters.Length > 0 && arrParameters[0] != "")
-                            sk_URL.InnerText = "SoftKey:Exit";
-                        else
+                        if (arrParameters.Length > 2 && arrParameters[2] != "")  // A final parameter exists, we are at a device menu
+                            sk_URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0] + "|" + arrParameters[1];
+                        else if (arrParameters.Length > 1 && arrParameters[1] != "")  // We are 2 levels deep in grouped item menus
+                            sk_URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen + "&param=" + arrParameters[0];
+                        else if (arrParameters.Length > 0 && arrParameters[0] != "")  // We are 1 level deep in grouped item menus
+                            sk_URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                        else  // We must be at the root level, disable "Back" key
                             sk_URL.InnerText = "";
                         BackSoftKey.AppendChild(sk_URL);
                         XmlElement Position = xmlDoc.CreateElement("Position");
                         Position.InnerText = "2";
                         BackSoftKey.AppendChild(Position);
                         xmlObject.AppendChild(BackSoftKey);
-                        
+
                         // Add Exit Softkey
+                        skeyIndex = 3;
                         if (bolExit)
                         {
                             XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
@@ -961,7 +946,10 @@ namespace HSPI_IPPHONEXML
 
                         XmlElement Prompt = xmlDoc.CreateElement("Prompt");
                         if (arrParameters[1] != null && arrParameters[1] != "")
-                            Prompt.InnerText = arrParameters[1];
+                            if (arrParameters[1].Length > 32)
+                                Prompt.InnerText = arrParameters[1].Remove(32);
+                            else
+                                Prompt.InnerText = arrParameters[1];
                         else
                             Prompt.InnerText = "Alert";
                         xmlObject.AppendChild(Prompt);
@@ -970,6 +958,13 @@ namespace HSPI_IPPHONEXML
                         XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
                         XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
                         xmlObject.AppendChild(ExitKey);
+
+                        // Add Custom Softkey if enabled
+                        if (arrParameters[3] != "")
+                        {
+                            XmlNode CustomSoftkey = xmlDoc.ImportNode(CustomSoftKeys(arrParameters[3], 2, true, "Index"), true).FirstChild;
+                            xmlObject.AppendChild(CustomSoftkey);
+                        }
 
                         // Add this context's XML Object to XML Document and Exit
                         xmlDoc.AppendChild(xmlObject);
@@ -1104,7 +1099,11 @@ namespace HSPI_IPPHONEXML
         {
             XmlDocument SoftKeys = new XmlDocument();
             XmlElement sk_root = SoftKeys.CreateElement("root");
-            string[] arrSoftkeys = strSoftKeys.Split('|');
+            string[] arrSoftkeys = new string[10];
+            if (strSoftKeys.Contains("|"))
+                arrSoftkeys = strSoftKeys.Split('|');
+            else
+                arrSoftkeys[0] = strSoftKeys;
             try
             {
                 foreach (string softkey in arrSoftkeys)
@@ -1136,7 +1135,7 @@ namespace HSPI_IPPHONEXML
                     position++;
                 }
             }
-            catch { }
+            catch {}
             return sk_root;
         }
         

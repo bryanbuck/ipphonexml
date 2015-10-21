@@ -1196,9 +1196,18 @@ namespace HSPI_IPPHONEXML
 
             clsPhoneDevice objPhone;
 
-            objPhone = new clsPhoneDevice();
-            objPhone.Phone = sDevName;
-            objPhone.PhoneDeviceNum = NumberOfPhones;
+            objPhone = new clsPhoneDevice(NumberOfPhones, sDevName);
+            //objPhone.Phone = sDevName;
+            //objPhone.PhoneDeviceNum = NumberOfPhones;
+
+            objPhone = new clsPhoneDevice
+            {
+                Phone = sDevName,
+                PhoneDeviceNum = NumberOfPhones
+            
+            };
+
+
             objPhone.CreateHomeseerPhoneDevice(sIOMisc);
 
             // Add the Phone from the list

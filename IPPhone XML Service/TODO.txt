@@ -3,7 +3,6 @@
 *******************
 * BUGS and ISSUES *
 *******************
-- 1.0: If Application is run via Idle URL and the Application Title setting is blank (default), "Services" shows instead of default
 - 1.0: Push Alerts: Formatting not compatibile with 7925
 - 1.2: Proliphix Therm set commands do not submit properly (ASP error on phone: Method 'HSPI_PROLIPHIX.HSPI.CmdSetXXX' not found)
 - 1.2: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
@@ -17,11 +16,6 @@ Documentation
 ********************
 * FEATURE REQUESTS *
 ********************
-Questions for help
-- How can I load data into phone object and access from there unless it hasn't been loaded yet?
-- Simultaneous requests from web server - HS doesn't like?
-
-
 System Core
 - 2.0: Add option to "recover hung phones" that checks for the last time each phone checked in if the status is not "Inactive" and pushes the last known screen
 	- "Refresh Watchdog": when a screen with a refresh is loaded, start a subroutine to wait for that time and push screen referenced
@@ -31,16 +25,17 @@ System Core
 - 2.1: Option for automatic adding of devices when accessing IPPX. Plugin recognize non-existant device, gather details and automatically create HS item when enabled
 
 Screens / Display config
+- 1.0: "This device" functions: add screen for phone functions (backlight off, display info, etc...) or allow use in custom softkeys
 - 1.0: Buttons (left side): climate (run state, go to thermostat or temp set), device status (press to toggle or set), navigation (home, back, screen), weather
-- 1.1: Screen type "Menu" - position 6 menu items on screen as touch buttons with icons
-- 1.1: Add graphic to menus such as climate mode set, to show which mode is currently active
 - 1.1: On pushed alert, wake up color phones (send backlight on for a period of time)
 - 1.1: Add close on submit option for screens such as action (after running action, return to previous screen instead of remaining on Events)
 - 1.1: Drop downs for softkey destinations (show built in screens, programmed screens, and "custom" for user input)
 - 1.2: Screens page allows separate configuration per device - restrict pages to certain devices, or dedicate to a device
 - 1.2: Checkbox on screen definition for devices screen - "Only show devices with same location as the requesting device"
 - 2.0: Error handling in ipphonexml.aspx for when plugin dll is not loaded (disabled in Interfaces)
-- 2.0: More font options (may require dynamic sizing of all text elements)
+- 2.1: Screen type "Menu" - position 6 menu items on screen as touch buttons with icons
+- 2.1: Add graphic to menus such as climate mode set, to show which mode is currently active
+- 2.1: More font options (may require dynamic sizing of all text elements)
 
 Alert Manager (allows displaying notifications in top banner)
 - 1.0: Basic alerts for Security, HVAC, and System Error
