@@ -3,15 +3,16 @@
 *******************
 * BUGS and ISSUES *
 *******************
-- 1.0: Push Alerts: Formatting not compatibile with 7925
 - 1.2: Proliphix Therm set commands do not submit properly (ASP error on phone: Method 'HSPI_PROLIPHIX.HSPI.CmdSetXXX' not found)
 - 1.2: Need to update "Create Master Device" logic to account for situation where master gets deleted, but phones exist (search for existing "IP Phone" devices before creating new master)
 
-Documentation
-- 0.9: CUCM Common Device Config setting should be set (or on each phone) to allow HTTP Connections
-- 0.9: Address this: Error 0 can occur if the phone's configured authentication URL is not reachable (from the phone.)  Commonly this can happen if the authentication URL (see CCMAdmin
+*****************
+* DOCUMENTATION *
+*****************
+- CUCM Common Device Config setting should be set (or on each phone) to allow HTTP Connections
+- Address this: Error 0 can occur if the phone's configured authentication URL is not reachable (from the phone.)  Commonly this can happen if the authentication URL (see CCMAdmin
   enterprise service parameters) includes a hostname for the UCM instead of an IP address.
-- 1.0: Note that when configured as a Phone Service in CUCM, the phone service title will override the HS application title
+- Note that when configured as a Phone Service in CUCM, the phone service title will override the HS application title
 
 ********************
 * FEATURE REQUESTS *
@@ -38,7 +39,7 @@ Screens / Display config
 - 2.1: More font options (may require dynamic sizing of all text elements)
 
 Alert Manager (allows displaying notifications in top banner)
-- 1.0: Basic alerts for Security, HVAC, and System Error
+- 1.1: Basic alerts for Security, HVAC, and System Error
 - 1.1: Provide web interface for adding devices to detect when displaying security alert - Create list from within plug-in web interface and associate icons
 	* Use Devices to determine which icons are one (so can be triggered through EVENTS very flexibly)
 	* Page in Plugin Config allows setting order of devices for display on phone, ICON to use for device, and parameters such as alert when turned on

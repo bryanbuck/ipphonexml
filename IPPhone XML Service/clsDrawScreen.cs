@@ -554,8 +554,9 @@ namespace HSPI_IPPHONEXML
                  * plugin: navigation, device, climate, weather
                  * param1:
                  *  navigation - link, back
-                 *  device - device
-                 *  
+                 *  device - device, action (optional)
+                 *  climate - 
+                 *  weather - 
                  */
 
                 // Look up screen parameters from INI

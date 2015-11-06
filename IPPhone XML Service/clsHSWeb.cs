@@ -389,20 +389,28 @@ namespace HSPI_IPPHONEXML
             p.Append("<td class=\"tablecolumn\" align=center>URL</td>\n");
             p.Append("</tr>\n");
 
-            //// Let each stat object build its own row in the table
-            //foreach (clsPhoneDevice phone in m_objApp.Thermostats)
-            //{
-            //    p.Append(phone.BuildSchedulePage());
-            //    m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Verbose, "clsHSWeb::BuildSchedulePage calling clsPhoneDevice::BuildSchedulePage phone " + phone.Phone);
-            //}
+            // List Index first, and use default URL format
+            string strIndexTitle = m_objApp.ifHSApp.GetINISetting("screens", "Index", "", clsIPPhoneXMLApp.CFG_FILENAME);
+            p.Append("<tr>");
+            p.Append("<td class=\"tableroweven\"><a href=\"/" + link + "?page=4&screen=Index\">");
+            if (strIndexTitle == "")
+                p.Append("Index");
+            else
+                p.Append("Index" + " (" + strIndexTitle + ")");
+            p.Append("</td>\n");
+            p.Append("<td class=\"tableroweven\">Menu</td>\n");
+            p.Append("<td class=\"tableroweven\">http://" + m_objApp.ifHSApp.GetIPAddress() + "/ipphonexml.aspx</td>\n");
+            p.Append("</tr>");
+
             try
             {
-                // Initialize i for table formatting (odd /even)
-                int i = 1;
+                // Initialize i for table formatting (start with 2 since we've already listed "Index")
+                int i = 2;
 
                 // Get INI section "screens"
                 string strScreens = m_objApp.ifHSApp.GetINISection("screens", clsIPPhoneXMLApp.CFG_FILENAME);
                 string[] arrScreens = strScreens.Split('\0');
+                Array.Sort(arrScreens);
 
                 // List screens one per row, provide link for user to use in external system such as for CUCM idle
                 foreach (string screen in arrScreens)
@@ -410,6 +418,9 @@ namespace HSPI_IPPHONEXML
                     // Get details for this screen
                     string[] screenSplit = screen.Split('=');
                     string scrName = screenSplit[0];
+                    // If we have somehow run across "Index", which we shouldn't, skip this entry
+                    if (scrName == "Index")
+                        continue;
                     string scrTitle = screenSplit[1];
                     string type = m_objApp.ifHSApp.GetINISetting("screen-" + screenSplit[0], "ScreenType", "", clsIPPhoneXMLApp.CFG_FILENAME);
                     p.Append("<tr>");
@@ -506,14 +517,12 @@ namespace HSPI_IPPHONEXML
             // Initialze StringBuilder
             StringBuilder p = new StringBuilder();
 
-            // Convert list of sceens to comma separated list for Javascript use
-            string strScreenList = "";
+            // Convert list of screens to comma separated list for Javascript use
+            string strScreenList = "\"Index\"";
             foreach (string listitem in arrScreens)
             {
                 string[] arrlistitem = listitem.Split('=');
-                if (strScreenList != "")
-                    strScreenList += ",";
-                strScreenList += "\"" + arrlistitem[0] + "\"";
+                strScreenList += ",\"" + arrlistitem[0] + "\"";
             }
 
             // JavaScript
@@ -658,6 +667,8 @@ namespace HSPI_IPPHONEXML
                 p.Append("<option value=\"Custom\" " + (cfg_sScreenType == "Custom" ? "selected" : "") + ">Custom</option>");
                 p.Append("</select>");
             }
+            else if (screen == "Index")
+                p.Append("<td class=\"tablerowodd\">Menu");
             else
                 p.Append("<td class=\"tablerowodd\">" + cfg_sScreenType);
 
@@ -720,10 +731,10 @@ namespace HSPI_IPPHONEXML
             p.Append("</select></td></tr>\n");
 
             // Screen type specific options
-            p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>" + cfg_sScreenType + " Screen Settings</td></tr>\n");
             switch (cfg_sScreenType)
             {
                 case "Clock":
+                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>" + cfg_sScreenType + " Screen Settings</td></tr>\n");
                     // Load screentype specific configuration
                     String cfg_sTimeFormat = m_objApp.ifHSApp.GetINISetting(section, "TimeFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
                     String cfg_sDateFormat = m_objApp.ifHSApp.GetINISetting(section, "DateFormat", "0", clsIPPhoneXMLApp.CFG_FILENAME);
@@ -750,8 +761,8 @@ namespace HSPI_IPPHONEXML
                     p.Append("</select></td></tr>\n");
                     break;
 
-
                 case "Climate":
+                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>" + cfg_sScreenType + " Screen Settings</td></tr>\n");
                     // Load screentype specific configuration
                     String cfg_sThermType = m_objApp.ifHSApp.GetINISetting(section, "ThermType", "0", clsIPPhoneXMLApp.CFG_FILENAME);
                     String cfg_sThermDevice = m_objApp.ifHSApp.GetINISetting(section, "ThermDevice", "", clsIPPhoneXMLApp.CFG_FILENAME);
@@ -789,6 +800,7 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Events":
+                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>" + cfg_sScreenType + " Screen Settings</td></tr>\n");
                     // Load screentype specific configuration
                     String cfg_sEventGroup = m_objApp.ifHSApp.GetINISetting(section, "EventGroup", "", clsIPPhoneXMLApp.CFG_FILENAME);
 
@@ -798,6 +810,7 @@ namespace HSPI_IPPHONEXML
                     break;
 
                 case "Devices":
+                    p.Append("<tr><td class=\"tablecolumn\" align=center colspan=4>" + cfg_sScreenType + " Screen Settings</td></tr>\n");
                     // Load screentype specific configuration
                     String cfg_sLocation1 = m_objApp.ifHSApp.GetINISetting(section, "Location1", "", clsIPPhoneXMLApp.CFG_FILENAME);
                     String cfg_sLocation2 = m_objApp.ifHSApp.GetINISetting(section, "Location2", "", clsIPPhoneXMLApp.CFG_FILENAME);
@@ -822,10 +835,8 @@ namespace HSPI_IPPHONEXML
                     p.Append("<option value=\"Loc12\" " + (cfg_sGroupBy == "Loc12" ? "selected" : "") + ">" + strLabel_Loc1 + " &#8594; " + strLabel_Loc2 + "</option>");
                     p.Append("<option value=\"Loc21\" " + (cfg_sGroupBy == "Loc21" ? "selected" : "") + ">" + strLabel_Loc2 + " &#8594; " + strLabel_Loc1 + "</option>");
                     p.Append("</select></td></tr>\n");
-                    break;
-                                
+                    break;                                
             }
-
             p.Append("</table><br><br>\n");
 
             /*
@@ -883,12 +894,16 @@ namespace HSPI_IPPHONEXML
             p.Append("<input type=\"hidden\" s=\"action\" value=\"\">\n");
             p.Append("</form>\n");
 
-            // Delete screen button
-            p.Append("<form method=\"post\" s=\"form2\" onsubmit=\"return confirm('Are you sure you want to delete "+screen+"?');\">");
-            p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
-            p.Append("<input type=\"hidden\" name=\"action\" value=\"delete\">\n");
-            p.Append("<td><input class=\"formbutton\" type=\"submit\" value=\"Delete\" s=\"Submit\"></td></tr></table>\n");
-            p.Append("</form>\n");
+            // Delete screen button (if we are not editing Index)
+            if (screen != "Index")
+            {
+                p.Append("<form method=\"post\" s=\"form2\" onsubmit=\"return confirm('Are you sure you want to delete " + screen + "?');\">");
+                p.Append("<input type=\"hidden\" name=\"ref_page\" value=\"" + link + "\">\n");
+                p.Append("<input type=\"hidden\" name=\"action\" value=\"delete\">\n");
+                p.Append("<td><input class=\"formbutton\" type=\"submit\" value=\"Delete\" s=\"Submit\"></td>\n");
+                p.Append("</form>\n");
+            }
+            p.Append("</tr></table>\n");
 
             /* Old Code
              * 
@@ -1329,6 +1344,12 @@ namespace HSPI_IPPHONEXML
                             m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PutScreenDetailPage: Screen name cannot be blank");
                             return;
                         }
+                        // If screen name is "Index", throw error
+                        if (screen == "Index")
+                        {
+                            m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Error, "PutScreenDetailPage: Screen name cannot be 'Index'");
+                            return;
+                        }
                         dctParams.TryGetValue("NewScreenTitle", out title);
                         dctParams.Add(screen, title);
                         m_objApp.TraceEvent(clsIPPhoneXMLApp.TraceEventType.Information, "PutScreenDetailPage: Creating new screen '" + screen + "'");
@@ -1357,7 +1378,8 @@ namespace HSPI_IPPHONEXML
                 dctParams.Add("Softkeys", strSoftkeys);
 
                 // Save settings submitted in requesting page
-                SaveSettings(dctParams, "screens", screen);
+                if (screen != "Index")
+                    SaveSettings(dctParams, "screens", screen);
                 SaveSettings(dctParams, "screen-" + screen, "ScreenType");
                 SaveSettings(dctParams, "screen-" + screen, "ExpireTime");
                 SaveSettings(dctParams, "screen-" + screen, "ExpireDest");

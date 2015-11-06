@@ -1,7 +1,7 @@
 HSPI_IPPhoneXML Beta README
 ===========================
 
- ~~~ Current Beta is 0.9.5771.40058 (2015-10-20) ~~~
+ ~~~ Current Beta is 0.9.5787.41110 (2015-11-05) ~~~
 
 
  Requirements
@@ -20,12 +20,11 @@ HSPI_IPPhoneXML Beta README
 	
  New in this release
 ---------------------
-- After a control selection is made from a Devices screen, display the last device list/location rather than going to the top level
-- Improvements to Back key functionality within Devices screens
-- Resolve recent issue in Devices screen type where "No functions available for this device" option was displaying along with available functions
-- Fix icon and text positioning of Custom Alert screen for Cisco 7921/25/26 Wireless IP Phones
-- Resolve issue with title text too long causing parse error in Event action Custom Alert
-- Custom Alert event action now supports adding a user-defined softkey to the alert (uses same syntax as Custom Softkey option in screen definitions)
+- Changed the action URL syntax replacing the "|" separator with "," to resolve issue when using action URLs in custom softkeys
+- Updated ipphonexml.aspx (version 1.0.0.0) to move majority of QueryString processing to plugin
+- Added ability to see and change parameters for Index in "Configure Screens"
+- Updated both "Configure Screens" page and Index screen to alphabetically sort list of screens
+- Cleaned up unused "notify request" functions and parameters in plugin core and aspx files
 
 
  Caveats / Limitations
@@ -47,6 +46,14 @@ https://sourceforge.net/apps/mediawiki/ipphonexml/index.php?title=Plugin_Install
 
  Previous Releases
 -------------------
+0.9.5771.40058 (2015-10-20)
+- After a control selection is made from a Devices screen, display the last device list/location rather than going to the top level
+- Improvements to Back key functionality within Devices screens
+- Resolve recent issue in Devices screen type where "No functions available for this device" option was displaying along with available functions
+- Fix icon and text positioning of Custom Alert screen for Cisco 7921/25/26 Wireless IP Phones
+- Resolve issue with title text too long causing parse error in Event action Custom Alert
+- Custom Alert event action now supports adding a user-defined softkey to the alert (uses same syntax as Custom Softkey option in screen definitions)
+
 0.9.5615.30504 (2015-05-17)
 - Implemented threading for execution of push to phone events to allow simultaneous alerting on multiple devices and ensuring other HomeSeer events are not delayed
 - Event action "push custom alert" now supports HomeSeer replacement variables allowing inclusion of device status and value text in the alert

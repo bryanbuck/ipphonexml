@@ -64,7 +64,7 @@ namespace HSPI_IPPHONEXML
                 bolExit = true;
                 if (CloseDest == "^referer")
                 {
-                    if (strPrevScreen != null && strPrevScreen != strScreen)
+                    if (strPrevScreen != "" && strPrevScreen != strScreen)
                         CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=" + strPrevScreen;
                     else if (strScreen != "Index")
                         CloseDest = "http://" + ipaddr + "/ipphonexml.aspx?screen=Index";
@@ -107,6 +107,7 @@ namespace HSPI_IPPHONEXML
                             xmlObject.AppendChild(Prompt);
 
                             // Add a menu item for each screen
+                            Array.Sort(arrScreens);
                             foreach (string screen in arrScreens)
                             {
                                 string[] arrScreenItem = screen.Split('=');
@@ -135,6 +136,10 @@ namespace HSPI_IPPHONEXML
                             XmlNode ExitSoftkeyNode = xmlDoc.ImportNode(ExitSoftKey(CloseDest), true);
                             XmlNode ExitKey = ExitSoftkeyNode.FirstChild;
                             xmlObject.AppendChild(ExitKey);
+
+                            // Add Custom Softkeys
+                            foreach (XmlNode CustomSoftkey in CustomSoftKeys(Softkeys, skeyIndex, bolExit, strScreen))
+                                xmlObject.AppendChild(xmlDoc.ImportNode(CustomSoftkey, true));
                             
                             // Add this context's XML Object to XML Document and Exit
                             xmlDoc.AppendChild(xmlObject);
@@ -298,7 +303,7 @@ namespace HSPI_IPPHONEXML
                                 xmlObject.AppendChild(Prompt);
 
                                 XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|temp&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",temp&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 xmlObject.AppendChild(URL);
 
                                 XmlElement x_MenuItem_heat = xmlDoc.CreateElement("InputItem");
@@ -371,7 +376,7 @@ namespace HSPI_IPPHONEXML
                                 Name_off.InnerText = "Off";
                                 x_MenuItem_off.AppendChild(Name_off);
                                 XmlElement URL_off = xmlDoc.CreateElement("URL");
-                                URL_off.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_off.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",mode&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_off.AppendChild(URL_off);
                                 xmlObject.AppendChild(x_MenuItem_off);
 
@@ -380,7 +385,7 @@ namespace HSPI_IPPHONEXML
                                 Name_heat.InnerText = "Heat";
                                 x_MenuItem_heat.AppendChild(Name_heat);
                                 XmlElement URL_heat = xmlDoc.CreateElement("URL");
-                                URL_heat.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_heat.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",mode&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_heat.AppendChild(URL_heat);
                                 xmlObject.AppendChild(x_MenuItem_heat);
 
@@ -389,7 +394,7 @@ namespace HSPI_IPPHONEXML
                                 Name_cool.InnerText = "Cool";
                                 x_MenuItem_cool.AppendChild(Name_cool);
                                 XmlElement URL_cool = xmlDoc.CreateElement("URL");
-                                URL_cool.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=2&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_cool.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",mode&set=2&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_cool.AppendChild(URL_cool);
                                 xmlObject.AppendChild(x_MenuItem_cool);
 
@@ -398,7 +403,7 @@ namespace HSPI_IPPHONEXML
                                 Name_auto.InnerText = "Auto";
                                 x_MenuItem_auto.AppendChild(Name_auto);
                                 XmlElement URL_auto = xmlDoc.CreateElement("URL");
-                                URL_auto.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|mode&set=3&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL_auto.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",mode&set=3&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem_auto.AppendChild(URL_auto);
                                 xmlObject.AppendChild(x_MenuItem_auto);
 
@@ -469,12 +474,12 @@ namespace HSPI_IPPHONEXML
                                 if (FanSet == "0")
                                 {
                                     Name2.InnerText = "Fan On";
-                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|fan&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",fan&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 else
                                 {
                                     Name2.InnerText = "Fan Off";
-                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|fan&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL2.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",fan&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 if (HoldSet == "1")
                                     URL2.InnerText = "";
@@ -513,14 +518,14 @@ namespace HSPI_IPPHONEXML
                                 if (HoldSet == "0")
                                 {
                                     Name4.InnerText = "Hold On";
-                                    URL4.InnerText = "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?action=climate|" + Uri.EscapeDataString(cfg_sThermType) + "|" + cfg_sThermDevice + "|hold&set=1";
-                                    //URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|hold&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL4.InnerText = "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?action=climate," + Uri.EscapeDataString(cfg_sThermType) + "," + cfg_sThermDevice + ",hold&set=1";
+                                    //URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",hold&set=1&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 else
                                 {
                                     Name4.InnerText = "Hold Off";
-                                    URL4.InnerText = "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?action=climate|" + Uri.EscapeDataString(cfg_sThermType) + "|" + cfg_sThermDevice + "|hold&set=0";
-                                    //URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate|" + cfg_sThermType + "|" + cfg_sThermDevice + "|hold&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                    URL4.InnerText = "Notify:http:" + ipaddr + ":80:ipphonexml.aspx?action=climate," + Uri.EscapeDataString(cfg_sThermType) + "," + cfg_sThermDevice + ",hold&set=0";
+                                    //URL4.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=climate," + cfg_sThermType + "," + cfg_sThermDevice + ",hold&set=0&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 }
                                 SoftKeyHold.AppendChild(Name4);
                                 SoftKeyHold.AppendChild(URL4);
@@ -613,7 +618,7 @@ namespace HSPI_IPPHONEXML
                                     x_MenuItem.AppendChild(Name);
 
                                     XmlElement URL = xmlDoc.CreateElement("URL");
-                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device|" + devref.ToString() + "|" + v + "|" + d + "|" + l + "|" + t + "&screen=" + strScreen + "&param=" + arrParameters[0] + ((arrParameters.Length > 1) ? "|" + arrParameters[1] : "") + "&prevscr=" + strPrevScreen;
+                                    URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=device," + devref.ToString() + "," + v + "," + d + "," + l + "," + t + "&screen=" + strScreen + "&param=" + arrParameters[0] + ((arrParameters.Length > 1) ? "|" + arrParameters[1] : "") + "&prevscr=" + strPrevScreen;
                                     x_MenuItem.AppendChild(URL);
 
                                     xmlObject.AppendChild(x_MenuItem);
@@ -878,7 +883,7 @@ namespace HSPI_IPPHONEXML
                                 x_MenuItem.AppendChild(Name);
 
                                 XmlElement URL = xmlDoc.CreateElement("URL");
-                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=event|" + eventItem.evref + "&screen=" + strScreen + "&prevscr=" + strPrevScreen;
+                                URL.InnerText = "http://" + ipaddr + "/ipphonexml.aspx?action=event," + eventItem.evref + "&screen=" + strScreen + "&prevscr=" + strPrevScreen;
                                 x_MenuItem.AppendChild(URL);
 
                                 xmlObject.AppendChild(x_MenuItem);
@@ -962,7 +967,7 @@ namespace HSPI_IPPHONEXML
                         // Add Custom Softkey if enabled
                         if (arrParameters[3] != "")
                         {
-                            XmlNode CustomSoftkey = xmlDoc.ImportNode(CustomSoftKeys(arrParameters[3], 2, true, "Index"), true).FirstChild;
+                            XmlNode CustomSoftkey = xmlDoc.ImportNode(CustomSoftKeys(HttpUtility.UrlDecode(arrParameters[3]), 2, true, "Index"), true).FirstChild;
                             xmlObject.AppendChild(CustomSoftkey);
                         }
 
