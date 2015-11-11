@@ -26,8 +26,8 @@ System Core
 - 2.1: Option for automatic adding of devices when accessing IPPX. Plugin recognize non-existant device, gather details and automatically create HS item when enabled
 
 Screens / Display config
-- 1.0: "This device" functions: add screen for phone functions (backlight off, display info, etc...) or allow use in custom softkeys
-- 1.0: Buttons (left side): climate (run state, go to thermostat or temp set), device status (press to toggle or set), navigation (home, back, screen), weather
+- 2.0: "This device" functions: add screen for phone functions (backlight off, display info, etc...) or allow use in custom softkeys
+- 2.0: Buttons (left side): climate (run state, go to thermostat or temp set), device status (press to toggle or set), navigation (home, back, screen), weather
 - 1.1: On pushed alert, wake up color phones (send backlight on for a period of time)
 - 1.1: Add close on submit option for screens such as action (after running action, return to previous screen instead of remaining on Events)
 - 1.1: Drop downs for softkey destinations (show built in screens, programmed screens, and "custom" for user input)
